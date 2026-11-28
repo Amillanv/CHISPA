@@ -1,0 +1,5 @@
+from_ha,fires,farthest_km_median,farthest_km_p90,farthest_to_radius_median
+10.0,5246,1.67,2.63,6.09
+100.0,755,3.34,6.0,3.92
+1000.0,152,9.43,17.56,3.59
+10000.0,23,36.87,70.62,3.18

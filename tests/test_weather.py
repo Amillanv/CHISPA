@@ -1,6 +1,6 @@
 """Tests of the weather source against a small real file: four cells of two months of 2018."""
 
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import numpy as np
@@ -19,6 +19,31 @@ def test_grid_has_a_cell_centre_at_each_tenth_of_a_degree(monkeypatch):
     assert (round(float(grid.lons()[0]), 6), round(float(grid.lats()[0]), 6)) == (-59.5, -15.5)
     assert (round(float(grid.lons()[-1]), 6), round(float(grid.lats()[-1]), 6)) == (-54.5, -22.5)
     assert grid.rows_cols(np.array([-18.0]), np.array([-57.0])) == (np.array([25]), np.array([25]))
+
+
+def test_a_day_with_its_last_hour_and_not_each_hour_is_not_complete():
+    def starts(day: int, hours: list[int]) -> list[int]:
+        return [int(datetime(2026, 11, day, hour, tzinfo=UTC).timestamp() * 1000) for hour in hours]
+
+    # The hours of 22 November 2026 in the product on 2026-11-28: 8 of 24, with the last hour.
+    partial = starts(22, [0, 1, 3, 14, 18, 19, 21, 23])
+    whole = [time for day in range(1, 22) for time in starts(day, list(range(24)))]
+    assert weather.complete_days(whole + partial, 2026, 11) == 21
+    # A day after a gap does not count: the file of a month has its days from the first day.
+    assert (
+        weather.complete_days(starts(1, list(range(24))) + starts(3, list(range(24))), 2026, 11)
+        == 1
+    )
+    assert weather.complete_days(partial, 2026, 11) == 0
+
+
+def test_two_images_of_one_hour_do_not_replace_a_missing_hour():
+    hour_ms = 3_600_000
+    first = int(datetime(2026, 11, 1, tzinfo=UTC).timestamp() * 1000)
+    # 24 images: the hours 0 to 22, and hour 5 a second time. Hour 23 is missing.
+    starts = [first + hour * hour_ms for hour in [*range(23), 5]]
+    assert weather.complete_days(starts, 2026, 11) == 0
+    assert weather.complete_days(starts + [first + 23 * hour_ms], 2026, 11) == 1
 
 
 def test_days_of_two_months_are_one_series():

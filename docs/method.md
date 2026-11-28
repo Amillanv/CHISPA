@@ -3023,6 +3023,106 @@ file has 6 decimals.
 - The detections of the growth risk are from satellites only: no camera, and no report of a person. Its other
   inputs are the weather, the maps and the layers of section 11.22.
 
+### 11.36 What the fires reached
+
+Question: when a fire of the past ended, how far was its burned ground from its first detection, and which kinds of
+asset did it burn? A part that says what a fire can reach needs this answer first. The owner asked for this measure
+on 2026-11-28, with each kind of asset that we can find. It is a description of the years with a map, not a model.
+The event record has no field for it. `evaluation/reach.py` makes the tables `reach_distance`, `reach_assets` and
+`reach_near`. The command `chispa reach --year` makes them for one year.
+
+The rules:
+
+1. A fire is a counted fire with a match (section 11.4). Its start is the detection that matched it first: the earliest
+   `available` time, as for the growth risk (section 11.21). The ground of the fire is its ground in the annual map.
+2. The farthest distance of a fire is the distance from its start to its farthest pixel of 30 m. The radius is that of a
+   circle with the area of the fire. A circle with its start at the centre has a farthest distance of one radius.
+3. A kind of asset is a set of cells of the layer grid (approximately 300 m). A fire reached a kind if one of its pixels is
+   in a cell of that kind. It started in it if the cell of its start is such a cell. "From outside": it reached the kind
+   and did not start in it.
+4. "Within 5 km" is the distance from the cell of the start to the nearest cell of the kind. Only the fires that did not
+   start in the kind count.
+5. The years are 2019 to 2024. 2025 and 2026 stay unread: they are the test years of the forecast (section 11.28),
+   and `chispa reach` refuses them with no `--test-run`.
+
+The kinds (`config.py` and `docs/sources.md` sections 8.14 and 8.23):
+
+| Kind | Source | A cell of the kind |
+|---|---|---|
+| `people_1`, `people_10` | GHSL, 2020 | 1 or more, or 10 or more people |
+| `protected`, `indigenous` | WDPA, the list of today | Each cell of an area |
+| `built`, `farming` | MapBiomas land cover of the year before the fire | The land cover group |
+| `buildings_1`, `buildings_5` | Google Open Buildings, a model of May 2023 | The centres of 1 or more, or of 5 or more buildings |
+| `main_roads`, `rural_roads`, `power_lines` | OpenStreetMap, 2026-11-28 | A cell that the line goes through |
+| `places`, `farmyards`, `lodges`, `airstrips` | OpenStreetMap, 2026-11-28 | The cell of the point, or of the centre of the area |
+
+The result (the sum of the tables of 2019 to 2024, run on 2026-11-28). 15 815 fires. 653 of them have 1000 hectares
+or more, and 13 001 have less than 100.
+
+| Kind | Reached from outside, of 15 815 | Of the 653 fires of 1000 ha or more | Of the 13 001 fires of 10 to 100 ha | Of those reaches: start within 5 km | Fires with a start within 5 km: reached |
+|---|---|---|---|---|---|
+| `buildings_1` | 1712 (10.8%) | 448 | 778 | 1675 of 1712 | 1675 of 12 761 |
+| `rural_roads` | 1119 (7.1%) | 248 | 637 | 1048 of 1119 | 1048 of 7193 |
+| `people_1` | 425 (2.7%) | 161 | 166 | 378 of 425 | 378 of 7214 |
+| `main_roads` | 419 (2.6%) | 97 | 228 | 369 of 419 | 369 of 2339 |
+| `protected` | 355 (2.2%) | 97 | 177 | 302 of 355 | 302 of 1848 |
+| `buildings_5` | 344 (2.2%) | 132 | 134 | 298 of 344 | 298 of 6322 |
+| `farmyards` | 137 (0.9%) | 79 | 37 | 93 of 137 | 93 of 2849 |
+| `places` | 118 (0.7%) | 77 | 20 | 69 of 118 | 69 of 2984 |
+| `power_lines` | 108 (0.7%) | 26 | 57 | 93 of 108 | 93 of 482 |
+| `indigenous` | 97 (0.6%) | 28 | 50 | 87 of 97 | 87 of 468 |
+| `people_10` | 83 (0.5%) | 35 | 35 | 67 of 83 | 67 of 2089 |
+| `airstrips` | 39 (0.2%) | 25 | 8 | 24 of 39 | 24 of 1195 |
+| `farming` | 31 (0.2%) | 17 | 8 | 26 of 31 | 26 of 469 |
+| `lodges` | 23 (0.1%) | 14 | 5 | 12 of 23 | 12 of 674 |
+| `built` | 22 (0.1%) | 4 | 14 | 19 of 22 | 19 of 311 |
+
+The farthest distance (table `reach_distance`): the lowest and the highest median of the six years.
+
+| Size | Fires | Median farthest distance | 90th percentile | Farthest distance divided by the radius, median |
+|---|---|---|---|---|
+| 10 to 100 ha | 13 001 | 1.43 to 1.81 km | 2.29 to 2.75 km | 4.93 to 6.61 |
+| 100 to 1000 ha | 2161 | 3.12 to 4.01 km | 5.37 to 6.23 km | 3.36 to 4.36 |
+| 1000 to 10 000 ha | 539 | 8.13 to 11.29 km | 13.23 to 19.24 km | 2.89 to 3.59 |
+| 10 000 ha or more | 114 | 24.02 to 37.57 km | 34.42 to 74.5 km | 3.00 to 3.68 |
+
+What the tables say:
+
+- The kinds that a first look examined (people, protected land, indigenous land) are rarely reached from outside:
+  83 to 425 of 15 815 fires. Fires start in protected land (1195) and indigenous land (1241) more frequently than
+  they reach them from outside (355 and 97).
+- Buildings and rural roads are the kinds that we did not examine before. 1712 of 15 815 fires (10.8%) reached a cell
+  with a building from outside, and 344 of 15 815 (2.2%) a cell with 5 or more. 1119 of 15 815 (7.1%) reached a cell
+  with a rural road.
+- The share changes much with the size. Of the 653 fires of 1000 ha or more, 448 (68.6%) reached a cell with a
+  building, 132 (20.2%) a cell with 5 or more, 79 (12.1%) a farmyard and 77 (11.8%) a place. Of the 13 001 fires of
+  10 to 100 ha, the same counts are 778 (6.0%), 134 (1.0%), 37 (0.3%) and 20 (0.2%). Of the 114 fires of 10 000 ha
+  or more, 111 reached a cell with a building.
+- For the kinds that cover much ground (land, roads, buildings, people), 81% to 98% of the reaches came from a start
+  within 5 km. For the points that are far apart (places, farmyards, lodges, airstrips) it is 52% to 68%: the other
+  reaches came from a start farther than 5 km. The tables do not say the size of those fires.
+- Near is not sufficient. A cell with a building is within 5 km of the start of 12 761 of the 15 815 fires,
+  and 1675 of those (13.1%) reached one. For a cell with 5 or more buildings: 298 of 6322 (4.7%).
+- The farthest pixel of a fire is 2.9 to 6.6 times the radius of its area from its start (the medians of the classes
+  and the years). It is not the distance that the fire went after its start: the start is frequently a GOES detection
+  with an error of some kilometres, and it can be outside the burned ground. The tables do not separate the sensors.
+
+Limits:
+
+- The start is the first match, frequently a GOES detection with a large pixel. A fire can seem to start in a cell
+  that it did not burn: 207 fires started in a cell with a building, and 91 of them burned no cell with a building.
+- The ground of a fire includes ground that burned before its first detection, and the ground of near fires that the
+  rule of section 11.3 joins to it.
+- "Reached a kind" says that the fire burned ground in a cell of 300 m with that kind. It does not say that the fire
+  burned the building, crossed the road or did damage. A road and water can also stop a fire.
+- The kinds are the maps of other times: OpenStreetMap and WDPA of today, people of 2020, buildings of a model of
+  May 2023, and the land cover of the year before the fire. A road built after a fire counts for it.
+- `UNVERIFIED`: the share of the Open Buildings polygons that are buildings in the Pantanal, and how complete
+  OpenStreetMap is there. One building centre in a cell can be an error: thus the table also has `buildings_5`.
+- The years with many fires (2020 and 2024) have most of the counts: by year, 75 to 613 fires reached a cell with a building.
+- The label has the errors of the map (section 11.5). The detections are from satellites only. The kinds of asset come
+  from the maps of the table above, not from satellite detections.
+
 ## 12. Agent and MCP rules
 
 ### 12.1 Tools

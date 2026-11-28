@@ -18,6 +18,7 @@ from chispa.fusion import LEVELS, fuse
 from chispa.grid import layer_grid, pantanal_grid
 from chispa.sources import (
     border,
+    buildings,
     burnday,
     burned,
     firms,
@@ -25,6 +26,7 @@ from chispa.sources import (
     inpe,
     landcover,
     monitor,
+    osm,
     passes,
     protected,
     river,
@@ -37,10 +39,10 @@ from chispa.web import server
 
 YEAR_SOURCES = ("firms", "goes", "goes_mask", "inpe", "passes", "scars", "burnday", "landcover")
 YEAR_SOURCES += ("weather", "burned", "river", "monitor")
-FIXED_SOURCES = ("border", "protected", "settlements")
+FIXED_SOURCES = ("border", "protected", "settlements", "buildings", "osm")
 # The commands that make results. A test year needs `--test-run` for them.
 RESULTS = ("evaluate", "burn", "candidates", "curve", "pixels", "advance", "images")
-RESULTS += ("visibility", "growth", "severity", "confidence", "fronts", "flames")
+RESULTS += ("visibility", "growth", "severity", "confidence", "fronts", "flames", "reach")
 NOT_BUILT = {
     "mcp": "Start the MCP server.",
     "grade": "Run the gold questions and grade the answers.",
@@ -68,7 +70,7 @@ def main(arguments: list[str] | None = None) -> None:
     names["curve"] = "burn curve of the boxes of the burn check"
     names["pixels"] = "table of the burned pixels of the rule against the map"
     names["advance"] = "table of the advance of VIIRS against the new burned ground"
-    names |= {"growth": "growth table", "severity": "severity tables"}
+    names |= {"growth": "growth table", "severity": "severity tables", "reach": "reach tables"}
     names |= {"confidence": "confidence tables", "fronts": "table of the fronts"}
     names["flames"] = "table of the fronts against the flames of Sentinel-2"
     for name, text in names.items():
@@ -118,7 +120,7 @@ def main(arguments: list[str] | None = None) -> None:
     elif chosen.command == "curve":
         run = checks.run_event_curves if chosen.events else checks.run_curve
         run(chosen.year, lambda: read_setting("EE_PROJECT"))
-    elif chosen.command in ("visibility", "growth", "severity", "confidence", "fronts"):
+    elif chosen.command in ("visibility", "growth", "severity", "confidence", "fronts", "reach"):
         checks.run_table(chosen.command, chosen.year)
     elif chosen.command == "risk":
         checks.run_risk(chosen.test_run)
@@ -150,7 +152,7 @@ def permit_year(chosen: argparse.Namespace) -> None:
     A test year scores a part one time. A run by accident shows its results too early.
     """
     test_years = (config.TEST_YEAR, config.PART_TEST_YEAR)
-    if chosen.command in ("fronts", "flames"):  # This part has its own test years (7.4).
+    if chosen.command in ("fronts", "flames", "reach"):  # The test years of the forecast (7.4).
         test_years = config.FRONT_TEST_YEARS
     if chosen.command in RESULTS and chosen.year in test_years and not chosen.test_run:
         role = config.YEAR_ROLES.get(chosen.year, "test year of this part")
@@ -185,28 +187,26 @@ def run_fetch(source: str, year: int | None, push: bool) -> None:
         files = firms.download_year(year, read_setting("FIRMS_API_KEY"), config.RAW_DIR)
     elif source == "inpe":
         files = inpe.download_year(year, config.RAW_DIR)
-    elif source == "landcover":
-        files = landcover.download_year(
-            year, read_setting("EE_PROJECT"), config.RAW_DIR, layer_grid()
-        )
-    elif source == "protected":
-        files = protected.download(read_setting("EE_PROJECT"), config.RAW_DIR, layer_grid())
-    elif source == "settlements":
-        files = settlements.download(read_setting("EE_PROJECT"), config.RAW_DIR, layer_grid())
+    elif source in ("protected", "settlements", "buildings"):
+        module = {"protected": protected, "settlements": settlements, "buildings": buildings}
+        files = module[source].download(read_setting("EE_PROJECT"), config.RAW_DIR, layer_grid())
     elif source in ("passes", "river"):
         module = {"passes": passes, "river": river}[source]
         files = module.download_year(year, config.RAW_DIR)
     elif source == "goes_mask":
         yesterday = datetime.now(UTC).date() - timedelta(days=1)
         files = goes.download_masks(year, config.RAW_DIR, yesterday)
-    elif source in ("scars", "monitor"):
-        module, project = {"scars": scars, "monitor": monitor}[source], read_setting("EE_PROJECT")
-        files = module.download_year(year, project, config.RAW_DIR, pantanal_grid())
+    elif source in ("scars", "monitor", "landcover"):
+        module = {"scars": scars, "monitor": monitor, "landcover": landcover}[source]
+        grid = layer_grid() if source == "landcover" else pantanal_grid()
+        files = module.download_year(year, read_setting("EE_PROJECT"), config.RAW_DIR, grid)
     elif source in ("burnday", "weather", "burned"):
         module = {"burnday": burnday, "weather": weather, "burned": burned}[source]
         files = module.download_year(year, read_setting("EE_PROJECT"), config.RAW_DIR)
-    elif source == "border":
-        files = [border.download(config.RAW_DIR)]
+    elif source in ("border", "osm"):
+        files = (
+            osm.download(config.RAW_DIR) if source == "osm" else [border.download(config.RAW_DIR)]
+        )
     elif year == config.GOES_GAP_START.year:
         files = goes.download_gap(config.RAW_DIR)
     else:

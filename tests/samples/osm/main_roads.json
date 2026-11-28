@@ -1,0 +1,51 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-11-28T08:02:02Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "way",
+   "id": 28996181,
+   "bounds": {
+    "minlat": -16.0737271,
+    "minlon": -57.7063519,
+    "maxlat": -16.0700874,
+    "maxlon": -57.7037984
+   },
+   "nodes": [
+    318870453,
+    318870056,
+    318870058,
+    8453657154
+   ],
+   "geometry": [
+    {
+     "lat": -16.0737271,
+     "lon": -57.7037984
+    },
+    {
+     "lat": -16.0726773,
+     "lon": -57.7043861
+    },
+    {
+     "lat": -16.0712078,
+     "lon": -57.7054102
+    },
+    {
+     "lat": -16.0700874,
+     "lon": -57.7063519
+    }
+   ],
+   "tags": {
+    "highway": "trunk",
+    "maxspeed": "80",
+    "ref": "BR-070;BR-174",
+    "source": "Bing",
+    "surface": "paved"
+   }
+  }
+ ]
+}

@@ -20,6 +20,7 @@ from chispa.evaluation import (
     images,
     joined,
     pixels,
+    reach,
 )
 from chispa.evaluation.confidence import confidence_tables
 from chispa.evaluation.confidence_curve import curve_tables
@@ -35,7 +36,7 @@ from chispa.sources import scars
 
 
 def run_table(name: str, year: int) -> None:
-    """Make the tables of one check of one fused year: visibility, growth or severity."""
+    """Make the tables of one check of one fused year: visibility, growth, severity or reach."""
     if name == "severity" and year == config.TEST_YEAR and config.SEVERITY_POWER_STEPS_MW is None:
         raise SystemExit(
             f"{year} is the test year. Set the severity steps on {config.DEVELOPMENT_YEAR} first."
@@ -55,6 +56,8 @@ def run_table(name: str, year: int) -> None:
         tables = {"growth_steps": step_rows(*arguments)}
     elif name == "fronts":
         tables = fronts.step_tables(*arguments) | {"front_alerts": front_alerts.table(*arguments)}
+    elif name == "reach":
+        tables = reach.reach_tables(*arguments)
     else:
         tables = {
             "visibility": visibility(*arguments),
