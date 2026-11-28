@@ -3153,55 +3153,122 @@ The rules:
      This is the form that the owner gave first.
    - `regression`: the logistic regression of section 11.15, with the inputs of rule 5.
    - `trees`: the gradient-boosted trees of section 11.28, with the same inputs.
-7. The years: a cross-validation by year on 2019 to 2024. 2025 scores the chosen models one time, with models from
-   2019 to 2024. `chispa reach-chance` refuses it with no `--test-run`. 2026 has no annual map.
-8. The choice, for each question with 100 or more rows with the answer yes in the six years: the candidate with the
-   highest mean AUC. A simpler candidate is chosen if its mean AUC is lower by 0.01 or less.
+7. The years: a cross-validation by year on 2019 to 2024 compares the candidates. 2025 and 2026 are the test, one
+   time (rules 11 and 12). `chispa reach-chance` reads them only with `--test-run`.
+8. The model of each question with 100 or more rows with the answer yes in the six years: the trees. The first rule
+   chose the candidate with the highest mean AUC, or a simpler candidate in a margin of 0.01. It chose the trees for
+   buildings, and the regression or the composed form for roads. The owner chose one model for all questions on
+   2026-11-28, after that result: the trees. The tables keep the comparison.
 9. A chance for fewer hours cannot be larger: a value is the largest value of its hours and of the fewer hours.
-10. A percentage: the three conditions of section 11.21, with the years of the cross-validation. Else a rank.
+10. A percentage. The value of an alert comes from the trees of the years before its year. It gets the recalibration
+    of section 11.24, with its settings: the outcomes of the alerts with a moment 60 to 365 days before the moment
+    of the alert give the factor, and the odds are multiplied by the factor. Then rule 9. A year is scored if its trees
+    have two training years or more: 2021 to 2024. The trees need two training years (section 11.28, rule 4): thus
+    2020 has no values, and the factor of an alert of 2021 has the outcomes of 2021 only. A question can give a percentage if the three conditions of section
+    11.21 are true in the scored years. Else a rank. The owner asked for this on 2026-11-28, after the first result.
+11. The test of 2025: its alerts and fires from the annual map. The values come from the trees of 2019 to 2024.
+12. The test of 2026: the alerts with a moment to 2026-09-02, and their fires from the Monitor map to October, as for
+    the growth risk (section 11.25). The values come from the trees of 2019 to 2025. The outcomes of 2026 for the
+    factor come from that map: the replay of the map as it was at the time of each alert is not built here.
 
 The hypotheses, written on 2026-11-28 before the first run of this code. A probe outside the repository saw the
 arrivals at the assets of 2019 to 2024 for each fire (`PLAN.md`), and not the alerts, the inputs or a model.
 
-1. For each question with a choice, the chosen candidate has a higher mean AUC than each baseline, and a higher AUC
-   in 5 or more of the 6 years.
-2. For buildings in 168 hours, the top tenth of the alerts of each year by the chosen candidate holds more alerts
-   with the answer from 24 to 168 hours than the top tenth by the growth risk, in the sum of the six years.
-3. In 2025, the chosen candidate has a higher AUC than each baseline, for each question with 30 or more rows with
-   the answer yes.
+1. For each question with a model, the model has a higher mean AUC than each baseline, and a higher AUC in 5 or more
+   of the 6 years.
+2. For buildings in 168 hours, the top tenth of the alerts of each year by the model holds more alerts with the answer
+   from 24 to 168 hours than the top tenth by the growth risk, in the sum of the six years.
 
-If hypothesis 1 is false for a question, that question gets no chance. If hypothesis 3 is false, no live alert gets
-a chance: it gets the facts only (the nearest asset of each group, its distance and its direction).
+The hypotheses of the test, written on 2026-11-28 after the result of the development years and before the run of
+the test. They replace the first hypothesis 3, which was for 2025 only.
+
+3. In each test year, for each question with a model and 30 or more rows with the answer yes, the trees have a higher
+   AUC than each baseline, with their values before the recalibration.
+4. In each test year, for each question with a percentage in the development years and 30 or more rows with the
+   answer yes, the percentage holds: a Brier skill score of more than 0 and an observed to expected of 0.5 to 2 after
+   the recalibration (section 11.25).
+
+If hypothesis 1 is false for a question, that question gets no chance. If hypothesis 3 is false for a question in a
+test year, a live alert gets no chance for it: it gets the facts only (the nearest asset of each group, its distance
+and its direction). If hypothesis 4 is false, the question gives a rank and no percentage.
 
 The result of the development years (tables `reach_chance`, `reach_arrivals` and `reach_choice` of 2019 to 2024, run on
 2026-11-28). Each year has the models of the five other years. Each AUC is the mean of the six years.
 
-| Group | Hours | Rows with the answer yes | Distance | Growth risk | Composed | Regression | Trees | Chosen |
-|---|---|---|---|---|---|---|---|---|
-| Buildings | 12 | 301 | 0.7836 | 0.7734 | 0.8931 | 0.9069 | 0.9190 | trees |
-| Buildings | 24 | 379 | 0.7545 | 0.7738 | 0.8803 | 0.8906 | 0.9048 | trees |
-| Buildings | 72 | 522 | 0.7150 | 0.7689 | 0.8520 | 0.8623 | 0.8757 | trees |
-| Buildings | 168 | 630 | 0.6935 | 0.7619 | 0.8369 | 0.8427 | 0.8557 | trees |
-| Roads | 12 | 208 | 0.8587 | 0.7191 | 0.9058 | 0.9204 | 0.9075 | regression |
-| Roads | 24 | 260 | 0.8326 | 0.7362 | 0.9023 | 0.9177 | 0.9034 | regression |
-| Roads | 72 | 340 | 0.7930 | 0.7337 | 0.8852 | 0.8919 | 0.8785 | composed |
-| Roads | 168 | 420 | 0.7683 | 0.7179 | 0.8626 | 0.8637 | 0.8581 | composed |
+| Group | Hours | Rows with the answer yes | Distance | Growth risk | Composed | Regression | Trees |
+|---|---|---|---|---|---|---|---|
+| Buildings | 12 | 301 | 0.7836 | 0.7734 | 0.8931 | 0.9069 | 0.9190 |
+| Buildings | 24 | 379 | 0.7545 | 0.7738 | 0.8803 | 0.8906 | 0.9048 |
+| Buildings | 72 | 522 | 0.7150 | 0.7689 | 0.8520 | 0.8623 | 0.8757 |
+| Buildings | 168 | 630 | 0.6935 | 0.7619 | 0.8369 | 0.8427 | 0.8557 |
+| Roads | 12 | 207 | 0.8605 | 0.7141 | 0.9057 | 0.9204 | 0.9074 |
+| Roads | 24 | 260 | 0.8338 | 0.7335 | 0.9018 | 0.9162 | 0.9005 |
+| Roads | 72 | 336 | 0.7933 | 0.7324 | 0.8851 | 0.8908 | 0.8797 |
+| Roads | 168 | 417 | 0.7660 | 0.7172 | 0.8613 | 0.8603 | 0.8611 |
 
-- The rows: 24 845 alerts for buildings and 24 579 for roads. The other alerts had their place in the zone.
-- Power lines have 18 to 40 rows with the answer yes, and protected land 28 to 83. That is less than 100: no choice.
-- Hypothesis 1 is true for the 8 questions with a choice: the chosen candidate has the higher AUC than each baseline
-  in 6 of 6 years.
+- The rows: 24 845 alerts for buildings and 24 496 for roads. The other alerts had their place in the zone.
+- Power lines have 19 to 41 rows with the answer yes, and protected land 28 to 83. That is less than 100: no chance.
+- Hypothesis 1 is true for the 8 questions, with the trees: a higher AUC than each baseline in 6 of 6 years, and in
+  5 of 6 against the distance for roads at 12 hours.
 - Hypothesis 2 is true: the top tenth of the trees holds 99 alerts with the answer from 24 to 168 hours, and that of
   the growth risk 87. The six years have 251 such answers (table `reach_arrivals`).
-- For buildings, the trees are higher than the regression by 0.012 to 0.014, and than the composed form by 0.019 to
-  0.026. For roads at 72 and 168 hours, the composed form is in the margin of the regression.
-- No chosen candidate passes the conditions of a percentage. The level of a year changes much: for buildings in 168
-  hours, the answers that came divided by those that the trees expected are 0.37 in 2023 and 0.74 to 1.42 in the other
-  years. The Brier skill score is less than 0 in 2023. Thus a chance can only give a rank. The growth risk had the
-  same problem before its recalibration (section 11.24).
-- The distance alone has a higher AUC than the growth risk for roads, and for buildings at 12 hours.
+- For buildings, the trees are higher than the regression by 0.012 to 0.014. For roads, they are lower than the
+  regression by 0.011 to 0.016 at 12 to 72 hours, and equal at 168 hours. The first rule of choice (rule 8) had
+  chosen the regression and the composed form for roads, on the road cells before the review of pull request 52.
 - Of the 829 alerts whose fire came to the zone of a building, 202 came before the moment, 177 in 24 hours, 251 from
   24 to 168 hours and 199 later. The 202 are a yes for each number of hours.
+
+The level, with the recalibration (tables `reach_level` of 2021 to 2024, and `reach_percentage` with 2024). The values
+come from the trees of the years before each year. The years 2021 to 2024 together:
+
+| Group | Hours | Answers yes | Expected | Observed to expected | In one year | Smallest Brier skill score | Percentage |
+|---|---|---|---|---|---|---|---|
+| Buildings | 12 | 112 | 132.45 | 0.8456 | 0.4734 to 2.1842 | 0.0290 | no: a rank |
+| Buildings | 24 | 146 | 181.14 | 0.8060 | 0.4647 to 1.6913 | -0.0243 | no: a rank |
+| Buildings | 72 | 215 | 241.78 | 0.8892 | 0.5816 to 1.7903 | 0.0084 | yes |
+| Buildings | 168 | 260 | 286.26 | 0.9083 | 0.5943 to 1.7789 | 0.0137 | yes |
+| Roads | 12 | 69 | 88.99 | 0.7754 | 0.4512 to 1.9528 | -0.0636 | no: a rank |
+| Roads | 24 | 91 | 117.07 | 0.7773 | 0.3939 to 1.8863 | -0.0709 | no: a rank |
+| Roads | 72 | 128 | 149.86 | 0.8541 | 0.5003 to 1.9999 | -0.0397 | no: a rank |
+| Roads | 168 | 163 | 180.58 | 0.9026 | 0.4713 to 2.1524 | -0.0251 | no: a rank |
+
+- Before the recalibration, observed to expected of 2023 is 0.3255 and 0.3192 for buildings at 72 and 168 hours,
+  and the Brier skill score is less than 0. The factor of 2024 has a median of 0.45: the small season of 2023 is in
+  its known outcomes. Thus the values of 2024 are too low (1.7903 and 1.7789), in the range.
+- The recalibration changes the sequence. For buildings at 72 and 168 hours, the AUC after it is lower in 5 of the 8
+  years and questions, by up to 0.0337 (2021), and higher in 3, by up to 0.0040. Thus the rank is from the value
+  before the recalibration, and the percentage is the value after it, as for the growth risk.
+- The Brier skill score of 2023 is only 0.0084 and 0.0137 for the two questions with a percentage.
+
+The test (tables `reach_test`, `reach_chance` and `reach_level` of 2025 and 2026, run one time on 2026-11-28):
+
+| Year | Group | Hours | Rows | Answers yes | Trees | Distance | Growth risk | Expected | Observed to expected | Brier skill score |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2025 | Buildings | 12 | 1243 | 14 | 0.8478 | 0.7220 | 0.8422 | 13.97 | 1.0024 | -0.0005 |
+| 2025 | Buildings | 24 | 1243 | 16 | 0.8545 | 0.7064 | 0.8365 | 16.91 | 0.9463 | 0.0373 |
+| 2025 | Buildings | 72 | 1243 | 23 | 0.9039 | 0.6725 | 0.8584 | 24.15 | 0.9524 | 0.1015 |
+| 2025 | Buildings | 168 | 1243 | 25 | 0.9022 | 0.6694 | 0.8625 | 28.22 | 0.8860 | 0.0847 |
+| 2025 | Roads | 12 | 1272 | 8 | 0.8497 | 0.8270 | 0.7699 | 6.35 | 1.2592 | 0.0123 |
+| 2025 | Roads | 24 | 1272 | 8 | 0.8867 | 0.8270 | 0.7699 | 8.31 | 0.9624 | 0.0180 |
+| 2025 | Roads | 72 | 1272 | 8 | 0.8628 | 0.8270 | 0.7699 | 11.6 | 0.6896 | 0.0216 |
+| 2025 | Roads | 168 | 1272 | 10 | 0.9007 | 0.7893 | 0.7993 | 15.77 | 0.6339 | 0.0146 |
+| 2026 | Buildings | 12 | 610 | 12 | 0.9654 | 0.8653 | 0.7742 | 7.88 | 1.5237 | 0.1841 |
+| 2026 | Buildings | 24 | 610 | 15 | 0.9680 | 0.8147 | 0.8076 | 9.59 | 1.5638 | 0.1683 |
+| 2026 | Buildings | 72 | 610 | 20 | 0.9300 | 0.7178 | 0.8325 | 14.96 | 1.3373 | 0.1581 |
+| 2026 | Buildings | 168 | 610 | 23 | 0.8989 | 0.6700 | 0.8195 | 17.82 | 1.2907 | 0.1318 |
+| 2026 | Roads | 12 | 629 | 5 | 0.8567 | 0.7463 | 0.8119 | 3.7 | 1.3522 | 0.0264 |
+| 2026 | Roads | 24 | 629 | 6 | 0.8938 | 0.7705 | 0.8408 | 4.59 | 1.3068 | 0.0377 |
+| 2026 | Roads | 72 | 629 | 8 | 0.9028 | 0.6923 | 0.8728 | 5.89 | 1.3590 | 0.0451 |
+| 2026 | Roads | 168 | 629 | 9 | 0.9263 | 0.7124 | 0.8806 | 7.9 | 1.1393 | 0.1397 |
+
+- Hypotheses 3 and 4 have no answer: each question had fewer than 30 rows with the answer yes in each test year.
+  2025: 14 to 25 for buildings and 8 to 10 for roads. 2026, to 2 September: 12 to 23 and 5 to 9.
+- As a description and not as a test: the trees had a higher AUC than each baseline in 16 of 16 cells of year and
+  question. For buildings at 72 and 168 hours, the two questions with a percentage, observed to expected was 0.9524
+  and 0.886 in 2025, and 1.3373 and 1.2907 in 2026, with a Brier skill score of 0.0847 to 0.1581.
+- Thus the chance has no test result. A live chance must say "not tested", as the growth risk of 1000 hectares at
+  24 hours does (section 11.35). The next test can be the alerts of 2026 after 2 September, the months with the most
+  fires, when the Monitor map has their outcomes. The growth risk has the same next test (section 11.25).
 
 Limits:
 
@@ -3210,8 +3277,11 @@ Limits:
   answer is then later, or none.
 - A pixel before the moment is a yes: the chance for 12 hours also says "the fire is possibly there now".
 - The fire of an alert and the match of a pixel come from the map: the label has the errors of the map (section
-  11.5). The sources are satellites only. The maps of the assets have the limits of section 11.36.
-- These numbers chose the candidates: they are validation numbers. 2025 is the test.
+  11.5). The detections are from satellites only. The maps of the assets have the limits of section 11.36.
+- The factor reads the outcome of an older alert from the map of its year, as if a map gave it 60 days after the
+  alert (section 11.24). A live alert needs the Monitor map for this, and no live step has it.
+- The numbers of the development years chose the model, the owner's choice and the recalibration: they are
+  validation numbers. 2025 and 2026 are the test.
 
 ## 12. Agent and MCP rules
 

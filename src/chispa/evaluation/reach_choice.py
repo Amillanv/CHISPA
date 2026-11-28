@@ -1,8 +1,9 @@
-"""The scores of the chance that a fire comes to an asset, the choice of a candidate, and the test.
+"""The scores of the chance that a fire comes to an asset, the model of each question, and the run.
 
 The rows of each development year get values from models of the other development years: a
-cross-validation by year. The rule of section 11.37 then chooses one candidate for each question.
-The test year gets values from models of all development years, one time.
+cross-validation by year. It compares the candidates, and it gives hypotheses 1 and 2 for the model
+that the owner chose. The rows of each later year also get values from the models of the years
+before it: `reach_level.py` makes the recalibration and the test from them.
 `docs/method.md` section 11.37 gives the rules and the hypotheses.
 """
 
@@ -13,35 +14,41 @@ import numpy as np
 from chispa import config
 from chispa.evaluation.confidence import separation, top_tenth
 from chispa.evaluation.reach_chance import BASELINES, CANDIDATES, year_values
+from chispa.evaluation.reach_level import level_tables
 from chispa.evaluation.reach_rows import arrival_table, reach_rows
 
 Tables = dict[str, list[dict]]
-LATER_H = (
-    24  # Hypothesis 2 counts the answers that came this number of hours or more after the moment.
-)
+# Hypothesis 2 counts the answers that came this number of hours or more after the moment.
+LATER_H = 24
+# The test years: 2025 has an annual map, 2026 the Monitor map (section 11.37, the test).
+TEST_YEARS = (config.PART_TEST_YEAR, config.RISK_TEST_YEAR)
 
 
 def chance_tables(store_path: Path, raw_dir: Path, test_run: bool) -> dict[int, Tables]:
-    """Return the tables of each development year, the choice with the newest of them, and with a
-    test run the tables of the test year."""
+    """Return the tables of each development year, the choice and the level with the newest of
+    them, and with a test run the tables of the test years."""
     development = [year for year in config.YEAR_ROLES if year < config.PART_TEST_YEAR]
-    rows = {year: reach_rows(year, store_path, raw_dir) for year in development}
-    tables = {}
+    years = development + (list(TEST_YEARS) if test_run else [])
+    rows = {year: reach_rows(year, store_path, raw_dir) for year in years}
+    tables: dict[int, Tables] = {}
     for year in development:
         training = [row for other in development if other != year for row in rows[other]]
         scored = score_table(year_values(training, rows[year]))
         tables[year] = {"reach_chance": scored, "reach_arrivals": arrival_table(rows[year])}
     choice = choice_table({year: tables[year]["reach_chance"] for year in development})
     tables[max(development)]["reach_choice"] = choice
-    if test_run:
-        tested = reach_rows(config.PART_TEST_YEAR, store_path, raw_dir)
-        every = [row for year in development for row in rows[year]]
-        scored = score_table(year_values(every, tested))
-        tables[config.PART_TEST_YEAR] = {
-            "reach_chance": scored,
-            "reach_arrivals": arrival_table(tested),
-            "reach_test": test_table(choice, scored),
-        }
+    # The values of a year from the models of the years before it: the form of the live use.
+    # The trees need two training years: one of them chooses the number of trees.
+    earlier = {
+        year: year_values([row for one in years if one < year for row in rows[one]], rows[year])
+        for year in years
+        if sum(one < year for one in years) >= config.RISK_MIN_TRAINING_YEARS
+    }
+    for year in TEST_YEARS if test_run else ():
+        tables[year] = {"reach_chance": score_table(earlier[year])}
+        tables[year]["reach_arrivals"] = arrival_table(rows[year])
+    for year, found in level_tables(earlier, choice).items():
+        tables[year] |= found
     return tables
 
 
@@ -80,8 +87,8 @@ def _round(value: float | None) -> float | None:
 
 
 def choice_table(by_year: dict[int, list[dict]]) -> list[dict]:
-    """Return, for each question, the mean AUC of each model, the chosen candidate, hypotheses 1
-    and 2, and if the chosen candidate can give a percentage (section 11.37, rules 8 and 10)."""
+    """Return, for each question, the mean AUC of each model, the model of the question, and
+    hypotheses 1 and 2 for that model (section 11.37, rule 8)."""
     rows = [row | {"year": year} for year, table in by_year.items() for row in table]
     choices = []
     for group, hours in dict.fromkeys((row["group"], row["hours"]) for row in rows):
@@ -95,7 +102,7 @@ def choice_table(by_year: dict[int, list[dict]]) -> list[dict]:
         yes = sum(row["yes"] for row in of[CANDIDATES[0]])
         entry = {"group": group, "hours": hours, "yes": yes}
         entry |= {f"auc_{model}": value for model, value in mean.items()}
-        entry["chosen"] = _chosen(mean) if yes >= config.REACH_MIN_YES else None
+        entry["chosen"] = config.REACH_MODEL if yes >= config.REACH_MIN_YES else None
         if entry["chosen"] is not None:
             entry |= _hypotheses(of, mean, entry["chosen"])
         choices.append(entry)
@@ -109,19 +116,8 @@ def _mean_auc(rows: list[dict]) -> float | None:
     return round(float(np.mean(found)), 4) if found else None
 
 
-def _chosen(mean: dict[str, float | None]) -> str | None:
-    """Return the candidate with the highest mean AUC, or a simpler one that is near it (rule 8)."""
-    scored = {model: mean[model] for model in CANDIDATES if mean[model] is not None}
-    if not scored:
-        return None
-    best = max(scored.values())
-    return next(
-        m for m in CANDIDATES if m in scored and scored[m] >= best - config.REACH_SIMPLER_MARGIN
-    )
-
-
 def _hypotheses(of: dict[str, list[dict]], mean: dict, chosen: str) -> dict:
-    """Return hypotheses 1 and 2 for the chosen candidate, and the conditions of a percentage."""
+    """Return hypotheses 1 and 2 for the model of a question."""
     found = {}
     for baseline in BASELINES:
         pairs = zip(of[chosen], of[baseline], strict=True)
@@ -136,39 +132,4 @@ def _hypotheses(of: dict[str, list[dict]], mean: dict, chosen: str) -> dict:
     found["hypothesis_1"] = higher and years
     found["top_tenth_later_chosen"] = sum(row["top_tenth_later"] for row in of[chosen])
     found["top_tenth_later_growth_risk"] = sum(row["top_tenth_later"] for row in of["growth_risk"])
-    return found | {"percentage": _percentage(of[chosen])}
-
-
-def _percentage(rows: list[dict]) -> bool:
-    """Return True if the chances can be a percentage: the three conditions of section 11.21."""
-    skill = all(row["brier_skill"] is not None and row["brier_skill"] > 0 for row in rows)
-    level = [row["yes"] / row["expected"] if row["expected"] else None for row in rows]
-    low, high = config.RISK_LEVEL_YEAR
-    each = all(found is not None and low <= found <= high for found in level)
-    expected = sum(row["expected"] for row in rows)
-    low, high = config.RISK_LEVEL_ALL
-    every = expected > 0 and low <= sum(row["yes"] for row in rows) / expected <= high
-    return bool(skill and each and every)
-
-
-def test_table(choice: list[dict], scored: list[dict]) -> list[dict]:
-    """Return hypothesis 3 for each question with a chosen candidate: in the test year, the chosen
-    candidate has a higher AUC than each baseline. With too few answers yes it has no answer."""
-    auc = {(row["group"], row["hours"], row["model"]): row for row in scored}
-    table = []
-    for entry in choice:
-        if entry["chosen"] is None:
-            continue
-        key = (entry["group"], entry["hours"])
-        row = {"group": key[0], "hours": key[1], "chosen": entry["chosen"]}
-        row["yes"] = auc[(*key, entry["chosen"])]["yes"]
-        row |= {f"auc_{m}": auc[(*key, m)]["auc"] for m in BASELINES}
-        chosen = row["auc_chosen"] = auc[(*key, entry["chosen"])]["auc"]
-        enough = row["yes"] >= config.RISK_TEST_MIN_LARGE  # The minimum of the growth risk test.
-        above = all(
-            chosen is not None and row[f"auc_{m}"] is not None and chosen > row[f"auc_{m}"]
-            for m in BASELINES
-        )
-        row["hypothesis_3"] = above if enough else None
-        table.append(row)
-    return table
+    return found

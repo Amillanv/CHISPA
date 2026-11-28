@@ -91,12 +91,18 @@ def known_until(year: int, last_month: int) -> datetime:
     return start_of_next - timedelta(days=config.RISK_RECALIBRATION_DELAY_DAYS)
 
 
+def monitor_matched(year: int, store_path: Path, raw_dir: Path, last: int | None = None) -> tuple:
+    """Return the detections of one year in the biome, their matches with the fires of the
+    Monitor map, those fires, and the last month of the map."""
+    numbers, fields, last = monitor_fires(year, raw_dir, store_path.parent, last)
+    detections = biome_detections(year, store_path, raw_dir)
+    return detections, match(detections, numbers, pantanal_grid(), fields), fields, last
+
+
 def _sized(year: int, store_path: Path, raw_dir: Path, last: int | None = None) -> tuple:
     """Return the rows of each moment with sizes from the Monitor map, the detections of the
     year, and the last month of the map."""
-    numbers, fields, last = monitor_fires(year, raw_dir, store_path.parent, last)
-    detections = biome_detections(year, store_path, raw_dir)
-    pairs = match(detections, numbers, pantanal_grid(), fields)
+    detections, pairs, fields, last = monitor_matched(year, store_path, raw_dir, last)
     rows, _ = year_rows(year, store_path, raw_dir, (detections, pairs, fields))
     first, area = seen_first(detections, pairs, fields), fields["area_ha"]
     return {m: sized_rows(rows[m], first, area) for m in MOMENTS}, detections, last

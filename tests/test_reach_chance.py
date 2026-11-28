@@ -64,14 +64,6 @@ def test_the_composed_chance_is_the_sum_of_the_classes_times_their_shares():
     assert np.allclose(chance, [0.4, 1.0])
 
 
-def test_a_simpler_candidate_near_the_best_is_chosen():
-    assert (
-        reach_choice._chosen({"composed": 0.7, "regression": 0.80, "trees": 0.805}) == "regression"
-    )
-    assert reach_choice._chosen({"composed": 0.7, "regression": 0.75, "trees": 0.80}) == "trees"
-    assert reach_choice._chosen({"composed": None, "regression": None, "trees": None}) is None
-
-
 def _year(auc: dict, yes: int) -> list[dict]:
     later = {"growth_risk": 3, "regression": 5}
     return [
@@ -81,17 +73,17 @@ def _year(auc: dict, yes: int) -> list[dict]:
     ]
 
 
-def test_the_choice_needs_enough_answers_and_the_hypothesis_needs_five_years():
+def test_each_question_with_enough_answers_has_the_trees_and_hypothesis_1_needs_five_years():
     good = {"distance": 0.6, "growth_risk": 0.7, "composed": 0.71, "regression": 0.8}
     good["trees"] = 0.805
     # The candidates are below the growth risk in this year.
     weak = good | {"composed": 0.65, "regression": 0.65, "trees": 0.65}
     years = {2019 + i: _year(weak if i < 2 else good, 20) for i in range(6)}
     entry = reach_choice.choice_table(years)[0]
-    # Mean AUC: composed 0.69, regression 0.75, trees 0.7533. Regression is in the margin of 0.01.
-    assert entry["yes"] == 120 and entry["chosen"] == "regression"
+    # The owner chose one model for each question: the trees, also where the regression is near.
+    assert entry["yes"] == 120 and entry["chosen"] == "trees"
     assert entry["years_above_growth_risk"] == 4 and entry["hypothesis_1"] is False
-    assert entry["top_tenth_later_growth_risk"] == 18 and entry["percentage"] is True
+    assert entry["top_tenth_later_growth_risk"] == 18
     few = reach_choice.choice_table({year: _year(good, 10) for year in range(2019, 2025)})[0]
     assert few["yes"] == 60 and few["chosen"] is None
 
@@ -110,6 +102,7 @@ def test_a_chance_for_more_hours_is_not_smaller_and_a_row_at_the_group_is_left_o
             "hours": dict.fromkeys(GROUPS, float(random.choice([5.0, 20.0, 60.0, 150.0, np.inf]))),
             "size_ha": float(random.choice([0.0, 50.0, 500.0])),
             "matched": False,
+            "at": float(random.uniform(0, 1e6)),
             "year": year,
         }
 
@@ -139,8 +132,5 @@ def test_each_row_of_a_table_has_the_same_columns():
     for year in range(2019, 2025):
         years[year] = _year(many, 20) + [row | {"hours": 12, "yes": 1} for row in _year(many, 20)]
     choice = reach_choice.choice_table(years)
-    assert [entry["chosen"] for entry in choice] == ["composed", None]
+    assert [entry["chosen"] for entry in choice] == ["trees", None]
     assert len({tuple(entry) for entry in choice}) == 1
-    # The test table of the scored rows of 168 hours, with the chosen candidate of that question.
-    tested = reach_choice.test_table(choice, [row | {"hours": 168} for row in scored])
-    assert len(tested) == 1 and set(tested[0]) >= {"auc_chosen", "hypothesis_3"}

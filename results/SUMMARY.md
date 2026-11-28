@@ -214,7 +214,7 @@ Configuration `af9e040fd8d0`, run on 2026-11-27.
 
 ### 2019 front_chance
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | alerts | with_front | share | training_share | expected | auc_model | auc_confidence | auc_detections | auc_hour | brier_skill |
 |---|---|---|---|---|---|---|---|---|---|
@@ -222,7 +222,7 @@ Configuration `f30f1faa9d06`, run on 2026-11-28.
 
 ### 2019 front_chance_bands
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | question | hours | chance_from | chance_to | rows | chance_mean | came | came_share |
 |---|---|---|---|---|---|---|---|
@@ -236,7 +236,7 @@ Configuration `f30f1faa9d06`, run on 2026-11-28.
 
 ### 2019 front_chance_weights
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | model | input | weight |
 |---|---|---|
@@ -299,13 +299,13 @@ Configuration `af9e040fd8d0`, run on 2026-11-27.
 
 ### 2019 reach_arrivals
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | group | rows | came | before_moment | from_0_to_12_h | from_12_to_24_h | from_24_to_72_h | from_72_to_168_h | after_168_h |
 |---|---|---|---|---|---|---|---|---|
 | buildings | 5200 | 261 | 76 | 21 | 25 | 38 | 40 | 61 |
-| roads | 5130 | 187 | 64 | 18 | 19 | 15 | 28 | 43 |
-| power_lines | 6020 | 21 | 6 | 3 | 0 | 5 | 3 | 4 |
+| roads | 5106 | 186 | 64 | 18 | 19 | 14 | 28 | 43 |
+| power_lines | 6019 | 21 | 6 | 3 | 0 | 5 | 3 | 4 |
 | protected | 5651 | 33 | 6 | 5 | 1 | 9 | 5 | 7 |
 
 ### 2019 reach_assets
@@ -332,7 +332,7 @@ Configuration `3813c21bd11a`, run on 2026-11-28.
 
 ### 2019 reach_chance
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | group | hours | model | rows | yes | auc | top_tenth_yes | top_tenth_later | brier_skill | expected |
 |---|---|---|---|---|---|---|---|---|---|
@@ -356,46 +356,46 @@ Configuration `f30f1faa9d06`, run on 2026-11-28.
 | buildings | 168 | composed | 5200 | 200 | 0.8114 | 98 | 29 | 0.0683 | 130.12 |
 | buildings | 168 | regression | 5200 | 200 | 0.8056 | 90 | 31 | 0.0861 | 147.55 |
 | buildings | 168 | trees | 5200 | 200 | 0.8238 | 105 | 28 | 0.0839 | 151.3 |
-| roads | 12 | distance | 5130 | 82 | 0.8716 | 44 | 0 |  |  |
-| roads | 12 | growth_risk | 5130 | 82 | 0.7475 | 31 | 0 |  |  |
-| roads | 12 | composed | 5130 | 82 | 0.9137 | 61 | 0 | 0.1037 | 51.65 |
-| roads | 12 | regression | 5130 | 82 | 0.9107 | 53 | 0 | 0.1177 | 51.03 |
-| roads | 12 | trees | 5130 | 82 | 0.9118 | 59 | 0 | 0.0969 | 32.41 |
-| roads | 24 | distance | 5130 | 101 | 0.8495 | 47 | 0 |  |  |
-| roads | 24 | growth_risk | 5130 | 101 | 0.7404 | 35 | 0 |  |  |
-| roads | 24 | composed | 5130 | 101 | 0.8962 | 70 | 0 | 0.1008 | 63.48 |
-| roads | 24 | regression | 5130 | 101 | 0.8977 | 66 | 0 | 0.1195 | 62.3 |
-| roads | 24 | trees | 5130 | 101 | 0.9014 | 68 | 0 | 0.1015 | 43.36 |
-| roads | 72 | distance | 5130 | 116 | 0.8272 | 50 | 3 |  |  |
-| roads | 72 | growth_risk | 5130 | 116 | 0.7297 | 37 | 2 |  |  |
-| roads | 72 | composed | 5130 | 116 | 0.8737 | 72 | 5 | 0.1029 | 86.88 |
-| roads | 72 | regression | 5130 | 116 | 0.8687 | 63 | 3 | 0.1089 | 87.87 |
-| roads | 72 | trees | 5130 | 116 | 0.8699 | 69 | 4 | 0.0973 | 62.42 |
-| roads | 168 | distance | 5130 | 144 | 0.8028 | 52 | 5 |  |  |
-| roads | 168 | growth_risk | 5130 | 144 | 0.7124 | 43 | 8 |  |  |
-| roads | 168 | composed | 5130 | 144 | 0.8533 | 77 | 12 | 0.1004 | 104.8 |
-| roads | 168 | regression | 5130 | 144 | 0.8441 | 73 | 14 | 0.1012 | 107.27 |
-| roads | 168 | trees | 5130 | 144 | 0.8489 | 79 | 15 | 0.0926 | 81.78 |
-| power_lines | 12 | distance | 6020 | 9 | 0.9922 | 9 | 0 |  |  |
-| power_lines | 12 | growth_risk | 6020 | 9 | 0.7518 | 4 | 0 |  |  |
-| power_lines | 12 | composed | 6020 | 9 | 0.9422 | 8 | 0 | 0.095 | 1.7 |
-| power_lines | 12 | regression | 6020 | 9 | 0.9956 | 9 | 0 | 0.0284 | 2.3 |
-| power_lines | 12 | trees | 6020 | 9 | 0.9396 | 8 | 0 | 0.0834 | 0.91 |
-| power_lines | 24 | distance | 6020 | 9 | 0.9922 | 9 | 0 |  |  |
-| power_lines | 24 | growth_risk | 6020 | 9 | 0.7518 | 4 | 0 |  |  |
-| power_lines | 24 | composed | 6020 | 9 | 0.9962 | 9 | 0 | 0.1224 | 2.61 |
-| power_lines | 24 | regression | 6020 | 9 | 0.9965 | 9 | 0 | 0.0592 | 3.76 |
-| power_lines | 24 | trees | 6020 | 9 | 0.9934 | 9 | 0 | 0.1011 | 2.79 |
-| power_lines | 72 | distance | 6020 | 14 | 0.9912 | 14 | 5 |  |  |
-| power_lines | 72 | growth_risk | 6020 | 14 | 0.7042 | 4 | 0 |  |  |
-| power_lines | 72 | composed | 6020 | 14 | 0.9953 | 14 | 5 | 0.1037 | 2.77 |
-| power_lines | 72 | regression | 6020 | 14 | 0.995 | 14 | 5 | 0.0529 | 4.18 |
-| power_lines | 72 | trees | 6020 | 14 | 0.9934 | 14 | 5 | 0.1417 | 3.67 |
-| power_lines | 168 | distance | 6020 | 17 | 0.9909 | 17 | 8 |  |  |
-| power_lines | 168 | growth_risk | 6020 | 17 | 0.6395 | 4 | 0 |  |  |
-| power_lines | 168 | composed | 6020 | 17 | 0.9924 | 17 | 8 | 0.1084 | 4.32 |
-| power_lines | 168 | regression | 6020 | 17 | 0.9938 | 17 | 8 | 0.0602 | 6.51 |
-| power_lines | 168 | trees | 6020 | 17 | 0.9903 | 17 | 8 | 0.023 | 6.98 |
+| roads | 12 | distance | 5106 | 82 | 0.8754 | 47 | 0 |  |  |
+| roads | 12 | growth_risk | 5106 | 82 | 0.7452 | 30 | 0 |  |  |
+| roads | 12 | composed | 5106 | 82 | 0.9137 | 61 | 0 | 0.1041 | 51.49 |
+| roads | 12 | regression | 5106 | 82 | 0.9112 | 54 | 0 | 0.1115 | 50.05 |
+| roads | 12 | trees | 5106 | 82 | 0.9098 | 59 | 0 | 0.1247 | 38.47 |
+| roads | 24 | distance | 5106 | 101 | 0.8529 | 50 | 0 |  |  |
+| roads | 24 | growth_risk | 5106 | 101 | 0.7303 | 33 | 0 |  |  |
+| roads | 24 | composed | 5106 | 101 | 0.8949 | 69 | 0 | 0.0989 | 63.57 |
+| roads | 24 | regression | 5106 | 101 | 0.8948 | 63 | 0 | 0.1102 | 61.78 |
+| roads | 24 | trees | 5106 | 101 | 0.8932 | 65 | 0 | 0.116 | 48.79 |
+| roads | 72 | distance | 5106 | 115 | 0.8295 | 52 | 2 |  |  |
+| roads | 72 | growth_risk | 5106 | 115 | 0.7203 | 35 | 2 |  |  |
+| roads | 72 | composed | 5106 | 115 | 0.8733 | 70 | 4 | 0.0992 | 85.9 |
+| roads | 72 | regression | 5106 | 115 | 0.865 | 59 | 2 | 0.0999 | 85.13 |
+| roads | 72 | trees | 5106 | 115 | 0.8618 | 63 | 3 | 0.1111 | 75.97 |
+| roads | 168 | distance | 5106 | 143 | 0.8051 | 54 | 4 |  |  |
+| roads | 168 | growth_risk | 5106 | 143 | 0.7047 | 41 | 8 |  |  |
+| roads | 168 | composed | 5106 | 143 | 0.8538 | 76 | 11 | 0.0975 | 104.24 |
+| roads | 168 | regression | 5106 | 143 | 0.8408 | 70 | 13 | 0.0929 | 104.55 |
+| roads | 168 | trees | 5106 | 143 | 0.8472 | 79 | 16 | 0.0989 | 92.35 |
+| power_lines | 12 | distance | 6019 | 9 | 0.9923 | 9 | 0 |  |  |
+| power_lines | 12 | growth_risk | 6019 | 9 | 0.7518 | 4 | 0 |  |  |
+| power_lines | 12 | composed | 6019 | 9 | 0.9421 | 8 | 0 | 0.1005 | 1.93 |
+| power_lines | 12 | regression | 6019 | 9 | 0.9959 | 9 | 0 | 0.0332 | 2.45 |
+| power_lines | 12 | trees | 6019 | 9 | 0.9353 | 8 | 0 | 0.0727 | 2.11 |
+| power_lines | 24 | distance | 6019 | 9 | 0.9923 | 9 | 0 |  |  |
+| power_lines | 24 | growth_risk | 6019 | 9 | 0.7518 | 4 | 0 |  |  |
+| power_lines | 24 | composed | 6019 | 9 | 0.9961 | 9 | 0 | 0.1338 | 2.87 |
+| power_lines | 24 | regression | 6019 | 9 | 0.9966 | 9 | 0 | 0.0633 | 3.91 |
+| power_lines | 24 | trees | 6019 | 9 | 0.9934 | 9 | 0 | 0.065 | 3.53 |
+| power_lines | 72 | distance | 6019 | 14 | 0.9913 | 14 | 5 |  |  |
+| power_lines | 72 | growth_risk | 6019 | 14 | 0.7042 | 4 | 0 |  |  |
+| power_lines | 72 | composed | 6019 | 14 | 0.9952 | 14 | 5 | 0.113 | 3.03 |
+| power_lines | 72 | regression | 6019 | 14 | 0.9952 | 14 | 5 | 0.0577 | 4.34 |
+| power_lines | 72 | trees | 6019 | 14 | 0.9938 | 14 | 5 | 0.1487 | 4.13 |
+| power_lines | 168 | distance | 6019 | 17 | 0.991 | 17 | 8 |  |  |
+| power_lines | 168 | growth_risk | 6019 | 17 | 0.6395 | 4 | 0 |  |  |
+| power_lines | 168 | composed | 6019 | 17 | 0.9924 | 17 | 8 | 0.115 | 4.57 |
+| power_lines | 168 | regression | 6019 | 17 | 0.9936 | 17 | 8 | 0.0644 | 6.61 |
+| power_lines | 168 | trees | 6019 | 17 | 0.9879 | 17 | 8 | 0.0473 | 8.44 |
 | protected | 12 | distance | 5651 | 11 | 0.9799 | 10 | 0 |  |  |
 | protected | 12 | growth_risk | 5651 | 11 | 0.96 | 8 | 0 |  |  |
 | protected | 12 | composed | 5651 | 11 | 0.9941 | 11 | 0 | 0.2366 | 5.89 |
@@ -994,7 +994,7 @@ Configuration `af9e040fd8d0`, run on 2026-11-27.
 
 ### 2020 front_chance
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | alerts | with_front | share | training_share | expected | auc_model | auc_confidence | auc_detections | auc_hour | brier_skill |
 |---|---|---|---|---|---|---|---|---|---|
@@ -1002,7 +1002,7 @@ Configuration `f30f1faa9d06`, run on 2026-11-28.
 
 ### 2020 front_chance_bands
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | question | hours | chance_from | chance_to | rows | chance_mean | came | came_share |
 |---|---|---|---|---|---|---|---|
@@ -1016,7 +1016,7 @@ Configuration `f30f1faa9d06`, run on 2026-11-28.
 
 ### 2020 front_chance_weights
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | model | input | weight |
 |---|---|---|
@@ -1079,12 +1079,12 @@ Configuration `af9e040fd8d0`, run on 2026-11-27.
 
 ### 2020 reach_arrivals
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | group | rows | came | before_moment | from_0_to_12_h | from_12_to_24_h | from_24_to_72_h | from_72_to_168_h | after_168_h |
 |---|---|---|---|---|---|---|---|---|
 | buildings | 5755 | 243 | 68 | 24 | 19 | 36 | 23 | 73 |
-| roads | 5773 | 151 | 47 | 10 | 11 | 28 | 18 | 37 |
+| roads | 5760 | 148 | 46 | 10 | 12 | 25 | 18 | 37 |
 | power_lines | 6728 | 10 | 2 | 1 | 1 | 0 | 1 | 5 |
 | protected | 6317 | 32 | 6 | 2 | 2 | 2 | 5 | 15 |
 
@@ -1112,7 +1112,7 @@ Configuration `3813c21bd11a`, run on 2026-11-28.
 
 ### 2020 reach_chance
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | group | hours | model | rows | yes | auc | top_tenth_yes | top_tenth_later | brier_skill | expected |
 |---|---|---|---|---|---|---|---|---|---|
@@ -1136,46 +1136,46 @@ Configuration `f30f1faa9d06`, run on 2026-11-28.
 | buildings | 168 | composed | 5755 | 170 | 0.8269 | 82 | 15 | 0.078 | 126.05 |
 | buildings | 168 | regression | 5755 | 170 | 0.8076 | 79 | 15 | 0.0888 | 138.25 |
 | buildings | 168 | trees | 5755 | 170 | 0.8267 | 88 | 19 | 0.0751 | 119.43 |
-| roads | 12 | distance | 5773 | 57 | 0.842 | 28 | 0 |  |  |
-| roads | 12 | growth_risk | 5773 | 57 | 0.7895 | 29 | 0 |  |  |
-| roads | 12 | composed | 5773 | 57 | 0.9146 | 40 | 0 | 0.0959 | 47.31 |
-| roads | 12 | regression | 5773 | 57 | 0.9315 | 44 | 0 | 0.1166 | 47.39 |
-| roads | 12 | trees | 5773 | 57 | 0.9136 | 38 | 0 | 0.1338 | 19.52 |
-| roads | 24 | distance | 5773 | 68 | 0.8203 | 31 | 0 |  |  |
-| roads | 24 | growth_risk | 5773 | 68 | 0.7867 | 33 | 0 |  |  |
-| roads | 24 | composed | 5773 | 68 | 0.9083 | 46 | 0 | 0.1002 | 59.7 |
-| roads | 24 | regression | 5773 | 68 | 0.9138 | 50 | 0 | 0.12 | 58.63 |
-| roads | 24 | trees | 5773 | 68 | 0.9038 | 45 | 0 | 0.1383 | 28.27 |
-| roads | 72 | distance | 5773 | 96 | 0.7666 | 37 | 6 |  |  |
-| roads | 72 | growth_risk | 5773 | 96 | 0.7728 | 44 | 11 |  |  |
-| roads | 72 | composed | 5773 | 96 | 0.8772 | 59 | 13 | 0.0917 | 75.56 |
-| roads | 72 | regression | 5773 | 96 | 0.8767 | 60 | 12 | 0.1007 | 74.4 |
-| roads | 72 | trees | 5773 | 96 | 0.847 | 54 | 7 | 0.0977 | 41.16 |
-| roads | 168 | distance | 5773 | 114 | 0.7581 | 41 | 10 |  |  |
-| roads | 168 | growth_risk | 5773 | 114 | 0.7445 | 48 | 15 |  |  |
-| roads | 168 | composed | 5773 | 114 | 0.8655 | 64 | 17 | 0.0882 | 93.76 |
-| roads | 168 | regression | 5773 | 114 | 0.8561 | 67 | 21 | 0.0919 | 96.67 |
-| roads | 168 | trees | 5773 | 114 | 0.8213 | 61 | 16 | 0.1076 | 65.94 |
-| power_lines | 12 | distance | 6728 | 3 | 0.9941 | 3 | 0 |  |  |
+| roads | 12 | distance | 5760 | 56 | 0.8398 | 27 | 0 |  |  |
+| roads | 12 | growth_risk | 5760 | 56 | 0.7868 | 28 | 0 |  |  |
+| roads | 12 | composed | 5760 | 56 | 0.9128 | 39 | 0 | 0.0941 | 47.64 |
+| roads | 12 | regression | 5760 | 56 | 0.9302 | 42 | 0 | 0.1168 | 47.61 |
+| roads | 12 | trees | 5760 | 56 | 0.9121 | 39 | 0 | 0.0999 | 19.9 |
+| roads | 24 | distance | 5760 | 68 | 0.8175 | 30 | 0 |  |  |
+| roads | 24 | growth_risk | 5760 | 68 | 0.7832 | 32 | 0 |  |  |
+| roads | 24 | composed | 5760 | 68 | 0.905 | 45 | 0 | 0.0969 | 60.01 |
+| roads | 24 | regression | 5760 | 68 | 0.9094 | 49 | 0 | 0.1185 | 59.79 |
+| roads | 24 | trees | 5760 | 68 | 0.8921 | 48 | 0 | 0.1097 | 30.78 |
+| roads | 72 | distance | 5760 | 93 | 0.7598 | 34 | 4 |  |  |
+| roads | 72 | growth_risk | 5760 | 93 | 0.7766 | 43 | 11 |  |  |
+| roads | 72 | composed | 5760 | 93 | 0.8745 | 56 | 11 | 0.0906 | 75.67 |
+| roads | 72 | regression | 5760 | 93 | 0.8733 | 58 | 11 | 0.1009 | 75.32 |
+| roads | 72 | trees | 5760 | 93 | 0.8553 | 56 | 7 | 0.0832 | 40.86 |
+| roads | 168 | distance | 5760 | 111 | 0.7522 | 38 | 8 |  |  |
+| roads | 168 | growth_risk | 5760 | 111 | 0.7469 | 47 | 15 |  |  |
+| roads | 168 | composed | 5760 | 111 | 0.8645 | 63 | 17 | 0.088 | 94.18 |
+| roads | 168 | regression | 5760 | 111 | 0.8524 | 63 | 18 | 0.0904 | 97.36 |
+| roads | 168 | trees | 5760 | 111 | 0.8414 | 61 | 13 | 0.0854 | 56.29 |
+| power_lines | 12 | distance | 6728 | 3 | 0.994 | 3 | 0 |  |  |
 | power_lines | 12 | growth_risk | 6728 | 3 | 0.7089 | 1 | 0 |  |  |
-| power_lines | 12 | composed | 6728 | 3 | 0.9986 | 3 | 0 | 0.0585 | 1.92 |
-| power_lines | 12 | regression | 6728 | 3 | 0.9976 | 3 | 0 | 0.0555 | 4.36 |
-| power_lines | 12 | trees | 6728 | 3 | 0.9935 | 3 | 0 | 0.111 | 1.34 |
-| power_lines | 24 | distance | 6728 | 4 | 0.9931 | 4 | 0 |  |  |
+| power_lines | 12 | composed | 6728 | 3 | 0.9986 | 3 | 0 | 0.0556 | 2.03 |
+| power_lines | 12 | regression | 6728 | 3 | 0.9976 | 3 | 0 | 0.0576 | 4.6 |
+| power_lines | 12 | trees | 6728 | 3 | 0.9934 | 3 | 0 | 0.1622 | 1.57 |
+| power_lines | 24 | distance | 6728 | 4 | 0.993 | 4 | 0 |  |  |
 | power_lines | 24 | growth_risk | 6728 | 4 | 0.6849 | 1 | 0 |  |  |
-| power_lines | 24 | composed | 6728 | 4 | 0.9978 | 4 | 0 | 0.0612 | 2.49 |
-| power_lines | 24 | regression | 6728 | 4 | 0.9951 | 4 | 0 | 0.0361 | 5.6 |
-| power_lines | 24 | trees | 6728 | 4 | 0.9759 | 4 | 0 | 0.0551 | 2.38 |
-| power_lines | 72 | distance | 6728 | 4 | 0.9931 | 4 | 0 |  |  |
+| power_lines | 24 | composed | 6728 | 4 | 0.9985 | 4 | 0 | 0.0664 | 2.62 |
+| power_lines | 24 | regression | 6728 | 4 | 0.9957 | 4 | 0 | 0.0396 | 5.83 |
+| power_lines | 24 | trees | 6728 | 4 | 0.9883 | 4 | 0 | 0.0959 | 2.29 |
+| power_lines | 72 | distance | 6728 | 4 | 0.993 | 4 | 0 |  |  |
 | power_lines | 72 | growth_risk | 6728 | 4 | 0.6849 | 1 | 0 |  |  |
-| power_lines | 72 | composed | 6728 | 4 | 0.9978 | 4 | 0 | 0.0701 | 3.28 |
-| power_lines | 72 | regression | 6728 | 4 | 0.9966 | 4 | 0 | 0.0379 | 7.51 |
-| power_lines | 72 | trees | 6728 | 4 | 0.9911 | 4 | 0 | 0.0209 | 3.47 |
-| power_lines | 168 | distance | 6728 | 5 | 0.9892 | 5 | 1 |  |  |
+| power_lines | 72 | composed | 6728 | 4 | 0.9985 | 4 | 0 | 0.0771 | 3.41 |
+| power_lines | 72 | regression | 6728 | 4 | 0.9971 | 4 | 0 | 0.0436 | 7.73 |
+| power_lines | 72 | trees | 6728 | 4 | 0.9906 | 4 | 0 | 0.0694 | 3.29 |
+| power_lines | 168 | distance | 6728 | 5 | 0.9891 | 5 | 1 |  |  |
 | power_lines | 168 | growth_risk | 6728 | 5 | 0.7316 | 2 | 1 |  |  |
-| power_lines | 168 | composed | 6728 | 5 | 0.9971 | 5 | 1 | 0.0729 | 4.61 |
-| power_lines | 168 | regression | 6728 | 5 | 0.9957 | 5 | 1 | 0.0271 | 9.91 |
-| power_lines | 168 | trees | 6728 | 5 | 0.9909 | 5 | 1 | -0.1611 | 5.27 |
+| power_lines | 168 | composed | 6728 | 5 | 0.9978 | 5 | 1 | 0.0819 | 4.76 |
+| power_lines | 168 | regression | 6728 | 5 | 0.9959 | 5 | 1 | 0.0318 | 10.15 |
+| power_lines | 168 | trees | 6728 | 5 | 0.9947 | 5 | 1 | -0.1258 | 5.67 |
 | protected | 12 | distance | 6317 | 8 | 0.9587 | 7 | 0 |  |  |
 | protected | 12 | growth_risk | 6317 | 8 | 0.7799 | 4 | 0 |  |  |
 | protected | 12 | composed | 6317 | 8 | 0.9818 | 8 | 0 | 0.0555 | 5.04 |
@@ -1912,7 +1912,7 @@ Configuration `af9e040fd8d0`, run on 2026-11-27.
 
 ### 2021 front_chance
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | alerts | with_front | share | training_share | expected | auc_model | auc_confidence | auc_detections | auc_hour | brier_skill |
 |---|---|---|---|---|---|---|---|---|---|
@@ -1920,7 +1920,7 @@ Configuration `f30f1faa9d06`, run on 2026-11-28.
 
 ### 2021 front_chance_bands
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | question | hours | chance_from | chance_to | rows | chance_mean | came | came_share |
 |---|---|---|---|---|---|---|---|
@@ -1934,7 +1934,7 @@ Configuration `f30f1faa9d06`, run on 2026-11-28.
 
 ### 2021 front_chance_weights
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | model | input | weight |
 |---|---|---|
@@ -1997,13 +1997,13 @@ Configuration `af9e040fd8d0`, run on 2026-11-27.
 
 ### 2021 reach_arrivals
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | group | rows | came | before_moment | from_0_to_12_h | from_12_to_24_h | from_24_to_72_h | from_72_to_168_h | after_168_h |
 |---|---|---|---|---|---|---|---|---|
 | buildings | 2936 | 99 | 25 | 9 | 14 | 16 | 13 | 22 |
-| roads | 2870 | 77 | 23 | 6 | 9 | 12 | 15 | 12 |
-| power_lines | 3517 | 6 | 2 | 0 | 1 | 0 | 1 | 2 |
+| roads | 2857 | 75 | 22 | 6 | 10 | 12 | 14 | 11 |
+| power_lines | 3515 | 6 | 2 | 0 | 1 | 0 | 1 | 2 |
 | protected | 3383 | 19 | 4 | 1 | 3 | 1 | 4 | 6 |
 
 ### 2021 reach_assets
@@ -2030,7 +2030,7 @@ Configuration `3813c21bd11a`, run on 2026-11-28.
 
 ### 2021 reach_chance
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | group | hours | model | rows | yes | auc | top_tenth_yes | top_tenth_later | brier_skill | expected |
 |---|---|---|---|---|---|---|---|---|---|
@@ -2054,46 +2054,46 @@ Configuration `f30f1faa9d06`, run on 2026-11-28.
 | buildings | 168 | composed | 2936 | 77 | 0.8493 | 39 | 11 | 0.0985 | 79.34 |
 | buildings | 168 | regression | 2936 | 77 | 0.8775 | 50 | 12 | 0.1181 | 77.97 |
 | buildings | 168 | trees | 2936 | 77 | 0.8758 | 47 | 13 | 0.1523 | 83.83 |
-| roads | 12 | distance | 2870 | 29 | 0.8307 | 15 | 0 |  |  |
-| roads | 12 | growth_risk | 2870 | 29 | 0.7718 | 12 | 0 |  |  |
-| roads | 12 | composed | 2870 | 29 | 0.9023 | 20 | 0 | 0.1033 | 28.01 |
-| roads | 12 | regression | 2870 | 29 | 0.9129 | 21 | 0 | 0.1424 | 28.75 |
-| roads | 12 | trees | 2870 | 29 | 0.892 | 20 | 0 | 0.113 | 27.95 |
-| roads | 24 | distance | 2870 | 38 | 0.7906 | 15 | 0 |  |  |
-| roads | 24 | growth_risk | 2870 | 38 | 0.7942 | 17 | 0 |  |  |
-| roads | 24 | composed | 2870 | 38 | 0.8862 | 23 | 0 | 0.1041 | 34.5 |
-| roads | 24 | regression | 2870 | 38 | 0.9092 | 25 | 0 | 0.1244 | 35.62 |
-| roads | 24 | trees | 2870 | 38 | 0.8986 | 25 | 0 | 0.103 | 35.6 |
-| roads | 72 | distance | 2870 | 50 | 0.7731 | 17 | 2 |  |  |
-| roads | 72 | growth_risk | 2870 | 50 | 0.7647 | 22 | 5 |  |  |
-| roads | 72 | composed | 2870 | 50 | 0.881 | 29 | 5 | 0.1054 | 44.95 |
-| roads | 72 | regression | 2870 | 50 | 0.8962 | 32 | 5 | 0.121 | 46.1 |
-| roads | 72 | trees | 2870 | 50 | 0.8893 | 28 | 3 | 0.0989 | 48.44 |
-| roads | 168 | distance | 2870 | 65 | 0.73 | 19 | 4 |  |  |
-| roads | 168 | growth_risk | 2870 | 65 | 0.7473 | 25 | 8 |  |  |
-| roads | 168 | composed | 2870 | 65 | 0.8507 | 35 | 10 | 0.1016 | 54.64 |
-| roads | 168 | regression | 2870 | 65 | 0.8643 | 36 | 8 | 0.1015 | 56.27 |
-| roads | 168 | trees | 2870 | 65 | 0.8615 | 36 | 10 | 0.0844 | 60.23 |
-| power_lines | 12 | distance | 3517 | 2 | 0.9974 | 2 | 0 |  |  |
-| power_lines | 12 | growth_risk | 3517 | 2 | 0.9576 | 2 | 0 |  |  |
-| power_lines | 12 | composed | 3517 | 2 | 0.9999 | 2 | 0 | 0.2501 | 2.19 |
-| power_lines | 12 | regression | 3517 | 2 | 0.9996 | 2 | 0 | 0.1578 | 3.09 |
-| power_lines | 12 | trees | 3517 | 2 | 0.9991 | 2 | 0 | 0.0892 | 2.38 |
-| power_lines | 24 | distance | 3517 | 3 | 0.9838 | 3 | 0 |  |  |
-| power_lines | 24 | growth_risk | 3517 | 3 | 0.8806 | 2 | 0 |  |  |
-| power_lines | 24 | composed | 3517 | 3 | 0.9901 | 3 | 0 | 0.1963 | 2.71 |
-| power_lines | 24 | regression | 3517 | 3 | 0.9978 | 3 | 0 | 0.1667 | 3.9 |
-| power_lines | 24 | trees | 3517 | 3 | 0.9977 | 3 | 0 | 0.2499 | 4.27 |
-| power_lines | 72 | distance | 3517 | 3 | 0.9838 | 3 | 0 |  |  |
-| power_lines | 72 | growth_risk | 3517 | 3 | 0.8806 | 2 | 0 |  |  |
-| power_lines | 72 | composed | 3517 | 3 | 0.9912 | 3 | 0 | 0.2282 | 3.49 |
-| power_lines | 72 | regression | 3517 | 3 | 0.9981 | 3 | 0 | 0.2146 | 4.9 |
-| power_lines | 72 | trees | 3517 | 3 | 0.9986 | 3 | 0 | 0.2968 | 5.48 |
-| power_lines | 168 | distance | 3517 | 4 | 0.9499 | 3 | 0 |  |  |
-| power_lines | 168 | growth_risk | 3517 | 4 | 0.9057 | 3 | 1 |  |  |
-| power_lines | 168 | composed | 3517 | 4 | 0.8553 | 3 | 0 | 0.1931 | 4.58 |
-| power_lines | 168 | regression | 3517 | 4 | 0.9819 | 4 | 1 | 0.2046 | 6.45 |
-| power_lines | 168 | trees | 3517 | 4 | 0.8603 | 3 | 0 | 0.2063 | 7.35 |
+| roads | 12 | distance | 2857 | 28 | 0.8272 | 14 | 0 |  |  |
+| roads | 12 | growth_risk | 2857 | 28 | 0.7686 | 12 | 0 |  |  |
+| roads | 12 | composed | 2857 | 28 | 0.9002 | 19 | 0 | 0.1014 | 27.68 |
+| roads | 12 | regression | 2857 | 28 | 0.9121 | 20 | 0 | 0.1353 | 28.52 |
+| roads | 12 | trees | 2857 | 28 | 0.885 | 19 | 0 | 0.1422 | 28.02 |
+| roads | 24 | distance | 2857 | 38 | 0.7898 | 14 | 0 |  |  |
+| roads | 24 | growth_risk | 2857 | 38 | 0.7928 | 17 | 0 |  |  |
+| roads | 24 | composed | 2857 | 38 | 0.8876 | 23 | 0 | 0.1043 | 34.02 |
+| roads | 24 | regression | 2857 | 38 | 0.9068 | 26 | 0 | 0.1167 | 35.26 |
+| roads | 24 | trees | 2857 | 38 | 0.8998 | 28 | 0 | 0.105 | 35.67 |
+| roads | 72 | distance | 2857 | 50 | 0.7729 | 16 | 2 |  |  |
+| roads | 72 | growth_risk | 2857 | 50 | 0.7638 | 22 | 5 |  |  |
+| roads | 72 | composed | 2857 | 50 | 0.8825 | 29 | 5 | 0.1051 | 43.87 |
+| roads | 72 | regression | 2857 | 50 | 0.8964 | 31 | 4 | 0.1157 | 45.03 |
+| roads | 72 | trees | 2857 | 50 | 0.892 | 28 | 2 | 0.0882 | 48.62 |
+| roads | 168 | distance | 2857 | 64 | 0.7285 | 18 | 4 |  |  |
+| roads | 168 | growth_risk | 2857 | 64 | 0.7457 | 25 | 8 |  |  |
+| roads | 168 | composed | 2857 | 64 | 0.85 | 34 | 9 | 0.1002 | 53.94 |
+| roads | 168 | regression | 2857 | 64 | 0.864 | 36 | 8 | 0.097 | 55.28 |
+| roads | 168 | trees | 2857 | 64 | 0.863 | 35 | 8 | 0.0781 | 60.28 |
+| power_lines | 12 | distance | 3515 | 2 | 0.9974 | 2 | 0 |  |  |
+| power_lines | 12 | growth_risk | 3515 | 2 | 0.9576 | 2 | 0 |  |  |
+| power_lines | 12 | composed | 3515 | 2 | 0.9999 | 2 | 0 | 0.245 | 2.19 |
+| power_lines | 12 | regression | 3515 | 2 | 0.9996 | 2 | 0 | 0.1664 | 3.21 |
+| power_lines | 12 | trees | 3515 | 2 | 0.9974 | 2 | 0 | 0.0418 | 2.23 |
+| power_lines | 24 | distance | 3515 | 3 | 0.9837 | 3 | 0 |  |  |
+| power_lines | 24 | growth_risk | 3515 | 3 | 0.8805 | 2 | 0 |  |  |
+| power_lines | 24 | composed | 3515 | 3 | 0.9905 | 3 | 0 | 0.2032 | 2.7 |
+| power_lines | 24 | regression | 3515 | 3 | 0.9974 | 3 | 0 | 0.1742 | 4.01 |
+| power_lines | 24 | trees | 3515 | 3 | 0.9973 | 3 | 0 | 0.1569 | 4.11 |
+| power_lines | 72 | distance | 3515 | 3 | 0.9837 | 3 | 0 |  |  |
+| power_lines | 72 | growth_risk | 3515 | 3 | 0.8805 | 2 | 0 |  |  |
+| power_lines | 72 | composed | 3515 | 3 | 0.9914 | 3 | 0 | 0.2336 | 3.45 |
+| power_lines | 72 | regression | 3515 | 3 | 0.9976 | 3 | 0 | 0.2218 | 5.01 |
+| power_lines | 72 | trees | 3515 | 3 | 0.9988 | 3 | 0 | 0.2543 | 5.63 |
+| power_lines | 168 | distance | 3515 | 4 | 0.9499 | 3 | 0 |  |  |
+| power_lines | 168 | growth_risk | 3515 | 4 | 0.9057 | 3 | 1 |  |  |
+| power_lines | 168 | composed | 3515 | 4 | 0.8556 | 3 | 0 | 0.196 | 4.51 |
+| power_lines | 168 | regression | 3515 | 4 | 0.9819 | 4 | 1 | 0.2055 | 6.56 |
+| power_lines | 168 | trees | 3515 | 4 | 0.8607 | 3 | 0 | 0.194 | 7.63 |
 | protected | 12 | distance | 3383 | 5 | 0.9924 | 5 | 0 |  |  |
 | protected | 12 | growth_risk | 3383 | 5 | 0.9356 | 3 | 0 |  |  |
 | protected | 12 | composed | 3383 | 5 | 0.9966 | 5 | 0 | 0.208 | 5.37 |
@@ -2125,6 +2125,21 @@ Configuration `3813c21bd11a`, run on 2026-11-28.
 | 100.0 | 266 | 3.34 | 5.94 | 3.65 |
 | 1000.0 | 64 | 9.53 | 15.22 | 3.57 |
 | 10000.0 | 27 | 37.57 | 70.46 | 3.49 |
+
+### 2021 reach_level
+
+Configuration `572af3ea4024`, run on 2026-11-28.
+
+| group | hours | rows | yes | expected | observed_to_expected | observed_to_expected_before | brier_skill | brier_skill_before | auc | auc_before | factor_median |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| buildings | 12 | 2936 | 34 | 42.81 | 0.7942 | 0.6636 | 0.0988 | 0.1173 | 0.9037 | 0.9159 | 0.8866 |
+| buildings | 24 | 2936 | 48 | 56.65 | 0.8472 | 0.682 | 0.124 | 0.1429 | 0.8839 | 0.8985 | 0.8534 |
+| buildings | 72 | 2936 | 64 | 74.72 | 0.8566 | 0.6709 | 0.1353 | 0.1594 | 0.8665 | 0.8853 | 0.8317 |
+| buildings | 168 | 2936 | 77 | 87.34 | 0.8816 | 0.6721 | 0.1232 | 0.1512 | 0.831 | 0.8647 | 0.7979 |
+| roads | 12 | 2857 | 28 | 31.19 | 0.8976 | 0.7191 | 0.1482 | 0.1555 | 0.8964 | 0.9168 | 0.8185 |
+| roads | 24 | 2857 | 38 | 39.82 | 0.9543 | 0.7524 | 0.1228 | 0.1339 | 0.8758 | 0.9031 | 0.8157 |
+| roads | 72 | 2857 | 50 | 51.78 | 0.9657 | 0.7761 | 0.0902 | 0.0997 | 0.8706 | 0.8911 | 0.8231 |
+| roads | 168 | 2857 | 64 | 63.06 | 1.015 | 0.8012 | 0.0756 | 0.0931 | 0.821 | 0.855 | 0.826 |
 
 ### 2021 reach_near
 
@@ -2918,7 +2933,7 @@ Configuration `af9e040fd8d0`, run on 2026-11-27.
 
 ### 2022 front_chance
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | alerts | with_front | share | training_share | expected | auc_model | auc_confidence | auc_detections | auc_hour | brier_skill |
 |---|---|---|---|---|---|---|---|---|---|
@@ -2926,7 +2941,7 @@ Configuration `f30f1faa9d06`, run on 2026-11-28.
 
 ### 2022 front_chance_bands
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | question | hours | chance_from | chance_to | rows | chance_mean | came | came_share |
 |---|---|---|---|---|---|---|---|
@@ -2940,7 +2955,7 @@ Configuration `f30f1faa9d06`, run on 2026-11-28.
 
 ### 2022 front_chance_weights
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | model | input | weight |
 |---|---|---|
@@ -3003,12 +3018,12 @@ Configuration `af9e040fd8d0`, run on 2026-11-27.
 
 ### 2022 reach_arrivals
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | group | rows | came | before_moment | from_0_to_12_h | from_12_to_24_h | from_24_to_72_h | from_72_to_168_h | after_168_h |
 |---|---|---|---|---|---|---|---|---|
 | buildings | 2389 | 51 | 10 | 10 | 9 | 12 | 6 | 4 |
-| roads | 2359 | 26 | 6 | 4 | 5 | 4 | 2 | 5 |
+| roads | 2349 | 26 | 6 | 4 | 5 | 4 | 2 | 5 |
 | power_lines | 2881 | 4 | 0 | 1 | 1 | 1 | 1 | 0 |
 | protected | 2786 | 10 | 0 | 1 | 4 | 0 | 3 | 2 |
 
@@ -3036,7 +3051,7 @@ Configuration `3813c21bd11a`, run on 2026-11-28.
 
 ### 2022 reach_chance
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | group | hours | model | rows | yes | auc | top_tenth_yes | top_tenth_later | brier_skill | expected |
 |---|---|---|---|---|---|---|---|---|---|
@@ -3060,46 +3075,46 @@ Configuration `f30f1faa9d06`, run on 2026-11-28.
 | buildings | 168 | composed | 2389 | 47 | 0.8583 | 26 | 8 | 0.0976 | 62.46 |
 | buildings | 168 | regression | 2389 | 47 | 0.8764 | 28 | 9 | 0.0974 | 62.88 |
 | buildings | 168 | trees | 2389 | 47 | 0.8741 | 31 | 8 | 0.1049 | 63.56 |
-| roads | 12 | distance | 2359 | 10 | 0.881 | 6 | 0 |  |  |
-| roads | 12 | growth_risk | 2359 | 10 | 0.6728 | 4 | 0 |  |  |
-| roads | 12 | composed | 2359 | 10 | 0.9135 | 7 | 0 | 0.0239 | 22.77 |
-| roads | 12 | regression | 2359 | 10 | 0.9065 | 5 | 0 | 0.0249 | 21.67 |
-| roads | 12 | trees | 2359 | 10 | 0.8912 | 5 | 0 | -0.0321 | 19.33 |
-| roads | 24 | distance | 2359 | 15 | 0.8142 | 7 | 0 |  |  |
-| roads | 24 | growth_risk | 2359 | 15 | 0.7295 | 7 | 0 |  |  |
-| roads | 24 | composed | 2359 | 15 | 0.9114 | 10 | 0 | 0.036 | 28.15 |
-| roads | 24 | regression | 2359 | 15 | 0.9102 | 8 | 0 | 0.0321 | 27.18 |
-| roads | 24 | trees | 2359 | 15 | 0.8464 | 7 | 0 | -0.0673 | 26.76 |
-| roads | 72 | distance | 2359 | 19 | 0.7875 | 9 | 2 |  |  |
-| roads | 72 | growth_risk | 2359 | 19 | 0.7333 | 9 | 2 |  |  |
-| roads | 72 | composed | 2359 | 19 | 0.9057 | 10 | 2 | 0.0356 | 36.87 |
-| roads | 72 | regression | 2359 | 19 | 0.8941 | 10 | 2 | 0.0267 | 34.95 |
-| roads | 72 | trees | 2359 | 19 | 0.8474 | 11 | 3 | -0.0837 | 34.98 |
-| roads | 168 | distance | 2359 | 21 | 0.7855 | 9 | 2 |  |  |
-| roads | 168 | growth_risk | 2359 | 21 | 0.7277 | 9 | 2 |  |  |
-| roads | 168 | composed | 2359 | 21 | 0.8964 | 11 | 3 | 0.0254 | 45.78 |
-| roads | 168 | regression | 2359 | 21 | 0.8801 | 11 | 3 | 0.0226 | 42.97 |
-| roads | 168 | trees | 2359 | 21 | 0.8553 | 12 | 4 | -0.0701 | 44.25 |
+| roads | 12 | distance | 2349 | 10 | 0.884 | 6 | 0 |  |  |
+| roads | 12 | growth_risk | 2349 | 10 | 0.6723 | 4 | 0 |  |  |
+| roads | 12 | composed | 2349 | 10 | 0.9142 | 7 | 0 | 0.0241 | 22.73 |
+| roads | 12 | regression | 2349 | 10 | 0.9072 | 5 | 0 | 0.0211 | 22.09 |
+| roads | 12 | trees | 2349 | 10 | 0.8832 | 4 | 0 | -0.0403 | 19.82 |
+| roads | 24 | distance | 2349 | 15 | 0.8165 | 7 | 0 |  |  |
+| roads | 24 | growth_risk | 2349 | 15 | 0.729 | 7 | 0 |  |  |
+| roads | 24 | composed | 2349 | 15 | 0.9115 | 10 | 0 | 0.0359 | 28.23 |
+| roads | 24 | regression | 2349 | 15 | 0.9087 | 8 | 0 | 0.0259 | 27.62 |
+| roads | 24 | trees | 2349 | 15 | 0.8399 | 7 | 0 | -0.0442 | 27.31 |
+| roads | 72 | distance | 2349 | 19 | 0.7897 | 9 | 2 |  |  |
+| roads | 72 | growth_risk | 2349 | 19 | 0.7328 | 9 | 2 |  |  |
+| roads | 72 | composed | 2349 | 19 | 0.9062 | 10 | 2 | 0.0362 | 36.52 |
+| roads | 72 | regression | 2349 | 19 | 0.8929 | 10 | 2 | 0.0209 | 35.33 |
+| roads | 72 | trees | 2349 | 19 | 0.8438 | 9 | 2 | -0.0624 | 35.35 |
+| roads | 168 | distance | 2349 | 21 | 0.7877 | 9 | 2 |  |  |
+| roads | 168 | growth_risk | 2349 | 21 | 0.7272 | 9 | 2 |  |  |
+| roads | 168 | composed | 2349 | 21 | 0.897 | 11 | 3 | 0.0259 | 45.58 |
+| roads | 168 | regression | 2349 | 21 | 0.8798 | 11 | 3 | 0.0198 | 43.46 |
+| roads | 168 | trees | 2349 | 21 | 0.8469 | 11 | 4 | -0.0491 | 43.76 |
 | power_lines | 12 | distance | 2881 | 1 | 0.9771 | 1 | 0 |  |  |
 | power_lines | 12 | growth_risk | 2881 | 1 | 0.9337 | 1 | 0 |  |  |
-| power_lines | 12 | composed | 2881 | 1 | 0.9972 | 1 | 0 | 0.0209 | 1.21 |
-| power_lines | 12 | regression | 2881 | 1 | 0.9753 | 1 | 0 | -0.0203 | 1.83 |
-| power_lines | 12 | trees | 2881 | 1 | 0.9778 | 1 | 0 | -0.0337 | 1.07 |
+| power_lines | 12 | composed | 2881 | 1 | 0.9983 | 1 | 0 | 0.0435 | 1.23 |
+| power_lines | 12 | regression | 2881 | 1 | 0.976 | 1 | 0 | -0.0234 | 1.89 |
+| power_lines | 12 | trees | 2881 | 1 | 0.9774 | 1 | 0 | -0.0457 | 1.17 |
 | power_lines | 24 | distance | 2881 | 2 | 0.9871 | 2 | 0 |  |  |
 | power_lines | 24 | growth_risk | 2881 | 2 | 0.9286 | 2 | 0 |  |  |
-| power_lines | 24 | composed | 2881 | 2 | 0.9988 | 2 | 0 | 0.1086 | 1.46 |
-| power_lines | 24 | regression | 2881 | 2 | 0.9977 | 2 | 0 | 0.0593 | 2.34 |
-| power_lines | 24 | trees | 2881 | 2 | 0.9854 | 2 | 0 | -0.059 | 1.54 |
-| power_lines | 72 | distance | 2881 | 3 | 0.9881 | 3 | 1 |  |  |
+| power_lines | 24 | composed | 2881 | 2 | 0.999 | 2 | 0 | 0.1169 | 1.5 |
+| power_lines | 24 | regression | 2881 | 2 | 0.9976 | 2 | 0 | 0.0549 | 2.39 |
+| power_lines | 24 | trees | 2881 | 2 | 0.984 | 2 | 0 | -0.0189 | 1.45 |
+| power_lines | 72 | distance | 2881 | 3 | 0.988 | 3 | 1 |  |  |
 | power_lines | 72 | growth_risk | 2881 | 3 | 0.7641 | 2 | 0 |  |  |
-| power_lines | 72 | composed | 2881 | 3 | 0.9983 | 3 | 1 | 0.1111 | 1.78 |
-| power_lines | 72 | regression | 2881 | 3 | 0.9964 | 3 | 1 | 0.0705 | 2.76 |
-| power_lines | 72 | trees | 2881 | 3 | 0.9907 | 3 | 1 | -0.0314 | 1.95 |
-| power_lines | 168 | distance | 2881 | 4 | 0.9882 | 4 | 2 |  |  |
+| power_lines | 72 | composed | 2881 | 3 | 0.9983 | 3 | 1 | 0.1171 | 1.81 |
+| power_lines | 72 | regression | 2881 | 3 | 0.9959 | 3 | 1 | 0.0663 | 2.8 |
+| power_lines | 72 | trees | 2881 | 3 | 0.992 | 3 | 1 | -0.0102 | 1.65 |
+| power_lines | 168 | distance | 2881 | 4 | 0.9881 | 4 | 2 |  |  |
 | power_lines | 168 | growth_risk | 2881 | 4 | 0.7908 | 2 | 0 |  |  |
-| power_lines | 168 | composed | 2881 | 4 | 0.9983 | 4 | 2 | 0.1239 | 2.56 |
-| power_lines | 168 | regression | 2881 | 4 | 0.9973 | 4 | 2 | 0.1261 | 3.81 |
-| power_lines | 168 | trees | 2881 | 4 | 0.9894 | 4 | 2 | 0.1172 | 2.51 |
+| power_lines | 168 | composed | 2881 | 4 | 0.9983 | 4 | 2 | 0.1287 | 2.59 |
+| power_lines | 168 | regression | 2881 | 4 | 0.9972 | 4 | 2 | 0.1262 | 3.84 |
+| power_lines | 168 | trees | 2881 | 4 | 0.9928 | 4 | 2 | 0.1046 | 2.92 |
 | protected | 12 | distance | 2786 | 1 | 0.9908 | 1 | 0 |  |  |
 | protected | 12 | growth_risk | 2786 | 1 | 0.851 | 0 | 0 |  |  |
 | protected | 12 | composed | 2786 | 1 | 0.9932 | 1 | 0 | -0.1544 | 4.0 |
@@ -3131,6 +3146,21 @@ Configuration `3813c21bd11a`, run on 2026-11-28.
 | 100.0 | 82 | 3.12 | 5.37 | 3.36 |
 | 1000.0 | 31 | 8.13 | 13.23 | 2.89 |
 | 10000.0 | 3 | 24.38 | 34.42 | 3.0 |
+
+### 2022 reach_level
+
+Configuration `572af3ea4024`, run on 2026-11-28.
+
+| group | hours | rows | yes | expected | observed_to_expected | observed_to_expected_before | brier_skill | brier_skill_before | auc | auc_before | factor_median |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| buildings | 12 | 2389 | 20 | 28.34 | 0.7056 | 0.5207 | 0.0453 | 0.0144 | 0.8954 | 0.895 | 0.7529 |
+| buildings | 24 | 2389 | 29 | 39.99 | 0.7252 | 0.5619 | 0.0446 | 0.0002 | 0.9091 | 0.9088 | 0.7775 |
+| buildings | 72 | 2389 | 41 | 54.53 | 0.7519 | 0.5634 | 0.0915 | 0.0616 | 0.8918 | 0.8887 | 0.747 |
+| buildings | 168 | 2389 | 47 | 61.96 | 0.7585 | 0.5575 | 0.0907 | 0.0608 | 0.8751 | 0.8711 | 0.7092 |
+| roads | 12 | 2349 | 10 | 21.48 | 0.4656 | 0.3655 | 0.0241 | -0.0444 | 0.8899 | 0.88 | 0.7533 |
+| roads | 24 | 2349 | 15 | 28.99 | 0.5175 | 0.4074 | 0.0244 | -0.0367 | 0.8883 | 0.8806 | 0.7152 |
+| roads | 72 | 2349 | 19 | 37.1 | 0.5122 | 0.3965 | -0.0298 | -0.1138 | 0.8756 | 0.8659 | 0.6812 |
+| roads | 168 | 2349 | 21 | 44.56 | 0.4713 | 0.3572 | -0.0083 | -0.1064 | 0.8811 | 0.8728 | 0.6539 |
 
 ### 2022 reach_near
 
@@ -4348,7 +4378,7 @@ Configuration `af9e040fd8d0`, run on 2026-11-27.
 
 ### 2023 front_chance
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | alerts | with_front | share | training_share | expected | auc_model | auc_confidence | auc_detections | auc_hour | brier_skill |
 |---|---|---|---|---|---|---|---|---|---|
@@ -4356,7 +4386,7 @@ Configuration `f30f1faa9d06`, run on 2026-11-28.
 
 ### 2023 front_chance_bands
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | question | hours | chance_from | chance_to | rows | chance_mean | came | came_share |
 |---|---|---|---|---|---|---|---|
@@ -4370,7 +4400,7 @@ Configuration `f30f1faa9d06`, run on 2026-11-28.
 
 ### 2023 front_chance_weights
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | model | input | weight |
 |---|---|---|
@@ -4481,13 +4511,13 @@ Configuration `652c3a3f5e8f`, run on 2026-11-26.
 
 ### 2023 reach_arrivals
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | group | rows | came | before_moment | from_0_to_12_h | from_12_to_24_h | from_24_to_72_h | from_72_to_168_h | after_168_h |
 |---|---|---|---|---|---|---|---|---|
 | buildings | 4923 | 73 | 8 | 13 | 7 | 16 | 10 | 19 |
-| roads | 4846 | 31 | 5 | 7 | 2 | 7 | 4 | 6 |
-| power_lines | 5518 | 3 | 2 | 0 | 0 | 0 | 0 | 1 |
+| roads | 4833 | 33 | 5 | 7 | 2 | 7 | 6 | 6 |
+| power_lines | 5517 | 3 | 2 | 0 | 0 | 0 | 0 | 1 |
 | protected | 5244 | 11 | 0 | 1 | 2 | 0 | 4 | 4 |
 
 ### 2023 reach_assets
@@ -4514,7 +4544,7 @@ Configuration `3813c21bd11a`, run on 2026-11-28.
 
 ### 2023 reach_chance
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | group | hours | model | rows | yes | auc | top_tenth_yes | top_tenth_later | brier_skill | expected |
 |---|---|---|---|---|---|---|---|---|---|
@@ -4538,46 +4568,46 @@ Configuration `f30f1faa9d06`, run on 2026-11-28.
 | buildings | 168 | composed | 4923 | 54 | 0.811 | 24 | 10 | -0.0045 | 127.26 |
 | buildings | 168 | regression | 4923 | 54 | 0.8072 | 25 | 8 | -0.0497 | 134.29 |
 | buildings | 168 | trees | 4923 | 54 | 0.853 | 30 | 13 | -0.1261 | 144.45 |
-| roads | 12 | distance | 4846 | 12 | 0.8752 | 6 | 0 |  |  |
-| roads | 12 | growth_risk | 4846 | 12 | 0.5519 | 1 | 0 |  |  |
-| roads | 12 | composed | 4846 | 12 | 0.8876 | 7 | 0 | -0.0557 | 38.04 |
-| roads | 12 | regression | 4846 | 12 | 0.9171 | 9 | 0 | -0.0893 | 38.26 |
-| roads | 12 | trees | 4846 | 12 | 0.9284 | 7 | 0 | -0.2823 | 42.58 |
-| roads | 24 | distance | 4846 | 14 | 0.8773 | 7 | 0 |  |  |
-| roads | 24 | growth_risk | 4846 | 14 | 0.5925 | 2 | 0 |  |  |
-| roads | 24 | composed | 4846 | 14 | 0.8992 | 10 | 0 | -0.0434 | 48.82 |
-| roads | 24 | regression | 4846 | 14 | 0.9246 | 9 | 0 | -0.1136 | 49.98 |
-| roads | 24 | trees | 4846 | 14 | 0.9352 | 10 | 0 | -0.4073 | 62.19 |
-| roads | 72 | distance | 4846 | 21 | 0.8042 | 7 | 0 |  |  |
-| roads | 72 | growth_risk | 4846 | 21 | 0.6163 | 4 | 2 |  |  |
-| roads | 72 | composed | 4846 | 21 | 0.8764 | 13 | 3 | -0.0493 | 65.65 |
-| roads | 72 | regression | 4846 | 21 | 0.8851 | 12 | 3 | -0.1166 | 66.69 |
-| roads | 72 | trees | 4846 | 21 | 0.9041 | 12 | 2 | -0.3765 | 81.47 |
-| roads | 168 | distance | 4846 | 25 | 0.7673 | 8 | 1 |  |  |
-| roads | 168 | growth_risk | 4846 | 25 | 0.609 | 4 | 2 |  |  |
-| roads | 168 | composed | 4846 | 25 | 0.836 | 14 | 4 | -0.0687 | 82.78 |
-| roads | 168 | regression | 4846 | 25 | 0.8376 | 13 | 4 | -0.1067 | 81.5 |
-| roads | 168 | trees | 4846 | 25 | 0.8562 | 11 | 2 | -0.3823 | 99.85 |
-| power_lines | 12 | distance | 5518 | 2 | 0.996 | 2 | 0 |  |  |
-| power_lines | 12 | growth_risk | 5518 | 2 | 0.8549 | 1 | 0 |  |  |
-| power_lines | 12 | composed | 5518 | 2 | 0.9992 | 2 | 0 | 0.0608 | 1.21 |
-| power_lines | 12 | regression | 5518 | 2 | 0.9984 | 2 | 0 | 0.0453 | 2.64 |
-| power_lines | 12 | trees | 5518 | 2 | 0.9922 | 2 | 0 | -0.0028 | 1.79 |
-| power_lines | 24 | distance | 5518 | 2 | 0.996 | 2 | 0 |  |  |
-| power_lines | 24 | growth_risk | 5518 | 2 | 0.8549 | 1 | 0 |  |  |
-| power_lines | 24 | composed | 5518 | 2 | 0.9991 | 2 | 0 | 0.0652 | 1.66 |
-| power_lines | 24 | regression | 5518 | 2 | 0.9981 | 2 | 0 | 0.0439 | 3.45 |
-| power_lines | 24 | trees | 5518 | 2 | 0.9985 | 2 | 0 | 0.0763 | 2.49 |
-| power_lines | 72 | distance | 5518 | 2 | 0.996 | 2 | 0 |  |  |
-| power_lines | 72 | growth_risk | 5518 | 2 | 0.8549 | 1 | 0 |  |  |
-| power_lines | 72 | composed | 5518 | 2 | 0.9995 | 2 | 0 | 0.0832 | 2.14 |
-| power_lines | 72 | regression | 5518 | 2 | 0.9975 | 2 | 0 | 0.0389 | 4.43 |
-| power_lines | 72 | trees | 5518 | 2 | 0.9977 | 2 | 0 | 0.0594 | 2.97 |
-| power_lines | 168 | distance | 5518 | 2 | 0.996 | 2 | 0 |  |  |
-| power_lines | 168 | growth_risk | 5518 | 2 | 0.8549 | 1 | 0 |  |  |
-| power_lines | 168 | composed | 5518 | 2 | 0.9993 | 2 | 0 | 0.0874 | 3.16 |
-| power_lines | 168 | regression | 5518 | 2 | 0.9989 | 2 | 0 | 0.0532 | 7.25 |
-| power_lines | 168 | trees | 5518 | 2 | 0.996 | 2 | 0 | -0.2936 | 6.14 |
+| roads | 12 | distance | 4833 | 12 | 0.8783 | 6 | 0 |  |  |
+| roads | 12 | growth_risk | 4833 | 12 | 0.5513 | 1 | 0 |  |  |
+| roads | 12 | composed | 4833 | 12 | 0.8881 | 7 | 0 | -0.0576 | 38.1 |
+| roads | 12 | regression | 4833 | 12 | 0.9193 | 9 | 0 | -0.0887 | 38.42 |
+| roads | 12 | trees | 4833 | 12 | 0.9303 | 8 | 0 | -0.4259 | 45.31 |
+| roads | 24 | distance | 4833 | 14 | 0.88 | 7 | 0 |  |  |
+| roads | 24 | growth_risk | 4833 | 14 | 0.592 | 2 | 0 |  |  |
+| roads | 24 | composed | 4833 | 14 | 0.8993 | 10 | 0 | -0.0445 | 49.06 |
+| roads | 24 | regression | 4833 | 14 | 0.9276 | 11 | 0 | -0.103 | 49.63 |
+| roads | 24 | trees | 4833 | 14 | 0.9424 | 11 | 0 | -0.4562 | 61.83 |
+| roads | 72 | distance | 4833 | 21 | 0.8067 | 7 | 0 |  |  |
+| roads | 72 | growth_risk | 4833 | 21 | 0.6158 | 4 | 2 |  |  |
+| roads | 72 | composed | 4833 | 21 | 0.8767 | 13 | 3 | -0.0484 | 65.13 |
+| roads | 72 | regression | 4833 | 21 | 0.8877 | 12 | 3 | -0.1119 | 66.22 |
+| roads | 72 | trees | 4833 | 21 | 0.9067 | 11 | 1 | -0.378 | 81.59 |
+| roads | 168 | distance | 4833 | 27 | 0.7545 | 8 | 1 |  |  |
+| roads | 168 | growth_risk | 4833 | 27 | 0.612 | 4 | 2 |  |  |
+| roads | 168 | composed | 4833 | 27 | 0.8287 | 14 | 4 | -0.0637 | 82.1 |
+| roads | 168 | regression | 4833 | 27 | 0.8242 | 12 | 4 | -0.0982 | 81.49 |
+| roads | 168 | trees | 4833 | 27 | 0.8577 | 12 | 4 | -0.3629 | 101.66 |
+| power_lines | 12 | distance | 5517 | 2 | 0.9958 | 2 | 0 |  |  |
+| power_lines | 12 | growth_risk | 5517 | 2 | 0.8549 | 1 | 0 |  |  |
+| power_lines | 12 | composed | 5517 | 2 | 0.9995 | 2 | 0 | 0.071 | 1.25 |
+| power_lines | 12 | regression | 5517 | 2 | 0.9988 | 2 | 0 | 0.0587 | 3.01 |
+| power_lines | 12 | trees | 5517 | 2 | 0.9956 | 2 | 0 | 0.0013 | 2.63 |
+| power_lines | 24 | distance | 5517 | 2 | 0.9958 | 2 | 0 |  |  |
+| power_lines | 24 | growth_risk | 5517 | 2 | 0.8549 | 1 | 0 |  |  |
+| power_lines | 24 | composed | 5517 | 2 | 0.9992 | 2 | 0 | 0.0723 | 1.67 |
+| power_lines | 24 | regression | 5517 | 2 | 0.9985 | 2 | 0 | 0.0545 | 3.86 |
+| power_lines | 24 | trees | 5517 | 2 | 0.9957 | 2 | 0 | -0.024 | 3.08 |
+| power_lines | 72 | distance | 5517 | 2 | 0.9958 | 2 | 0 |  |  |
+| power_lines | 72 | growth_risk | 5517 | 2 | 0.8549 | 1 | 0 |  |  |
+| power_lines | 72 | composed | 5517 | 2 | 0.9995 | 2 | 0 | 0.0899 | 2.14 |
+| power_lines | 72 | regression | 5517 | 2 | 0.9982 | 2 | 0 | 0.0461 | 4.87 |
+| power_lines | 72 | trees | 5517 | 2 | 0.9958 | 2 | 0 | -0.0172 | 3.74 |
+| power_lines | 168 | distance | 5517 | 2 | 0.9958 | 2 | 0 |  |  |
+| power_lines | 168 | growth_risk | 5517 | 2 | 0.8549 | 1 | 0 |  |  |
+| power_lines | 168 | composed | 5517 | 2 | 0.9994 | 2 | 0 | 0.0938 | 3.14 |
+| power_lines | 168 | regression | 5517 | 2 | 0.9989 | 2 | 0 | 0.0475 | 7.74 |
+| power_lines | 168 | trees | 5517 | 2 | 0.9947 | 2 | 0 | -0.2621 | 7.48 |
 | protected | 12 | distance | 5244 | 1 | 0.9497 | 1 | 0 |  |  |
 | protected | 12 | growth_risk | 5244 | 1 | 0.999 | 1 | 0 |  |  |
 | protected | 12 | composed | 5244 | 1 | 0.9292 | 1 | 0 | -0.4659 | 5.71 |
@@ -4609,6 +4639,21 @@ Configuration `3813c21bd11a`, run on 2026-11-28.
 | 100.0 | 114 | 4.01 | 6.23 | 4.36 |
 | 1000.0 | 44 | 11.29 | 18.45 | 3.58 |
 | 10000.0 | 9 | 24.02 | 64.14 | 3.43 |
+
+### 2023 reach_level
+
+Configuration `572af3ea4024`, run on 2026-11-28.
+
+| group | hours | rows | yes | expected | observed_to_expected | observed_to_expected_before | brier_skill | brier_skill_before | auc | auc_before | factor_median |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| buildings | 12 | 4923 | 21 | 44.36 | 0.4734 | 0.3009 | 0.029 | -0.109 | 0.8848 | 0.8809 | 0.6173 |
+| buildings | 24 | 4923 | 28 | 60.26 | 0.4647 | 0.2816 | -0.0243 | -0.2679 | 0.8414 | 0.836 | 0.5226 |
+| buildings | 72 | 4923 | 44 | 75.66 | 0.5816 | 0.3255 | 0.0084 | -0.1973 | 0.8519 | 0.8537 | 0.4651 |
+| buildings | 168 | 4923 | 54 | 90.86 | 0.5943 | 0.3192 | 0.0137 | -0.2002 | 0.8357 | 0.8355 | 0.4492 |
+| roads | 12 | 4833 | 12 | 26.59 | 0.4512 | 0.2517 | -0.0636 | -0.2911 | 0.9255 | 0.9265 | 0.5229 |
+| roads | 24 | 4833 | 14 | 35.54 | 0.3939 | 0.2069 | -0.0709 | -0.4111 | 0.9388 | 0.9393 | 0.4539 |
+| roads | 72 | 4833 | 21 | 41.98 | 0.5003 | 0.2437 | -0.0397 | -0.3178 | 0.8979 | 0.8996 | 0.4089 |
+| roads | 168 | 4833 | 27 | 49.27 | 0.548 | 0.2645 | -0.0251 | -0.2878 | 0.8359 | 0.8411 | 0.4283 |
 
 ### 2023 reach_near
 
@@ -5710,7 +5755,7 @@ Configuration `af9e040fd8d0`, run on 2026-11-27.
 
 ### 2024 front_chance
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | alerts | with_front | share | training_share | expected | auc_model | auc_confidence | auc_detections | auc_hour | brier_skill |
 |---|---|---|---|---|---|---|---|---|---|
@@ -5718,7 +5763,7 @@ Configuration `f30f1faa9d06`, run on 2026-11-28.
 
 ### 2024 front_chance_bands
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | question | hours | chance_from | chance_to | rows | chance_mean | came | came_share |
 |---|---|---|---|---|---|---|---|
@@ -5732,7 +5777,7 @@ Configuration `f30f1faa9d06`, run on 2026-11-28.
 
 ### 2024 front_chance_weights
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | model | input | weight |
 |---|---|---|
@@ -5882,13 +5927,13 @@ Configuration `652c3a3f5e8f`, run on 2026-11-26.
 
 ### 2024 reach_arrivals
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | group | rows | came | before_moment | from_0_to_12_h | from_12_to_24_h | from_24_to_72_h | from_72_to_168_h | after_168_h |
 |---|---|---|---|---|---|---|---|---|
 | buildings | 3642 | 102 | 15 | 22 | 4 | 25 | 16 | 20 |
-| roads | 3601 | 66 | 6 | 12 | 6 | 14 | 13 | 15 |
-| power_lines | 4130 | 12 | 0 | 1 | 2 | 0 | 5 | 4 |
+| roads | 3591 | 65 | 6 | 13 | 5 | 14 | 13 | 14 |
+| power_lines | 4130 | 13 | 0 | 2 | 2 | 0 | 5 | 4 |
 | protected | 3804 | 19 | 0 | 2 | 2 | 4 | 4 | 7 |
 
 ### 2024 reach_assets
@@ -5915,7 +5960,7 @@ Configuration `3813c21bd11a`, run on 2026-11-28.
 
 ### 2024 reach_chance
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
 | group | hours | model | rows | yes | auc | top_tenth_yes | top_tenth_later | brier_skill | expected |
 |---|---|---|---|---|---|---|---|---|---|
@@ -5939,46 +5984,46 @@ Configuration `f30f1faa9d06`, run on 2026-11-28.
 | buildings | 168 | composed | 3642 | 82 | 0.8644 | 43 | 20 | 0.0259 | 85.65 |
 | buildings | 168 | regression | 3642 | 82 | 0.8822 | 45 | 17 | 0.0476 | 94.22 |
 | buildings | 168 | trees | 3642 | 82 | 0.8806 | 51 | 18 | 0.0957 | 90.62 |
-| roads | 12 | distance | 3601 | 18 | 0.8517 | 8 | 0 |  |  |
-| roads | 12 | growth_risk | 3601 | 18 | 0.7814 | 4 | 0 |  |  |
-| roads | 12 | composed | 3601 | 18 | 0.9032 | 14 | 0 | 0.0063 | 24.74 |
-| roads | 12 | regression | 3601 | 18 | 0.9437 | 14 | 0 | 0.0172 | 23.75 |
-| roads | 12 | trees | 3601 | 18 | 0.9083 | 12 | 0 | 0.0562 | 21.94 |
-| roads | 24 | distance | 3601 | 24 | 0.8437 | 10 | 0 |  |  |
-| roads | 24 | growth_risk | 3601 | 24 | 0.774 | 6 | 0 |  |  |
-| roads | 24 | composed | 3601 | 24 | 0.9123 | 19 | 0 | 0.0169 | 30.86 |
-| roads | 24 | regression | 3601 | 24 | 0.9509 | 20 | 0 | 0.041 | 31.05 |
-| roads | 24 | trees | 3601 | 24 | 0.9348 | 17 | 0 | 0.0378 | 29.04 |
-| roads | 72 | distance | 3601 | 38 | 0.7996 | 12 | 2 |  |  |
-| roads | 72 | growth_risk | 3601 | 38 | 0.7855 | 12 | 6 |  |  |
-| roads | 72 | composed | 3601 | 38 | 0.8971 | 25 | 6 | 0.0261 | 40.68 |
-| roads | 72 | regression | 3601 | 38 | 0.9306 | 28 | 9 | 0.0444 | 41.7 |
-| roads | 72 | trees | 3601 | 38 | 0.9135 | 27 | 8 | 0.0228 | 42.41 |
-| roads | 168 | distance | 3601 | 51 | 0.7662 | 12 | 2 |  |  |
-| roads | 168 | growth_risk | 3601 | 51 | 0.7666 | 14 | 8 |  |  |
-| roads | 168 | composed | 3601 | 51 | 0.8738 | 29 | 10 | 0.0241 | 50.17 |
-| roads | 168 | regression | 3601 | 51 | 0.9001 | 34 | 14 | 0.0562 | 50.45 |
-| roads | 168 | trees | 3601 | 51 | 0.9052 | 34 | 15 | 0.0368 | 51.21 |
-| power_lines | 12 | distance | 4130 | 1 | 0.9916 | 1 | 0 |  |  |
-| power_lines | 12 | growth_risk | 4130 | 1 | 0.6152 | 0 | 0 |  |  |
-| power_lines | 12 | composed | 4130 | 1 | 0.9906 | 1 | 0 | -0.0215 | 1.38 |
-| power_lines | 12 | regression | 4130 | 1 | 0.9964 | 1 | 0 | 0.0073 | 3.16 |
-| power_lines | 12 | trees | 4130 | 1 | 0.9949 | 1 | 0 | -0.1975 | 2.26 |
-| power_lines | 24 | distance | 4130 | 3 | 0.9878 | 3 | 0 |  |  |
-| power_lines | 24 | growth_risk | 4130 | 3 | 0.7604 | 1 | 0 |  |  |
-| power_lines | 24 | composed | 4130 | 3 | 0.996 | 3 | 0 | 0.0504 | 1.73 |
-| power_lines | 24 | regression | 4130 | 3 | 0.9951 | 3 | 0 | 0.0415 | 3.74 |
-| power_lines | 24 | trees | 4130 | 3 | 0.9952 | 3 | 0 | -0.0194 | 2.85 |
-| power_lines | 72 | distance | 4130 | 3 | 0.9878 | 3 | 0 |  |  |
-| power_lines | 72 | growth_risk | 4130 | 3 | 0.7604 | 1 | 0 |  |  |
-| power_lines | 72 | composed | 4130 | 3 | 0.996 | 3 | 0 | 0.0549 | 2.29 |
-| power_lines | 72 | regression | 4130 | 3 | 0.9951 | 3 | 0 | 0.0497 | 4.98 |
-| power_lines | 72 | trees | 4130 | 3 | 0.9965 | 3 | 0 | 0.0153 | 3.57 |
-| power_lines | 168 | distance | 4130 | 8 | 0.9735 | 8 | 5 |  |  |
-| power_lines | 168 | growth_risk | 4130 | 8 | 0.765 | 3 | 2 |  |  |
-| power_lines | 168 | composed | 4130 | 8 | 0.7488 | 6 | 3 | 0.0533 | 2.99 |
-| power_lines | 168 | regression | 4130 | 8 | 0.9793 | 8 | 5 | 0.0701 | 6.3 |
-| power_lines | 168 | trees | 4130 | 8 | 0.9639 | 6 | 3 | 0.0613 | 4.95 |
+| roads | 12 | distance | 3591 | 19 | 0.8582 | 9 | 0 |  |  |
+| roads | 12 | growth_risk | 3591 | 19 | 0.7604 | 4 | 0 |  |  |
+| roads | 12 | composed | 3591 | 19 | 0.9053 | 15 | 0 | 0.0078 | 24.63 |
+| roads | 12 | regression | 3591 | 19 | 0.9424 | 15 | 0 | 0.0297 | 23.22 |
+| roads | 12 | trees | 3591 | 19 | 0.9237 | 14 | 0 | 0.0537 | 19.74 |
+| roads | 24 | distance | 3591 | 24 | 0.8459 | 10 | 0 |  |  |
+| roads | 24 | growth_risk | 3591 | 24 | 0.7737 | 6 | 0 |  |  |
+| roads | 24 | composed | 3591 | 24 | 0.9124 | 19 | 0 | 0.0169 | 31.02 |
+| roads | 24 | regression | 3591 | 24 | 0.9502 | 20 | 0 | 0.0519 | 30.62 |
+| roads | 24 | trees | 3591 | 24 | 0.9358 | 19 | 0 | 0.0653 | 27.71 |
+| roads | 72 | distance | 3591 | 38 | 0.8014 | 12 | 2 |  |  |
+| roads | 72 | growth_risk | 3591 | 38 | 0.7853 | 12 | 6 |  |  |
+| roads | 72 | composed | 3591 | 38 | 0.8972 | 25 | 6 | 0.0272 | 40.3 |
+| roads | 72 | regression | 3591 | 38 | 0.9297 | 29 | 9 | 0.0514 | 40.79 |
+| roads | 72 | trees | 3591 | 38 | 0.9184 | 28 | 9 | 0.0333 | 40.35 |
+| roads | 168 | distance | 3591 | 51 | 0.7682 | 12 | 2 |  |  |
+| roads | 168 | growth_risk | 3591 | 51 | 0.7664 | 14 | 8 |  |  |
+| roads | 168 | composed | 3591 | 51 | 0.8738 | 29 | 10 | 0.0247 | 49.98 |
+| roads | 168 | regression | 3591 | 51 | 0.9007 | 34 | 14 | 0.0615 | 49.97 |
+| roads | 168 | trees | 3591 | 51 | 0.9101 | 34 | 15 | 0.0403 | 49.48 |
+| power_lines | 12 | distance | 4130 | 2 | 0.9915 | 2 | 0 |  |  |
+| power_lines | 12 | growth_risk | 4130 | 2 | 0.7149 | 0 | 0 |  |  |
+| power_lines | 12 | composed | 4130 | 2 | 0.9919 | 2 | 0 | 0.005 | 1.37 |
+| power_lines | 12 | regression | 4130 | 2 | 0.9967 | 2 | 0 | 0.0397 | 3.18 |
+| power_lines | 12 | trees | 4130 | 2 | 0.9966 | 2 | 0 | -0.0585 | 2.33 |
+| power_lines | 24 | distance | 4130 | 4 | 0.9888 | 4 | 0 |  |  |
+| power_lines | 24 | growth_risk | 4130 | 4 | 0.774 | 1 | 0 |  |  |
+| power_lines | 24 | composed | 4130 | 4 | 0.995 | 4 | 0 | 0.0448 | 1.68 |
+| power_lines | 24 | regression | 4130 | 4 | 0.9957 | 4 | 0 | 0.0544 | 3.76 |
+| power_lines | 24 | trees | 4130 | 4 | 0.9968 | 4 | 0 | 0.0982 | 3.03 |
+| power_lines | 72 | distance | 4130 | 4 | 0.9888 | 4 | 0 |  |  |
+| power_lines | 72 | growth_risk | 4130 | 4 | 0.774 | 1 | 0 |  |  |
+| power_lines | 72 | composed | 4130 | 4 | 0.9959 | 4 | 0 | 0.0535 | 2.23 |
+| power_lines | 72 | regression | 4130 | 4 | 0.9962 | 4 | 0 | 0.0736 | 5.02 |
+| power_lines | 72 | trees | 4130 | 4 | 0.9979 | 4 | 0 | 0.1219 | 3.77 |
+| power_lines | 168 | distance | 4130 | 9 | 0.9756 | 9 | 5 |  |  |
+| power_lines | 168 | growth_risk | 4130 | 9 | 0.7706 | 3 | 2 |  |  |
+| power_lines | 168 | composed | 4130 | 9 | 0.7764 | 7 | 3 | 0.054 | 2.92 |
+| power_lines | 168 | regression | 4130 | 9 | 0.982 | 9 | 5 | 0.0847 | 6.34 |
+| power_lines | 168 | trees | 4130 | 9 | 0.9778 | 9 | 5 | 0.0996 | 5.01 |
 | protected | 12 | distance | 3804 | 2 | 0.9212 | 1 | 0 |  |  |
 | protected | 12 | growth_risk | 3804 | 2 | 0.9563 | 2 | 0 |  |  |
 | protected | 12 | composed | 3804 | 2 | 0.9844 | 2 | 0 | -0.0566 | 4.72 |
@@ -6002,26 +6047,26 @@ Configuration `f30f1faa9d06`, run on 2026-11-28.
 
 ### 2024 reach_choice
 
-Configuration `f30f1faa9d06`, run on 2026-11-28.
+Configuration `572af3ea4024`, run on 2026-11-28.
 
-| group | hours | yes | auc_distance | auc_growth_risk | auc_composed | auc_regression | auc_trees | chosen | years_above_distance | years_above_growth_risk | hypothesis_1 | top_tenth_later_chosen | top_tenth_later_growth_risk | percentage |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| buildings | 12 | 301 | 0.7836 | 0.7734 | 0.8931 | 0.9069 | 0.919 | trees | 6 | 6 | True | 0 | 0 | False |
-| buildings | 24 | 379 | 0.7545 | 0.7738 | 0.8803 | 0.8906 | 0.9048 | trees | 6 | 6 | True | 0 | 0 | False |
-| buildings | 72 | 522 | 0.715 | 0.7689 | 0.852 | 0.8623 | 0.8757 | trees | 6 | 6 | True | 55 | 57 | False |
-| buildings | 168 | 630 | 0.6935 | 0.7619 | 0.8369 | 0.8427 | 0.8557 | trees | 6 | 6 | True | 99 | 87 | False |
-| roads | 12 | 208 | 0.8587 | 0.7191 | 0.9058 | 0.9204 | 0.9075 | regression | 6 | 6 | True | 0 | 0 | False |
-| roads | 24 | 260 | 0.8326 | 0.7362 | 0.9023 | 0.9177 | 0.9034 | regression | 6 | 6 | True | 0 | 0 | False |
-| roads | 72 | 340 | 0.793 | 0.7337 | 0.8852 | 0.8919 | 0.8785 | composed | 6 | 6 | True | 34 | 28 | False |
-| roads | 168 | 420 | 0.7683 | 0.7179 | 0.8626 | 0.8637 | 0.8581 | composed | 6 | 6 | True | 56 | 43 | False |
-| power_lines | 12 | 18 | 0.9914 | 0.8037 | 0.9879 | 0.9938 | 0.9829 |  |  |  |  |  |  |  |
-| power_lines | 24 | 23 | 0.99 | 0.8102 | 0.9963 | 0.9967 | 0.991 |  |  |  |  |  |  |  |
-| power_lines | 72 | 29 | 0.99 | 0.7748 | 0.9963 | 0.9964 | 0.9947 |  |  |  |  |  |  |  |
-| power_lines | 168 | 40 | 0.9813 | 0.7812 | 0.9319 | 0.9912 | 0.9651 |  |  |  |  |  |  |  |
-| protected | 12 | 28 | 0.9655 | 0.9136 | 0.9799 | 0.98 | 0.967 |  |  |  |  |  |  |  |
-| protected | 24 | 42 | 0.9637 | 0.8866 | 0.9803 | 0.9794 | 0.9711 |  |  |  |  |  |  |  |
-| protected | 72 | 58 | 0.9538 | 0.858 | 0.9708 | 0.9726 | 0.9561 |  |  |  |  |  |  |  |
-| protected | 168 | 83 | 0.9498 | 0.8627 | 0.9716 | 0.9728 | 0.9626 |  |  |  |  |  |  |  |
+| group | hours | yes | auc_distance | auc_growth_risk | auc_composed | auc_regression | auc_trees | chosen | years_above_distance | years_above_growth_risk | hypothesis_1 | top_tenth_later_chosen | top_tenth_later_growth_risk |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| buildings | 12 | 301 | 0.7836 | 0.7734 | 0.8931 | 0.9069 | 0.919 | trees | 6 | 6 | True | 0 | 0 |
+| buildings | 24 | 379 | 0.7545 | 0.7738 | 0.8803 | 0.8906 | 0.9048 | trees | 6 | 6 | True | 0 | 0 |
+| buildings | 72 | 522 | 0.715 | 0.7689 | 0.852 | 0.8623 | 0.8757 | trees | 6 | 6 | True | 55 | 57 |
+| buildings | 168 | 630 | 0.6935 | 0.7619 | 0.8369 | 0.8427 | 0.8557 | trees | 6 | 6 | True | 99 | 87 |
+| roads | 12 | 207 | 0.8605 | 0.7141 | 0.9057 | 0.9204 | 0.9074 | trees | 5 | 6 | True | 0 | 0 |
+| roads | 24 | 260 | 0.8338 | 0.7335 | 0.9018 | 0.9162 | 0.9005 | trees | 6 | 6 | True | 0 | 0 |
+| roads | 72 | 336 | 0.7933 | 0.7324 | 0.8851 | 0.8908 | 0.8797 | trees | 6 | 6 | True | 24 | 28 |
+| roads | 168 | 417 | 0.766 | 0.7172 | 0.8613 | 0.8603 | 0.8611 | trees | 6 | 6 | True | 60 | 43 |
+| power_lines | 12 | 19 | 0.9914 | 0.8203 | 0.9884 | 0.9941 | 0.9826 |  |  |  |  |  |  |
+| power_lines | 24 | 24 | 0.9901 | 0.8125 | 0.9964 | 0.9969 | 0.9926 |  |  |  |  |  |  |
+| power_lines | 72 | 30 | 0.9901 | 0.7771 | 0.9965 | 0.9967 | 0.9948 |  |  |  |  |  |  |
+| power_lines | 168 | 41 | 0.9816 | 0.7822 | 0.9366 | 0.9916 | 0.9681 |  |  |  |  |  |  |
+| protected | 12 | 28 | 0.9655 | 0.9136 | 0.9799 | 0.98 | 0.967 |  |  |  |  |  |  |
+| protected | 24 | 42 | 0.9637 | 0.8866 | 0.9803 | 0.9794 | 0.9711 |  |  |  |  |  |  |
+| protected | 72 | 58 | 0.9538 | 0.858 | 0.9708 | 0.9726 | 0.9561 |  |  |  |  |  |  |
+| protected | 168 | 83 | 0.9498 | 0.8627 | 0.9716 | 0.9728 | 0.9626 |  |  |  |  |  |  |
 
 ### 2024 reach_distance
 
@@ -6033,6 +6078,21 @@ Configuration `3813c21bd11a`, run on 2026-11-28.
 | 100.0 | 383 | 3.69 | 6.12 | 4.16 |
 | 1000.0 | 101 | 9.78 | 19.24 | 3.53 |
 | 10000.0 | 25 | 31.71 | 74.5 | 3.19 |
+
+### 2024 reach_level
+
+Configuration `572af3ea4024`, run on 2026-11-28.
+
+| group | hours | rows | yes | expected | observed_to_expected | observed_to_expected_before | brier_skill | brier_skill_before | auc | auc_before | factor_median |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| buildings | 12 | 3642 | 37 | 16.94 | 2.1842 | 1.1223 | 0.0822 | 0.1196 | 0.9166 | 0.9243 | 0.4848 |
+| buildings | 24 | 3642 | 41 | 24.24 | 1.6913 | 0.7983 | 0.1038 | 0.1252 | 0.9344 | 0.9396 | 0.3988 |
+| buildings | 72 | 3642 | 66 | 36.87 | 1.7903 | 0.9043 | 0.0908 | 0.1196 | 0.8946 | 0.899 | 0.4462 |
+| buildings | 168 | 3642 | 82 | 46.1 | 1.7789 | 0.9049 | 0.0739 | 0.0957 | 0.8732 | 0.8806 | 0.4514 |
+| roads | 12 | 3591 | 19 | 9.73 | 1.9528 | 0.9626 | 0.04 | 0.0537 | 0.9089 | 0.9237 | 0.4712 |
+| roads | 24 | 3591 | 24 | 12.72 | 1.8863 | 0.8662 | 0.0499 | 0.0653 | 0.9258 | 0.9358 | 0.3784 |
+| roads | 72 | 3591 | 38 | 19.0 | 1.9999 | 0.9416 | 0.0355 | 0.0333 | 0.9114 | 0.9184 | 0.409 |
+| roads | 168 | 3591 | 51 | 23.69 | 2.1524 | 1.0307 | 0.0344 | 0.0403 | 0.8973 | 0.9101 | 0.4332 |
 
 ### 2024 reach_near
 
@@ -6055,6 +6115,21 @@ Configuration `3813c21bd11a`, run on 2026-11-28.
 | farmyards | 28 | 6 | 95 | 11 | 542 | 17 | 1209 | 24 |
 | lodges | 0 | 0 | 10 | 0 | 92 | 1 | 311 | 3 |
 | airstrips | 3 | 0 | 23 | 2 | 182 | 3 | 697 | 5 |
+
+### 2024 reach_percentage
+
+Configuration `572af3ea4024`, run on 2026-11-28.
+
+| group | hours | years | yes | expected | observed_to_expected | level_smallest | level_largest | brier_skill_smallest | percentage |
+|---|---|---|---|---|---|---|---|---|---|
+| buildings | 12 | 4 | 112 | 132.45 | 0.8456 | 0.4734 | 2.1842 | 0.029 | False |
+| buildings | 24 | 4 | 146 | 181.14 | 0.806 | 0.4647 | 1.6913 | -0.0243 | False |
+| buildings | 72 | 4 | 215 | 241.78 | 0.8892 | 0.5816 | 1.7903 | 0.0084 | True |
+| buildings | 168 | 4 | 260 | 286.26 | 0.9083 | 0.5943 | 1.7789 | 0.0137 | True |
+| roads | 12 | 4 | 69 | 88.99 | 0.7754 | 0.4512 | 1.9528 | -0.0636 | False |
+| roads | 24 | 4 | 91 | 117.07 | 0.7773 | 0.3939 | 1.8863 | -0.0709 | False |
+| roads | 72 | 4 | 128 | 149.86 | 0.8541 | 0.5003 | 1.9999 | -0.0397 | False |
+| roads | 168 | 4 | 163 | 180.58 | 0.9026 | 0.4713 | 2.1524 | -0.0251 | False |
 
 ### 2024 risk
 
@@ -7272,6 +7347,134 @@ Configuration `652c3a3f5e8f`, run on 2026-11-26.
 | viirs | 10000 to inf | 2 | 2 | 0 | 0 | 0 | 0 |  |  |
 | viirs | all | 306 | 248 | 58 | 3664 | 77 | 48 | 3.88 | 40.57 |
 
+### 2025 reach_arrivals
+
+Configuration `572af3ea4024`, run on 2026-11-28.
+
+| group | rows | came | before_moment | from_0_to_12_h | from_12_to_24_h | from_24_to_72_h | from_72_to_168_h | after_168_h |
+|---|---|---|---|---|---|---|---|---|
+| buildings | 1243 | 29 | 3 | 11 | 2 | 7 | 2 | 4 |
+| roads | 1272 | 11 | 1 | 7 | 0 | 0 | 2 | 1 |
+| power_lines | 1500 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| protected | 1401 | 4 | 0 | 1 | 0 | 1 | 0 | 2 |
+
+### 2025 reach_chance
+
+Configuration `572af3ea4024`, run on 2026-11-28.
+
+| group | hours | model | rows | yes | auc | top_tenth_yes | top_tenth_later | brier_skill | expected |
+|---|---|---|---|---|---|---|---|---|---|
+| buildings | 12 | distance | 1243 | 14 | 0.722 | 3 | 0 |  |  |
+| buildings | 12 | growth_risk | 1243 | 14 | 0.8422 | 6 | 0 |  |  |
+| buildings | 12 | composed | 1243 | 14 | 0.8602 | 8 | 0 | 0.0143 | 15.48 |
+| buildings | 12 | regression | 1243 | 14 | 0.8786 | 7 | 0 | 0.055 | 17.38 |
+| buildings | 12 | trees | 1243 | 14 | 0.8478 | 8 | 0 | 0.0063 | 14.68 |
+| buildings | 24 | distance | 1243 | 16 | 0.7064 | 4 | 0 |  |  |
+| buildings | 24 | growth_risk | 1243 | 16 | 0.8365 | 6 | 0 |  |  |
+| buildings | 24 | composed | 1243 | 16 | 0.8509 | 10 | 0 | 0.0102 | 19.69 |
+| buildings | 24 | regression | 1243 | 16 | 0.8654 | 10 | 0 | 0.0525 | 22.51 |
+| buildings | 24 | trees | 1243 | 16 | 0.8545 | 9 | 0 | 0.0401 | 19.62 |
+| buildings | 72 | distance | 1243 | 23 | 0.6725 | 5 | 1 |  |  |
+| buildings | 72 | growth_risk | 1243 | 23 | 0.8584 | 11 | 5 |  |  |
+| buildings | 72 | composed | 1243 | 23 | 0.8739 | 13 | 3 | 0.0633 | 28.05 |
+| buildings | 72 | regression | 1243 | 23 | 0.8876 | 14 | 4 | 0.0749 | 30.78 |
+| buildings | 72 | trees | 1243 | 23 | 0.9039 | 15 | 5 | 0.1103 | 28.07 |
+| buildings | 168 | distance | 1243 | 25 | 0.6694 | 6 | 2 |  |  |
+| buildings | 168 | growth_risk | 1243 | 25 | 0.8625 | 12 | 6 |  |  |
+| buildings | 168 | composed | 1243 | 25 | 0.8853 | 14 | 4 | 0.0577 | 34.56 |
+| buildings | 168 | regression | 1243 | 25 | 0.8883 | 15 | 5 | 0.0795 | 35.34 |
+| buildings | 168 | trees | 1243 | 25 | 0.9022 | 15 | 6 | 0.0852 | 34.49 |
+| roads | 12 | distance | 1272 | 8 | 0.827 | 2 | 0 |  |  |
+| roads | 12 | growth_risk | 1272 | 8 | 0.7699 | 3 | 0 |  |  |
+| roads | 12 | composed | 1272 | 8 | 0.9222 | 7 | 0 | -0.0069 | 10.91 |
+| roads | 12 | regression | 1272 | 8 | 0.902 | 5 | 0 | 0.0168 | 9.75 |
+| roads | 12 | trees | 1272 | 8 | 0.8497 | 5 | 0 | 0.018 | 7.48 |
+| roads | 24 | distance | 1272 | 8 | 0.827 | 2 | 0 |  |  |
+| roads | 24 | growth_risk | 1272 | 8 | 0.7699 | 3 | 0 |  |  |
+| roads | 24 | composed | 1272 | 8 | 0.9311 | 6 | 0 | -0.0158 | 13.76 |
+| roads | 24 | regression | 1272 | 8 | 0.9067 | 5 | 0 | 0.0135 | 12.88 |
+| roads | 24 | trees | 1272 | 8 | 0.8867 | 5 | 0 | 0.0195 | 10.58 |
+| roads | 72 | distance | 1272 | 8 | 0.827 | 2 | 0 |  |  |
+| roads | 72 | growth_risk | 1272 | 8 | 0.7699 | 3 | 0 |  |  |
+| roads | 72 | composed | 1272 | 8 | 0.9258 | 6 | 0 | -0.0462 | 18.05 |
+| roads | 72 | regression | 1272 | 8 | 0.9014 | 5 | 0 | -0.0157 | 17.12 |
+| roads | 72 | trees | 1272 | 8 | 0.8628 | 5 | 0 | 0.0225 | 15.1 |
+| roads | 168 | distance | 1272 | 10 | 0.7893 | 2 | 0 |  |  |
+| roads | 168 | growth_risk | 1272 | 10 | 0.7993 | 4 | 1 |  |  |
+| roads | 168 | composed | 1272 | 10 | 0.9254 | 7 | 1 | -0.0458 | 22.56 |
+| roads | 168 | regression | 1272 | 10 | 0.8992 | 6 | 1 | -0.0181 | 21.05 |
+| roads | 168 | trees | 1272 | 10 | 0.9007 | 7 | 2 | 0.0164 | 20.59 |
+| power_lines | 12 | distance | 1500 | 0 |  | 0 | 0 |  |  |
+| power_lines | 12 | growth_risk | 1500 | 0 |  | 0 | 0 |  |  |
+| power_lines | 12 | composed | 1500 | 0 |  | 0 | 0 | -21.3275 | 0.6 |
+| power_lines | 12 | regression | 1500 | 0 |  | 0 | 0 | -24.4111 | 1.19 |
+| power_lines | 12 | trees | 1500 | 0 |  | 0 | 0 | -17.1718 | 0.48 |
+| power_lines | 24 | distance | 1500 | 0 |  | 0 | 0 |  |  |
+| power_lines | 24 | growth_risk | 1500 | 0 |  | 0 | 0 |  |  |
+| power_lines | 24 | composed | 1500 | 0 |  | 0 | 0 | -21.1111 | 0.81 |
+| power_lines | 24 | regression | 1500 | 0 |  | 0 | 0 | -29.2042 | 1.53 |
+| power_lines | 24 | trees | 1500 | 0 |  | 0 | 0 | -34.965 | 0.77 |
+| power_lines | 72 | distance | 1500 | 0 |  | 0 | 0 |  |  |
+| power_lines | 72 | growth_risk | 1500 | 0 |  | 0 | 0 |  |  |
+| power_lines | 72 | composed | 1500 | 0 |  | 0 | 0 | -20.0437 | 1.03 |
+| power_lines | 72 | regression | 1500 | 0 |  | 0 | 0 | -27.9749 | 1.82 |
+| power_lines | 72 | trees | 1500 | 0 |  | 0 | 0 | -55.3118 | 1.15 |
+| power_lines | 168 | distance | 1500 | 0 |  | 0 | 0 |  |  |
+| power_lines | 168 | growth_risk | 1500 | 0 |  | 0 | 0 |  |  |
+| power_lines | 168 | composed | 1500 | 0 |  | 0 | 0 | -16.1464 | 1.43 |
+| power_lines | 168 | regression | 1500 | 0 |  | 0 | 0 | -28.3762 | 2.47 |
+| power_lines | 168 | trees | 1500 | 0 |  | 0 | 0 | -50.5448 | 2.18 |
+| protected | 12 | distance | 1401 | 1 | 0.9821 | 1 | 0 |  |  |
+| protected | 12 | growth_risk | 1401 | 1 | 0.9879 | 1 | 0 |  |  |
+| protected | 12 | composed | 1401 | 1 | 0.9943 | 1 | 0 | -0.0085 | 1.57 |
+| protected | 12 | regression | 1401 | 1 | 0.9857 | 1 | 0 | -0.1003 | 1.55 |
+| protected | 12 | trees | 1401 | 1 | 0.9814 | 1 | 0 | -0.005 | 0.81 |
+| protected | 24 | distance | 1401 | 1 | 0.9821 | 1 | 0 |  |  |
+| protected | 24 | growth_risk | 1401 | 1 | 0.9879 | 1 | 0 |  |  |
+| protected | 24 | composed | 1401 | 1 | 0.9929 | 1 | 0 | -0.0419 | 2.45 |
+| protected | 24 | regression | 1401 | 1 | 0.9893 | 1 | 0 | -0.2104 | 2.58 |
+| protected | 24 | trees | 1401 | 1 | 0.9957 | 1 | 0 | -0.0103 | 2.38 |
+| protected | 72 | distance | 1401 | 2 | 0.9455 | 2 | 1 |  |  |
+| protected | 72 | growth_risk | 1401 | 2 | 0.9864 | 2 | 1 |  |  |
+| protected | 72 | composed | 1401 | 2 | 0.99 | 2 | 1 | -0.0558 | 3.64 |
+| protected | 72 | regression | 1401 | 2 | 0.9839 | 2 | 1 | -0.1068 | 3.37 |
+| protected | 72 | trees | 1401 | 2 | 0.9932 | 2 | 1 | -0.0368 | 3.77 |
+| protected | 168 | distance | 1401 | 2 | 0.9455 | 2 | 1 |  |  |
+| protected | 168 | growth_risk | 1401 | 2 | 0.9864 | 2 | 1 |  |  |
+| protected | 168 | composed | 1401 | 2 | 0.9914 | 2 | 1 | -0.1292 | 5.7 |
+| protected | 168 | regression | 1401 | 2 | 0.9843 | 2 | 1 | -0.1511 | 4.62 |
+| protected | 168 | trees | 1401 | 2 | 0.9911 | 2 | 1 | -0.1275 | 4.93 |
+
+### 2025 reach_level
+
+Configuration `572af3ea4024`, run on 2026-11-28.
+
+| group | hours | rows | yes | expected | observed_to_expected | observed_to_expected_before | brier_skill | brier_skill_before | auc | auc_before | factor_median |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| buildings | 12 | 1243 | 14 | 13.97 | 1.0024 | 0.9534 | -0.0005 | 0.0063 | 0.8337 | 0.8478 | 0.9843 |
+| buildings | 24 | 1243 | 16 | 16.91 | 0.9463 | 0.8156 | 0.0373 | 0.0401 | 0.8496 | 0.8545 | 0.8351 |
+| buildings | 72 | 1243 | 23 | 24.15 | 0.9524 | 0.8195 | 0.1015 | 0.1103 | 0.9014 | 0.9039 | 0.9061 |
+| buildings | 168 | 1243 | 25 | 28.22 | 0.886 | 0.7248 | 0.0847 | 0.0852 | 0.8977 | 0.9022 | 0.8199 |
+| roads | 12 | 1272 | 8 | 6.35 | 1.2592 | 1.07 | 0.0123 | 0.018 | 0.8288 | 0.8497 | 0.8676 |
+| roads | 24 | 1272 | 8 | 8.31 | 0.9624 | 0.7561 | 0.018 | 0.0195 | 0.869 | 0.8867 | 0.7837 |
+| roads | 72 | 1272 | 8 | 11.6 | 0.6896 | 0.5299 | 0.0216 | 0.0225 | 0.84 | 0.8628 | 0.8405 |
+| roads | 168 | 1272 | 10 | 15.77 | 0.6339 | 0.4858 | 0.0146 | 0.0164 | 0.8733 | 0.9007 | 0.8914 |
+
+### 2025 reach_test
+
+Configuration `572af3ea4024`, run on 2026-11-28.
+
+| group | hours | rows | yes | auc_trees | auc_distance | auc_growth_risk | hypothesis_3 | percentage_in_development | expected | observed_to_expected | brier_skill | hypothesis_4 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| buildings | 12 | 1243 | 14 | 0.8478 | 0.722 | 0.8422 |  | False | 13.97 | 1.0024 | -0.0005 |  |
+| buildings | 24 | 1243 | 16 | 0.8545 | 0.7064 | 0.8365 |  | False | 16.91 | 0.9463 | 0.0373 |  |
+| buildings | 72 | 1243 | 23 | 0.9039 | 0.6725 | 0.8584 |  | True | 24.15 | 0.9524 | 0.1015 |  |
+| buildings | 168 | 1243 | 25 | 0.9022 | 0.6694 | 0.8625 |  | True | 28.22 | 0.886 | 0.0847 |  |
+| roads | 12 | 1272 | 8 | 0.8497 | 0.827 | 0.7699 |  | False | 6.35 | 1.2592 | 0.0123 |  |
+| roads | 24 | 1272 | 8 | 0.8867 | 0.827 | 0.7699 |  | False | 8.31 | 0.9624 | 0.018 |  |
+| roads | 72 | 1272 | 8 | 0.8628 | 0.827 | 0.7699 |  | False | 11.6 | 0.6896 | 0.0216 |  |
+| roads | 168 | 1272 | 10 | 0.9007 | 0.7893 | 0.7993 |  | False | 15.77 | 0.6339 | 0.0146 |  |
+
 ### 2025 risk
 
 Configuration `1814951a61f2`, run on 2026-11-28.
@@ -8310,6 +8513,134 @@ Configuration `af9e040fd8d0`, run on 2026-11-27.
 | 24 | day | 693 | 62 | 41 | 302 | 288 | 0.1531 | 17 | 6 | 4.68 | 18 | 2652.66 |
 | 24 | night | 232 | 38 | 35 | 86 | 73 | 0.239 | 11 | 4 | 4.38 | 11 | 1902.96 |
 | 24 | all | 925 | 100 | 76 | 388 | 361 | 0.1773 | 28 | 10 | 4.68 | 29 | 2390.32 |
+
+### 2026 reach_arrivals
+
+Configuration `572af3ea4024`, run on 2026-11-28.
+
+| group | rows | came | before_moment | from_0_to_12_h | from_12_to_24_h | from_24_to_72_h | from_72_to_168_h | after_168_h |
+|---|---|---|---|---|---|---|---|---|
+| buildings | 610 | 26 | 6 | 6 | 3 | 5 | 3 | 3 |
+| roads | 629 | 12 | 2 | 3 | 1 | 2 | 1 | 3 |
+| power_lines | 756 | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
+| protected | 662 | 6 | 1 | 1 | 2 | 1 | 0 | 1 |
+
+### 2026 reach_chance
+
+Configuration `572af3ea4024`, run on 2026-11-28.
+
+| group | hours | model | rows | yes | auc | top_tenth_yes | top_tenth_later | brier_skill | expected |
+|---|---|---|---|---|---|---|---|---|---|
+| buildings | 12 | distance | 610 | 12 | 0.8653 | 6 | 0 |  |  |
+| buildings | 12 | growth_risk | 610 | 12 | 0.7742 | 6 | 0 |  |  |
+| buildings | 12 | composed | 610 | 12 | 0.9298 | 9 | 0 | 0.0683 | 7.26 |
+| buildings | 12 | regression | 610 | 12 | 0.9409 | 11 | 0 | 0.1713 | 8.94 |
+| buildings | 12 | trees | 610 | 12 | 0.9654 | 11 | 0 | 0.1851 | 7.83 |
+| buildings | 24 | distance | 610 | 15 | 0.8147 | 6 | 0 |  |  |
+| buildings | 24 | growth_risk | 610 | 15 | 0.8076 | 8 | 0 |  |  |
+| buildings | 24 | composed | 610 | 15 | 0.9265 | 11 | 0 | 0.0721 | 9.1 |
+| buildings | 24 | regression | 610 | 15 | 0.9438 | 14 | 0 | 0.1537 | 11.41 |
+| buildings | 24 | trees | 610 | 15 | 0.968 | 14 | 0 | 0.1692 | 9.81 |
+| buildings | 72 | distance | 610 | 20 | 0.7178 | 6 | 0 |  |  |
+| buildings | 72 | growth_risk | 610 | 20 | 0.8325 | 11 | 3 |  |  |
+| buildings | 72 | composed | 610 | 20 | 0.8891 | 9 | 0 | 0.0634 | 12.77 |
+| buildings | 72 | regression | 610 | 20 | 0.9092 | 15 | 1 | 0.1253 | 15.67 |
+| buildings | 72 | trees | 610 | 20 | 0.93 | 15 | 1 | 0.1553 | 15.25 |
+| buildings | 168 | distance | 610 | 23 | 0.67 | 6 | 0 |  |  |
+| buildings | 168 | growth_risk | 610 | 23 | 0.8195 | 11 | 3 |  |  |
+| buildings | 168 | composed | 610 | 23 | 0.8502 | 9 | 1 | 0.0575 | 15.52 |
+| buildings | 168 | regression | 610 | 23 | 0.8684 | 14 | 1 | 0.1106 | 18.21 |
+| buildings | 168 | trees | 610 | 23 | 0.8989 | 14 | 1 | 0.1298 | 18.56 |
+| roads | 12 | distance | 629 | 5 | 0.7463 | 1 | 0 |  |  |
+| roads | 12 | growth_risk | 629 | 5 | 0.8119 | 3 | 0 |  |  |
+| roads | 12 | composed | 629 | 5 | 0.9458 | 4 | 0 | 0.0426 | 5.19 |
+| roads | 12 | regression | 629 | 5 | 0.9311 | 3 | 0 | 0.0533 | 4.99 |
+| roads | 12 | trees | 629 | 5 | 0.8567 | 2 | 0 | 0.0249 | 3.4 |
+| roads | 24 | distance | 629 | 6 | 0.7705 | 1 | 0 |  |  |
+| roads | 24 | growth_risk | 629 | 6 | 0.8408 | 4 | 0 |  |  |
+| roads | 24 | composed | 629 | 6 | 0.9556 | 5 | 0 | 0.1011 | 6.52 |
+| roads | 24 | regression | 629 | 6 | 0.9433 | 4 | 0 | 0.0801 | 6.08 |
+| roads | 24 | trees | 629 | 6 | 0.8938 | 4 | 0 | 0.0346 | 4.63 |
+| roads | 72 | distance | 629 | 8 | 0.6923 | 1 | 0 |  |  |
+| roads | 72 | growth_risk | 629 | 8 | 0.8728 | 6 | 2 |  |  |
+| roads | 72 | composed | 629 | 8 | 0.9493 | 7 | 2 | 0.1036 | 8.52 |
+| roads | 72 | regression | 629 | 8 | 0.907 | 6 | 1 | 0.0837 | 8.07 |
+| roads | 72 | trees | 629 | 8 | 0.9028 | 5 | 0 | 0.0479 | 6.63 |
+| roads | 168 | distance | 629 | 9 | 0.7124 | 1 | 0 |  |  |
+| roads | 168 | growth_risk | 629 | 9 | 0.8806 | 7 | 3 |  |  |
+| roads | 168 | composed | 629 | 9 | 0.9582 | 8 | 3 | 0.1528 | 10.67 |
+| roads | 168 | regression | 629 | 9 | 0.9283 | 7 | 2 | 0.1013 | 10.23 |
+| roads | 168 | trees | 629 | 9 | 0.9263 | 6 | 1 | 0.1517 | 9.74 |
+| power_lines | 12 | distance | 756 | 0 |  | 0 | 0 |  |  |
+| power_lines | 12 | growth_risk | 756 | 0 |  | 0 | 0 |  |  |
+| power_lines | 12 | composed | 756 | 0 |  | 0 | 0 | -19.9437 | 0.26 |
+| power_lines | 12 | regression | 756 | 0 |  | 0 | 0 | -49.664 | 0.6 |
+| power_lines | 12 | trees | 756 | 0 |  | 0 | 0 | -28.628 | 0.27 |
+| power_lines | 24 | distance | 756 | 0 |  | 0 | 0 |  |  |
+| power_lines | 24 | growth_risk | 756 | 0 |  | 0 | 0 |  |  |
+| power_lines | 24 | composed | 756 | 0 |  | 0 | 0 | -17.0083 | 0.33 |
+| power_lines | 24 | regression | 756 | 0 |  | 0 | 0 | -39.9629 | 0.74 |
+| power_lines | 24 | trees | 756 | 0 |  | 0 | 0 | -18.8007 | 0.31 |
+| power_lines | 72 | distance | 756 | 0 |  | 0 | 0 |  |  |
+| power_lines | 72 | growth_risk | 756 | 0 |  | 0 | 0 |  |  |
+| power_lines | 72 | composed | 756 | 0 |  | 0 | 0 | -17.3082 | 0.43 |
+| power_lines | 72 | regression | 756 | 0 |  | 0 | 0 | -33.6799 | 0.91 |
+| power_lines | 72 | trees | 756 | 0 |  | 0 | 0 | -29.029 | 0.57 |
+| power_lines | 168 | distance | 756 | 0 |  | 0 | 0 |  |  |
+| power_lines | 168 | growth_risk | 756 | 0 |  | 0 | 0 |  |  |
+| power_lines | 168 | composed | 756 | 0 |  | 0 | 0 | -13.4572 | 0.6 |
+| power_lines | 168 | regression | 756 | 0 |  | 0 | 0 | -44.2828 | 1.35 |
+| power_lines | 168 | trees | 756 | 0 |  | 0 | 0 | -79.7745 | 1.19 |
+| protected | 12 | distance | 662 | 2 | 0.9985 | 2 | 0 |  |  |
+| protected | 12 | growth_risk | 662 | 2 | 0.7712 | 1 | 0 |  |  |
+| protected | 12 | composed | 662 | 2 | 0.9864 | 2 | 0 | 0.1092 | 0.79 |
+| protected | 12 | regression | 662 | 2 | 0.9939 | 2 | 0 | 0.0473 | 0.56 |
+| protected | 12 | trees | 662 | 2 | 0.9902 | 2 | 0 | 0.0119 | 0.46 |
+| protected | 24 | distance | 662 | 4 | 0.9719 | 4 | 0 |  |  |
+| protected | 24 | growth_risk | 662 | 4 | 0.8826 | 3 | 0 |  |  |
+| protected | 24 | composed | 662 | 4 | 0.9871 | 4 | 0 | 0.1285 | 1.09 |
+| protected | 24 | regression | 662 | 4 | 0.9958 | 4 | 0 | 0.0887 | 1.0 |
+| protected | 24 | trees | 662 | 4 | 0.9935 | 4 | 0 | 0.2551 | 1.43 |
+| protected | 72 | distance | 662 | 5 | 0.9641 | 5 | 1 |  |  |
+| protected | 72 | growth_risk | 662 | 5 | 0.9059 | 4 | 1 |  |  |
+| protected | 72 | composed | 662 | 5 | 0.9909 | 5 | 1 | 0.1379 | 1.44 |
+| protected | 72 | regression | 662 | 5 | 0.9933 | 5 | 1 | 0.1194 | 1.51 |
+| protected | 72 | trees | 662 | 5 | 0.9948 | 5 | 1 | 0.2712 | 2.19 |
+| protected | 168 | distance | 662 | 5 | 0.9641 | 5 | 1 |  |  |
+| protected | 168 | growth_risk | 662 | 5 | 0.9059 | 4 | 1 |  |  |
+| protected | 168 | composed | 662 | 5 | 0.9918 | 5 | 1 | 0.1828 | 2.03 |
+| protected | 168 | regression | 662 | 5 | 0.9954 | 5 | 1 | 0.1573 | 1.89 |
+| protected | 168 | trees | 662 | 5 | 0.9963 | 5 | 1 | 0.3397 | 2.82 |
+
+### 2026 reach_level
+
+Configuration `572af3ea4024`, run on 2026-11-28.
+
+| group | hours | rows | yes | expected | observed_to_expected | observed_to_expected_before | brier_skill | brier_skill_before | auc | auc_before | factor_median |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| buildings | 12 | 610 | 12 | 7.88 | 1.5237 | 1.5325 | 0.1841 | 0.1851 | 0.967 | 0.9654 | 0.9673 |
+| buildings | 24 | 610 | 15 | 9.59 | 1.5638 | 1.5288 | 0.1683 | 0.1692 | 0.9695 | 0.968 | 0.8865 |
+| buildings | 72 | 610 | 20 | 14.96 | 1.3373 | 1.3115 | 0.1581 | 0.1553 | 0.9302 | 0.93 | 0.9158 |
+| buildings | 168 | 610 | 23 | 17.82 | 1.2907 | 1.2389 | 0.1318 | 0.1298 | 0.8953 | 0.8989 | 0.8805 |
+| roads | 12 | 629 | 5 | 3.7 | 1.3522 | 1.4706 | 0.0264 | 0.0249 | 0.8625 | 0.8567 | 1.0664 |
+| roads | 24 | 629 | 6 | 4.59 | 1.3068 | 1.295 | 0.0377 | 0.0346 | 0.8975 | 0.8938 | 0.912 |
+| roads | 72 | 629 | 8 | 5.89 | 1.359 | 1.2065 | 0.0451 | 0.0479 | 0.8979 | 0.9028 | 0.7838 |
+| roads | 168 | 629 | 9 | 7.9 | 1.1393 | 0.9239 | 0.1397 | 0.1517 | 0.9219 | 0.9263 | 0.705 |
+
+### 2026 reach_test
+
+Configuration `572af3ea4024`, run on 2026-11-28.
+
+| group | hours | rows | yes | auc_trees | auc_distance | auc_growth_risk | hypothesis_3 | percentage_in_development | expected | observed_to_expected | brier_skill | hypothesis_4 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| buildings | 12 | 610 | 12 | 0.9654 | 0.8653 | 0.7742 |  | False | 7.88 | 1.5237 | 0.1841 |  |
+| buildings | 24 | 610 | 15 | 0.968 | 0.8147 | 0.8076 |  | False | 9.59 | 1.5638 | 0.1683 |  |
+| buildings | 72 | 610 | 20 | 0.93 | 0.7178 | 0.8325 |  | True | 14.96 | 1.3373 | 0.1581 |  |
+| buildings | 168 | 610 | 23 | 0.8989 | 0.67 | 0.8195 |  | True | 17.82 | 1.2907 | 0.1318 |  |
+| roads | 12 | 629 | 5 | 0.8567 | 0.7463 | 0.8119 |  | False | 3.7 | 1.3522 | 0.0264 |  |
+| roads | 24 | 629 | 6 | 0.8938 | 0.7705 | 0.8408 |  | False | 4.59 | 1.3068 | 0.0377 |  |
+| roads | 72 | 629 | 8 | 0.9028 | 0.6923 | 0.8728 |  | False | 5.89 | 1.359 | 0.0451 |  |
+| roads | 168 | 629 | 9 | 0.9263 | 0.7124 | 0.8806 |  | False | 7.9 | 1.1393 | 0.1397 |  |
 
 ### 2026 risk
 

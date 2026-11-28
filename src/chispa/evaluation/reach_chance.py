@@ -83,6 +83,7 @@ def group_values(group: str, learn: list[dict], rows: list[dict], sizes: dict) -
         larger = {name: np.maximum(larger[name], chances[name]) for name in CANDIDATES}
         baselines = {"distance": -km, "growth_risk": sizes[config.REACH_BASELINE_HA]}
         found[(group, limit_h)] = {
+            "at": np.array([row["at"] for row in rows], dtype=float),
             "hours": hours,
             "yes": hours <= limit_h,
             "base_rate": float(label.mean()) if len(label) else 0.0,

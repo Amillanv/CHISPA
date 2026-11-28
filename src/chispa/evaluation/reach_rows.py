@@ -18,6 +18,7 @@ from chispa.evaluation.confidence import year_rows
 from chispa.evaluation.reach import asset_cells, cell_km
 from chispa.evaluation.risk import new_or_none, seen_first, sized_rows
 from chispa.evaluation.risk_inputs import add_model_inputs
+from chispa.evaluation.risk_test import monitor_matched, month_of_test, weather_margin
 from chispa.grid import layer_grid
 
 FIRST = "0"  # The first moment of an alert: 30 minutes after its first detection.
@@ -28,8 +29,8 @@ BANDS_H = (0, *config.REACH_HOURS)
 def reach_rows(year: int, store_path: Path, raw_dir: Path) -> list[dict]:
     """Return the rows of one year with a map: each alert at the first moment that is not on a
     known fire, with its inputs, its distance to each group and the hours to each group."""
-    rows, (detections, pairs, fires) = year_rows(year, store_path, raw_dir)
-    add_model_inputs(rows[FIRST], detections, raw_dir, year, date(year + 1, 1, 10))
+    rows, (detections, pairs, fires), last_day = matched_rows(year, store_path, raw_dir)
+    add_model_inputs(rows[FIRST], detections, raw_dir, year, last_day)
     first = seen_first(detections, pairs, fires)
     kept = new_or_none(sized_rows(rows[FIRST], first, fires["area_ha"]))
     cells = group_cells(raw_dir, year)
@@ -54,6 +55,23 @@ def reach_rows(year: int, store_path: Path, raw_dir: Path) -> list[dict]:
     for row in kept:
         row["year"] = year
     return kept
+
+
+def matched_rows(year: int, store_path: Path, raw_dir: Path) -> tuple:
+    """Return the rows of each moment, the detections with their matches and fires, and the last
+    day of the weather that the rows need.
+
+    A year with no annual map has the fires of the Monitor map and the alerts to the time of the
+    test of the growth risk, as in section 11.25: the map has their outcomes.
+    """
+    if year in config.YEAR_ROLES:
+        rows, matched = year_rows(year, store_path, raw_dir)
+        return rows, matched, date(year + 1, 1, 10)
+    detections, pairs, fires, _ = monitor_matched(year, store_path, raw_dir, month_of_test())
+    rows, matched = year_rows(year, store_path, raw_dir, (detections, pairs, fires))
+    until = config.RISK_TEST_UNTIL
+    rows[FIRST] = [row for row in rows[FIRST] if row["at"] <= until.timestamp()]
+    return rows, matched, (until + weather_margin()).date()
 
 
 def group_cells(raw_dir: Path, year: int) -> dict[str, np.ndarray]:

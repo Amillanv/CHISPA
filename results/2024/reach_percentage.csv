@@ -1,0 +1,9 @@
+group,hours,years,yes,expected,observed_to_expected,level_smallest,level_largest,brier_skill_smallest,percentage
+buildings,12,4,112,132.45,0.8456,0.4734,2.1842,0.029,False
+buildings,24,4,146,181.14,0.806,0.4647,1.6913,-0.0243,False
+buildings,72,4,215,241.78,0.8892,0.5816,1.7903,0.0084,True
+buildings,168,4,260,286.26,0.9083,0.5943,1.7789,0.0137,True
+roads,12,4,69,88.99,0.7754,0.4512,1.9528,-0.0636,False
+roads,24,4,91,117.07,0.7773,0.3939,1.8863,-0.0709,False
+roads,72,4,128,149.86,0.8541,0.5003,1.9999,-0.0397,False
+roads,168,4,163,180.58,0.9026,0.4713,2.1524,-0.0251,False

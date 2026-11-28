@@ -586,10 +586,12 @@ REACH_HOURS = (12, 24, 72, 168)
 REACH_ZONE_CELLS = 1
 # The cells of a group near an alert are in a square with this side in layer cells (about 10 km).
 REACH_COUNT_CELLS = 33
-# A question gets a choice of model only with this number of rows with the answer yes or more in
-# the development years. A simpler candidate is chosen if its mean AUC is lower by this or less.
+# A question gets a chance only with this number of rows with the answer yes or more in the
+# development years. The model of each question: the owner chose one model for all questions on
+# 2026-11-28, after the comparison of the development years. The recalibration has the settings
+# of the growth risk (RISK_RECALIBRATION_*), and a percentage its conditions (RISK_LEVEL_*).
 REACH_MIN_YES = 100
-REACH_SIMPLER_MARGIN = 0.01
+REACH_MODEL = "trees"
 # The baseline of the growth risk is its chance of this many hectares. The chosen candidate must
 # have the higher AUC in this many development years or more (hypothesis 1).
 REACH_BASELINE_HA = 100.0
