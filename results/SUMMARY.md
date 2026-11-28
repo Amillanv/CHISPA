@@ -214,7 +214,7 @@ Configuration `af9e040fd8d0`, run on 2026-11-27.
 
 ### 2019 front_chance
 
-Configuration `1814951a61f2`, run on 2026-11-28.
+Configuration `3813c21bd11a`, run on 2026-11-28.
 
 | alerts | with_front | share | training_share | expected | auc_model | auc_confidence | auc_detections | auc_hour | brier_skill |
 |---|---|---|---|---|---|---|---|---|---|
@@ -222,7 +222,7 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 
 ### 2019 front_chance_bands
 
-Configuration `1814951a61f2`, run on 2026-11-28.
+Configuration `3813c21bd11a`, run on 2026-11-28.
 
 | question | hours | chance_from | chance_to | rows | chance_mean | came | came_share |
 |---|---|---|---|---|---|---|---|
@@ -236,7 +236,7 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 
 ### 2019 front_chance_weights
 
-Configuration `1814951a61f2`, run on 2026-11-28.
+Configuration `3813c21bd11a`, run on 2026-11-28.
 
 | model | input | weight |
 |---|---|---|
@@ -296,6 +296,61 @@ Configuration `af9e040fd8d0`, run on 2026-11-27.
 | 24 | day | 6780 | 863 | 667 | 2851 | 2399 | 0.197 | 223 | 48 | 4.7 | 159 | 2791.7 |
 | 24 | night | 2218 | 622 | 461 | 516 | 619 | 0.389 | 195 | 30 | 4.68 | 173 | 2503.45 |
 | 24 | all | 8998 | 1485 | 1128 | 3367 | 3018 | 0.2483 | 418 | 78 | 4.7 | 332 | 2702.04 |
+
+### 2019 reach_assets
+
+Configuration `3813c21bd11a`, run on 2026-11-28.
+
+| asset | cells | fires | started_in | reached | from_outside | from_outside_10_ha | from_outside_100_ha | from_outside_1000_ha | from_outside_10000_ha |
+|---|---|---|---|---|---|---|---|---|---|
+| people_1 | 77809 | 3762 | 11 | 106 | 104 | 43 | 30 | 17 | 14 |
+| people_10 | 18949 | 3762 | 3 | 15 | 15 | 8 | 2 | 2 | 3 |
+| indigenous | 106656 | 3762 | 403 | 419 | 19 | 10 | 3 | 4 | 2 |
+| protected | 774454 | 3762 | 66 | 115 | 58 | 21 | 19 | 9 | 9 |
+| built | 13159 | 3762 | 0 | 1 | 1 | 0 | 0 | 0 | 1 |
+| farming | 348544 | 3762 | 0 | 12 | 12 | 5 | 2 | 4 | 1 |
+| buildings_1 | 187979 | 3762 | 49 | 438 | 411 | 166 | 123 | 95 | 27 |
+| buildings_5 | 55228 | 3762 | 6 | 81 | 76 | 32 | 17 | 15 | 12 |
+| main_roads | 73629 | 3762 | 45 | 172 | 141 | 84 | 38 | 10 | 9 |
+| rural_roads | 269229 | 3762 | 99 | 383 | 318 | 181 | 69 | 46 | 22 |
+| power_lines | 20396 | 3762 | 5 | 41 | 36 | 16 | 14 | 2 | 4 |
+| places | 1341 | 3762 | 5 | 28 | 27 | 8 | 6 | 5 | 8 |
+| farmyards | 4746 | 3762 | 2 | 27 | 25 | 10 | 1 | 5 | 9 |
+| lodges | 431 | 3762 | 0 | 4 | 4 | 0 | 2 | 0 | 2 |
+| airstrips | 377 | 3762 | 1 | 6 | 6 | 3 | 1 | 1 | 1 |
+
+### 2019 reach_distance
+
+Configuration `3813c21bd11a`, run on 2026-11-28.
+
+| from_ha | fires | farthest_km_median | farthest_km_p90 | farthest_to_radius_median |
+|---|---|---|---|---|
+| 10.0 | 3027 | 1.56 | 2.57 | 5.63 |
+| 100.0 | 561 | 3.26 | 5.72 | 3.62 |
+| 1000.0 | 147 | 9.05 | 14.88 | 3.4 |
+| 10000.0 | 27 | 26.31 | 52.46 | 3.68 |
+
+### 2019 reach_near
+
+Configuration `3813c21bd11a`, run on 2026-11-28.
+
+| asset | within_1_km | within_1_km_reached | within_2_km | within_2_km_reached | within_5_km | within_5_km_reached | within_10_km | within_10_km_reached |
+|---|---|---|---|---|---|---|---|---|
+| people_1 | 240 | 48 | 620 | 69 | 1977 | 92 | 3353 | 103 |
+| people_10 | 50 | 5 | 131 | 9 | 455 | 11 | 1044 | 13 |
+| indigenous | 22 | 12 | 36 | 14 | 85 | 17 | 168 | 18 |
+| protected | 45 | 23 | 99 | 36 | 342 | 49 | 737 | 54 |
+| built | 2 | 0 | 10 | 0 | 56 | 0 | 124 | 0 |
+| farming | 18 | 5 | 38 | 9 | 93 | 11 | 187 | 11 |
+| buildings_1 | 643 | 195 | 1614 | 324 | 3112 | 399 | 3558 | 410 |
+| buildings_5 | 147 | 36 | 448 | 51 | 1543 | 64 | 3024 | 74 |
+| main_roads | 155 | 75 | 325 | 120 | 679 | 131 | 1307 | 137 |
+| rural_roads | 403 | 191 | 830 | 258 | 1960 | 298 | 3097 | 313 |
+| power_lines | 33 | 14 | 75 | 27 | 160 | 33 | 286 | 34 |
+| places | 37 | 5 | 147 | 13 | 671 | 20 | 1863 | 22 |
+| farmyards | 53 | 6 | 165 | 10 | 703 | 17 | 1699 | 19 |
+| lodges | 8 | 1 | 31 | 2 | 99 | 2 | 318 | 2 |
+| airstrips | 7 | 2 | 31 | 4 | 228 | 5 | 850 | 5 |
 
 ### 2019 risk
 
@@ -841,7 +896,7 @@ Configuration `af9e040fd8d0`, run on 2026-11-27.
 
 ### 2020 front_chance
 
-Configuration `1814951a61f2`, run on 2026-11-28.
+Configuration `3813c21bd11a`, run on 2026-11-28.
 
 | alerts | with_front | share | training_share | expected | auc_model | auc_confidence | auc_detections | auc_hour | brier_skill |
 |---|---|---|---|---|---|---|---|---|---|
@@ -849,7 +904,7 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 
 ### 2020 front_chance_bands
 
-Configuration `1814951a61f2`, run on 2026-11-28.
+Configuration `3813c21bd11a`, run on 2026-11-28.
 
 | question | hours | chance_from | chance_to | rows | chance_mean | came | came_share |
 |---|---|---|---|---|---|---|---|
@@ -863,7 +918,7 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 
 ### 2020 front_chance_weights
 
-Configuration `1814951a61f2`, run on 2026-11-28.
+Configuration `3813c21bd11a`, run on 2026-11-28.
 
 | model | input | weight |
 |---|---|---|
@@ -923,6 +978,61 @@ Configuration `af9e040fd8d0`, run on 2026-11-27.
 | 24 | day | 12004 | 1139 | 2557 | 5229 | 3079 | 0.1276 | 262 | 187 | 4.7 | 213 | 2184.07 |
 | 24 | night | 5381 | 1095 | 1894 | 1308 | 1084 | 0.2548 | 172 | 136 | 4.7 | 322 | 2318.06 |
 | 24 | all | 17385 | 2234 | 4451 | 6537 | 4163 | 0.169 | 434 | 323 | 4.7 | 535 | 2253.36 |
+
+### 2020 reach_assets
+
+Configuration `3813c21bd11a`, run on 2026-11-28.
+
+| asset | cells | fires | started_in | reached | from_outside | from_outside_10_ha | from_outside_100_ha | from_outside_1000_ha | from_outside_10000_ha |
+|---|---|---|---|---|---|---|---|---|---|
+| people_1 | 77809 | 6176 | 16 | 148 | 137 | 56 | 31 | 35 | 15 |
+| people_10 | 18949 | 6176 | 6 | 35 | 31 | 14 | 8 | 5 | 4 |
+| indigenous | 106656 | 6176 | 245 | 275 | 35 | 20 | 7 | 5 | 3 |
+| protected | 774454 | 6176 | 496 | 611 | 135 | 77 | 29 | 20 | 9 |
+| built | 13389 | 6176 | 3 | 7 | 5 | 3 | 1 | 0 | 1 |
+| farming | 361076 | 6176 | 0 | 5 | 5 | 1 | 0 | 4 | 0 |
+| buildings_1 | 187979 | 6176 | 74 | 650 | 613 | 322 | 171 | 97 | 23 |
+| buildings_5 | 55228 | 6176 | 17 | 132 | 120 | 46 | 25 | 33 | 16 |
+| main_roads | 73629 | 6176 | 30 | 139 | 120 | 63 | 22 | 27 | 8 |
+| rural_roads | 269229 | 6176 | 132 | 472 | 409 | 260 | 77 | 57 | 15 |
+| power_lines | 20396 | 6176 | 2 | 20 | 18 | 9 | 2 | 5 | 2 |
+| places | 1341 | 6176 | 4 | 39 | 38 | 9 | 8 | 11 | 10 |
+| farmyards | 4746 | 6176 | 0 | 48 | 48 | 13 | 9 | 14 | 12 |
+| lodges | 431 | 6176 | 0 | 6 | 6 | 2 | 1 | 1 | 2 |
+| airstrips | 377 | 6176 | 0 | 14 | 14 | 1 | 4 | 3 | 6 |
+
+### 2020 reach_distance
+
+Configuration `3813c21bd11a`, run on 2026-11-28.
+
+| from_ha | fires | farthest_km_median | farthest_km_p90 | farthest_to_radius_median |
+|---|---|---|---|---|
+| 10.0 | 5246 | 1.67 | 2.63 | 6.09 |
+| 100.0 | 755 | 3.34 | 6.0 | 3.92 |
+| 1000.0 | 152 | 9.43 | 17.56 | 3.59 |
+| 10000.0 | 23 | 36.87 | 70.62 | 3.18 |
+
+### 2020 reach_near
+
+Configuration `3813c21bd11a`, run on 2026-11-28.
+
+| asset | within_1_km | within_1_km_reached | within_2_km | within_2_km_reached | within_5_km | within_5_km_reached | within_10_km | within_10_km_reached |
+|---|---|---|---|---|---|---|---|---|
+| people_1 | 274 | 51 | 852 | 99 | 2653 | 124 | 4602 | 134 |
+| people_10 | 77 | 11 | 227 | 21 | 816 | 26 | 1751 | 30 |
+| indigenous | 35 | 19 | 66 | 27 | 182 | 32 | 380 | 33 |
+| protected | 149 | 66 | 324 | 104 | 749 | 116 | 1518 | 126 |
+| built | 16 | 2 | 39 | 3 | 112 | 4 | 256 | 4 |
+| farming | 14 | 1 | 32 | 1 | 158 | 4 | 399 | 5 |
+| buildings_1 | 1108 | 319 | 2632 | 529 | 4932 | 603 | 5929 | 613 |
+| buildings_5 | 248 | 48 | 727 | 78 | 2533 | 107 | 4669 | 117 |
+| main_roads | 121 | 49 | 327 | 87 | 856 | 105 | 1746 | 113 |
+| rural_roads | 579 | 237 | 1211 | 339 | 2787 | 390 | 4450 | 404 |
+| power_lines | 9 | 4 | 34 | 11 | 108 | 14 | 299 | 16 |
+| places | 60 | 5 | 238 | 16 | 1242 | 26 | 3471 | 32 |
+| farmyards | 81 | 8 | 262 | 23 | 1100 | 34 | 2703 | 46 |
+| lodges | 23 | 1 | 70 | 3 | 325 | 4 | 864 | 4 |
+| airstrips | 17 | 1 | 78 | 4 | 529 | 7 | 1715 | 11 |
 
 ### 2020 risk
 
@@ -1606,7 +1716,7 @@ Configuration `af9e040fd8d0`, run on 2026-11-27.
 
 ### 2021 front_chance
 
-Configuration `1814951a61f2`, run on 2026-11-28.
+Configuration `3813c21bd11a`, run on 2026-11-28.
 
 | alerts | with_front | share | training_share | expected | auc_model | auc_confidence | auc_detections | auc_hour | brier_skill |
 |---|---|---|---|---|---|---|---|---|---|
@@ -1614,7 +1724,7 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 
 ### 2021 front_chance_bands
 
-Configuration `1814951a61f2`, run on 2026-11-28.
+Configuration `3813c21bd11a`, run on 2026-11-28.
 
 | question | hours | chance_from | chance_to | rows | chance_mean | came | came_share |
 |---|---|---|---|---|---|---|---|
@@ -1628,7 +1738,7 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 
 ### 2021 front_chance_weights
 
-Configuration `1814951a61f2`, run on 2026-11-28.
+Configuration `3813c21bd11a`, run on 2026-11-28.
 
 | model | input | weight |
 |---|---|---|
@@ -1688,6 +1798,61 @@ Configuration `af9e040fd8d0`, run on 2026-11-27.
 | 24 | day | 3895 | 469 | 479 | 1452 | 1495 | 0.1954 | 110 | 40 | 4.68 | 125 | 2349.6 |
 | 24 | night | 2003 | 494 | 388 | 485 | 636 | 0.3614 | 131 | 32 | 4.68 | 158 | 2632.76 |
 | 24 | all | 5898 | 963 | 867 | 1937 | 2131 | 0.2556 | 241 | 72 | 4.68 | 283 | 2523.22 |
+
+### 2021 reach_assets
+
+Configuration `3813c21bd11a`, run on 2026-11-28.
+
+| asset | cells | fires | started_in | reached | from_outside | from_outside_10_ha | from_outside_100_ha | from_outside_1000_ha | from_outside_10000_ha |
+|---|---|---|---|---|---|---|---|---|---|
+| people_1 | 77809 | 1772 | 14 | 92 | 83 | 32 | 16 | 17 | 18 |
+| people_10 | 18949 | 1772 | 11 | 27 | 21 | 9 | 2 | 2 | 8 |
+| indigenous | 106656 | 1772 | 181 | 190 | 13 | 4 | 3 | 4 | 2 |
+| protected | 774454 | 1772 | 128 | 168 | 43 | 20 | 10 | 6 | 7 |
+| built | 14039 | 1772 | 1 | 12 | 12 | 9 | 2 | 0 | 1 |
+| farming | 377030 | 1772 | 1 | 4 | 3 | 0 | 1 | 1 | 1 |
+| buildings_1 | 187979 | 1772 | 29 | 260 | 238 | 102 | 71 | 39 | 26 |
+| buildings_5 | 55228 | 1772 | 12 | 78 | 68 | 27 | 19 | 7 | 15 |
+| main_roads | 73629 | 1772 | 14 | 82 | 68 | 38 | 18 | 3 | 9 |
+| rural_roads | 269229 | 1772 | 28 | 182 | 163 | 76 | 47 | 21 | 19 |
+| power_lines | 20396 | 1772 | 5 | 25 | 20 | 11 | 4 | 1 | 4 |
+| places | 1341 | 1772 | 0 | 21 | 21 | 1 | 2 | 2 | 16 |
+| farmyards | 4746 | 1772 | 0 | 29 | 29 | 9 | 5 | 4 | 11 |
+| lodges | 431 | 1772 | 2 | 7 | 6 | 1 | 1 | 0 | 4 |
+| airstrips | 377 | 1772 | 0 | 10 | 10 | 2 | 1 | 3 | 4 |
+
+### 2021 reach_distance
+
+Configuration `3813c21bd11a`, run on 2026-11-28.
+
+| from_ha | fires | farthest_km_median | farthest_km_p90 | farthest_to_radius_median |
+|---|---|---|---|---|
+| 10.0 | 1415 | 1.59 | 2.59 | 5.76 |
+| 100.0 | 266 | 3.34 | 5.94 | 3.65 |
+| 1000.0 | 64 | 9.53 | 15.22 | 3.57 |
+| 10000.0 | 27 | 37.57 | 70.46 | 3.49 |
+
+### 2021 reach_near
+
+Configuration `3813c21bd11a`, run on 2026-11-28.
+
+| asset | within_1_km | within_1_km_reached | within_2_km | within_2_km_reached | within_5_km | within_5_km_reached | within_10_km | within_10_km_reached |
+|---|---|---|---|---|---|---|---|---|
+| people_1 | 123 | 35 | 299 | 52 | 865 | 71 | 1390 | 81 |
+| people_10 | 38 | 9 | 93 | 11 | 281 | 16 | 620 | 20 |
+| indigenous | 14 | 8 | 28 | 10 | 65 | 12 | 111 | 12 |
+| protected | 44 | 18 | 89 | 30 | 198 | 39 | 358 | 40 |
+| built | 18 | 7 | 33 | 10 | 65 | 11 | 142 | 11 |
+| farming | 5 | 2 | 12 | 2 | 53 | 3 | 131 | 3 |
+| buildings_1 | 340 | 127 | 735 | 193 | 1432 | 236 | 1668 | 237 |
+| buildings_5 | 110 | 32 | 263 | 44 | 721 | 58 | 1265 | 66 |
+| main_roads | 68 | 38 | 137 | 54 | 284 | 59 | 534 | 65 |
+| rural_roads | 203 | 88 | 372 | 124 | 865 | 150 | 1269 | 160 |
+| power_lines | 22 | 14 | 41 | 16 | 80 | 17 | 141 | 18 |
+| places | 14 | 2 | 69 | 4 | 313 | 7 | 849 | 13 |
+| farmyards | 34 | 11 | 95 | 14 | 338 | 20 | 832 | 23 |
+| lodges | 3 | 1 | 19 | 2 | 101 | 3 | 252 | 3 |
+| airstrips | 6 | 1 | 33 | 4 | 156 | 7 | 437 | 8 |
 
 ### 2021 risk
 
@@ -2459,7 +2624,7 @@ Configuration `af9e040fd8d0`, run on 2026-11-27.
 
 ### 2022 front_chance
 
-Configuration `1814951a61f2`, run on 2026-11-28.
+Configuration `3813c21bd11a`, run on 2026-11-28.
 
 | alerts | with_front | share | training_share | expected | auc_model | auc_confidence | auc_detections | auc_hour | brier_skill |
 |---|---|---|---|---|---|---|---|---|---|
@@ -2467,7 +2632,7 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 
 ### 2022 front_chance_bands
 
-Configuration `1814951a61f2`, run on 2026-11-28.
+Configuration `3813c21bd11a`, run on 2026-11-28.
 
 | question | hours | chance_from | chance_to | rows | chance_mean | came | came_share |
 |---|---|---|---|---|---|---|---|
@@ -2481,7 +2646,7 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 
 ### 2022 front_chance_weights
 
-Configuration `1814951a61f2`, run on 2026-11-28.
+Configuration `3813c21bd11a`, run on 2026-11-28.
 
 | model | input | weight |
 |---|---|---|
@@ -2541,6 +2706,61 @@ Configuration `af9e040fd8d0`, run on 2026-11-27.
 | 24 | day | 1798 | 146 | 191 | 755 | 706 | 0.1337 | 43 | 16 | 4.68 | 19 | 2401.53 |
 | 24 | night | 889 | 84 | 182 | 320 | 303 | 0.1433 | 21 | 13 | 4.67 | 19 | 2269.74 |
 | 24 | all | 2687 | 230 | 373 | 1075 | 1009 | 0.1371 | 64 | 29 | 4.68 | 38 | 2333.83 |
+
+### 2022 reach_assets
+
+Configuration `3813c21bd11a`, run on 2026-11-28.
+
+| asset | cells | fires | started_in | reached | from_outside | from_outside_10_ha | from_outside_100_ha | from_outside_1000_ha | from_outside_10000_ha |
+|---|---|---|---|---|---|---|---|---|---|
+| people_1 | 77809 | 455 | 2 | 19 | 18 | 5 | 6 | 6 | 1 |
+| people_10 | 18949 | 455 | 0 | 2 | 2 | 1 | 0 | 1 | 0 |
+| indigenous | 106656 | 455 | 88 | 97 | 9 | 4 | 2 | 3 | 0 |
+| protected | 774454 | 455 | 28 | 38 | 12 | 4 | 4 | 3 | 1 |
+| built | 14400 | 455 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| farming | 392511 | 455 | 0 | 2 | 2 | 0 | 1 | 1 | 0 |
+| buildings_1 | 187979 | 455 | 4 | 77 | 75 | 26 | 24 | 22 | 3 |
+| buildings_5 | 55228 | 455 | 0 | 11 | 11 | 5 | 3 | 3 | 0 |
+| main_roads | 73629 | 455 | 1 | 16 | 15 | 8 | 3 | 4 | 0 |
+| rural_roads | 269229 | 455 | 7 | 35 | 30 | 12 | 8 | 9 | 1 |
+| power_lines | 20396 | 455 | 1 | 3 | 3 | 1 | 2 | 0 | 0 |
+| places | 1341 | 455 | 0 | 1 | 1 | 0 | 0 | 0 | 1 |
+| farmyards | 4746 | 455 | 0 | 3 | 3 | 1 | 0 | 1 | 1 |
+| lodges | 431 | 455 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| airstrips | 377 | 455 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+### 2022 reach_distance
+
+Configuration `3813c21bd11a`, run on 2026-11-28.
+
+| from_ha | fires | farthest_km_median | farthest_km_p90 | farthest_to_radius_median |
+|---|---|---|---|---|
+| 10.0 | 339 | 1.43 | 2.29 | 4.93 |
+| 100.0 | 82 | 3.12 | 5.37 | 3.36 |
+| 1000.0 | 31 | 8.13 | 13.23 | 2.89 |
+| 10000.0 | 3 | 24.38 | 34.42 | 3.0 |
+
+### 2022 reach_near
+
+Configuration `3813c21bd11a`, run on 2026-11-28.
+
+| asset | within_1_km | within_1_km_reached | within_2_km | within_2_km_reached | within_5_km | within_5_km_reached | within_10_km | within_10_km_reached |
+|---|---|---|---|---|---|---|---|---|
+| people_1 | 33 | 9 | 88 | 12 | 270 | 18 | 411 | 18 |
+| people_10 | 2 | 1 | 20 | 1 | 91 | 2 | 191 | 2 |
+| indigenous | 9 | 5 | 15 | 7 | 31 | 9 | 43 | 9 |
+| protected | 10 | 7 | 18 | 10 | 46 | 11 | 79 | 12 |
+| built | 0 | 0 | 0 | 0 | 10 | 0 | 14 | 0 |
+| farming | 4 | 0 | 11 | 1 | 22 | 2 | 35 | 2 |
+| buildings_1 | 89 | 36 | 193 | 54 | 370 | 73 | 438 | 75 |
+| buildings_5 | 29 | 6 | 70 | 7 | 216 | 11 | 349 | 11 |
+| main_roads | 14 | 7 | 35 | 10 | 79 | 12 | 147 | 15 |
+| rural_roads | 42 | 19 | 93 | 22 | 217 | 29 | 359 | 30 |
+| power_lines | 2 | 1 | 7 | 3 | 14 | 3 | 26 | 3 |
+| places | 3 | 0 | 14 | 0 | 94 | 0 | 238 | 1 |
+| farmyards | 3 | 1 | 10 | 1 | 59 | 1 | 144 | 1 |
+| lodges | 0 | 0 | 5 | 0 | 19 | 0 | 44 | 0 |
+| airstrips | 1 | 0 | 7 | 0 | 39 | 0 | 100 | 0 |
 
 ### 2022 risk
 
@@ -3736,7 +3956,7 @@ Configuration `af9e040fd8d0`, run on 2026-11-27.
 
 ### 2023 front_chance
 
-Configuration `1814951a61f2`, run on 2026-11-28.
+Configuration `3813c21bd11a`, run on 2026-11-28.
 
 | alerts | with_front | share | training_share | expected | auc_model | auc_confidence | auc_detections | auc_hour | brier_skill |
 |---|---|---|---|---|---|---|---|---|---|
@@ -3744,7 +3964,7 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 
 ### 2023 front_chance_bands
 
-Configuration `1814951a61f2`, run on 2026-11-28.
+Configuration `3813c21bd11a`, run on 2026-11-28.
 
 | question | hours | chance_from | chance_to | rows | chance_mean | came | came_share |
 |---|---|---|---|---|---|---|---|
@@ -3758,7 +3978,7 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 
 ### 2023 front_chance_weights
 
-Configuration `1814951a61f2`, run on 2026-11-28.
+Configuration `3813c21bd11a`, run on 2026-11-28.
 
 | model | input | weight |
 |---|---|---|
@@ -3866,6 +4086,61 @@ Configuration `652c3a3f5e8f`, run on 2026-11-26.
 | viirs | 1000 to 10000 | 44 | 44 | 0 | 0 | 3 | 2 | 6.47 | 9.57 |
 | viirs | 10000 to inf | 9 | 9 | 0 | 0 | 0 | 0 |  |  |
 | viirs | all | 786 | 652 | 134 | 4454 | 110 | 76 | 4.06 | 56.65 |
+
+### 2023 reach_assets
+
+Configuration `3813c21bd11a`, run on 2026-11-28.
+
+| asset | cells | fires | started_in | reached | from_outside | from_outside_10_ha | from_outside_100_ha | from_outside_1000_ha | from_outside_10000_ha |
+|---|---|---|---|---|---|---|---|---|---|
+| people_1 | 77809 | 786 | 1 | 17 | 16 | 7 | 1 | 6 | 2 |
+| people_10 | 18949 | 786 | 1 | 2 | 1 | 1 | 0 | 0 | 0 |
+| indigenous | 106656 | 786 | 94 | 101 | 8 | 3 | 3 | 1 | 1 |
+| protected | 774454 | 786 | 57 | 77 | 21 | 11 | 1 | 5 | 4 |
+| built | 14715 | 786 | 0 | 1 | 1 | 1 | 0 | 0 | 0 |
+| farming | 407297 | 786 | 0 | 4 | 4 | 1 | 1 | 1 | 1 |
+| buildings_1 | 187979 | 786 | 11 | 109 | 101 | 43 | 23 | 26 | 9 |
+| buildings_5 | 55228 | 786 | 3 | 18 | 16 | 5 | 4 | 4 | 3 |
+| main_roads | 73629 | 786 | 5 | 17 | 15 | 6 | 2 | 4 | 3 |
+| rural_roads | 269229 | 786 | 9 | 55 | 48 | 25 | 9 | 10 | 4 |
+| power_lines | 20396 | 786 | 4 | 4 | 2 | 1 | 0 | 0 | 1 |
+| places | 1341 | 786 | 0 | 10 | 10 | 1 | 2 | 3 | 4 |
+| farmyards | 4746 | 786 | 0 | 6 | 6 | 0 | 3 | 2 | 1 |
+| lodges | 431 | 786 | 0 | 3 | 3 | 2 | 0 | 0 | 1 |
+| airstrips | 377 | 786 | 0 | 2 | 2 | 0 | 0 | 1 | 1 |
+
+### 2023 reach_distance
+
+Configuration `3813c21bd11a`, run on 2026-11-28.
+
+| from_ha | fires | farthest_km_median | farthest_km_p90 | farthest_to_radius_median |
+|---|---|---|---|---|
+| 10.0 | 619 | 1.64 | 2.75 | 6.15 |
+| 100.0 | 114 | 4.01 | 6.23 | 4.36 |
+| 1000.0 | 44 | 11.29 | 18.45 | 3.58 |
+| 10000.0 | 9 | 24.02 | 64.14 | 3.43 |
+
+### 2023 reach_near
+
+Configuration `3813c21bd11a`, run on 2026-11-28.
+
+| asset | within_1_km | within_1_km_reached | within_2_km | within_2_km_reached | within_5_km | within_5_km_reached | within_10_km | within_10_km_reached |
+|---|---|---|---|---|---|---|---|---|
+| people_1 | 32 | 6 | 122 | 11 | 379 | 12 | 635 | 16 |
+| people_10 | 3 | 0 | 36 | 0 | 110 | 1 | 285 | 1 |
+| indigenous | 4 | 3 | 12 | 7 | 27 | 7 | 65 | 7 |
+| protected | 17 | 12 | 33 | 14 | 82 | 16 | 153 | 19 |
+| built | 1 | 1 | 2 | 1 | 22 | 1 | 57 | 1 |
+| farming | 4 | 1 | 15 | 2 | 51 | 2 | 122 | 3 |
+| buildings_1 | 140 | 38 | 350 | 76 | 635 | 98 | 734 | 101 |
+| buildings_5 | 28 | 5 | 113 | 11 | 330 | 12 | 564 | 14 |
+| main_roads | 9 | 4 | 27 | 8 | 108 | 10 | 259 | 12 |
+| rural_roads | 68 | 24 | 151 | 34 | 356 | 45 | 589 | 48 |
+| power_lines | 1 | 0 | 4 | 1 | 13 | 1 | 38 | 1 |
+| places | 4 | 1 | 25 | 3 | 139 | 5 | 435 | 8 |
+| farmyards | 6 | 2 | 28 | 4 | 107 | 4 | 273 | 5 |
+| lodges | 2 | 1 | 6 | 1 | 38 | 2 | 110 | 2 |
+| airstrips | 3 | 0 | 8 | 1 | 61 | 2 | 226 | 2 |
 
 ### 2023 risk
 
@@ -4945,7 +5220,7 @@ Configuration `af9e040fd8d0`, run on 2026-11-27.
 
 ### 2024 front_chance
 
-Configuration `1814951a61f2`, run on 2026-11-28.
+Configuration `3813c21bd11a`, run on 2026-11-28.
 
 | alerts | with_front | share | training_share | expected | auc_model | auc_confidence | auc_detections | auc_hour | brier_skill |
 |---|---|---|---|---|---|---|---|---|---|
@@ -4953,7 +5228,7 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 
 ### 2024 front_chance_bands
 
-Configuration `1814951a61f2`, run on 2026-11-28.
+Configuration `3813c21bd11a`, run on 2026-11-28.
 
 | question | hours | chance_from | chance_to | rows | chance_mean | came | came_share |
 |---|---|---|---|---|---|---|---|
@@ -4967,7 +5242,7 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 
 ### 2024 front_chance_weights
 
-Configuration `1814951a61f2`, run on 2026-11-28.
+Configuration `3813c21bd11a`, run on 2026-11-28.
 
 | model | input | weight |
 |---|---|---|
@@ -5114,6 +5389,61 @@ Configuration `652c3a3f5e8f`, run on 2026-11-26.
 | viirs | 1000 to 10000 | 101 | 98 | 3 | 11511 | 6 | 5 | 3.4 | 18.92 |
 | viirs | 10000 to inf | 25 | 25 | 0 | 0 | 0 | 0 |  |  |
 | viirs | all | 2864 | 1564 | 1300 | 74698 | 101 | 51 | 4.97 | 26.88 |
+
+### 2024 reach_assets
+
+Configuration `3813c21bd11a`, run on 2026-11-28.
+
+| asset | cells | fires | started_in | reached | from_outside | from_outside_10_ha | from_outside_100_ha | from_outside_1000_ha | from_outside_10000_ha |
+|---|---|---|---|---|---|---|---|---|---|
+| people_1 | 77809 | 2864 | 11 | 74 | 67 | 23 | 14 | 16 | 14 |
+| people_10 | 18949 | 2864 | 7 | 16 | 13 | 2 | 1 | 4 | 6 |
+| indigenous | 106656 | 2864 | 230 | 239 | 13 | 9 | 1 | 0 | 3 |
+| protected | 774454 | 2864 | 420 | 489 | 86 | 44 | 18 | 11 | 13 |
+| built | 14969 | 2864 | 1 | 3 | 3 | 1 | 1 | 0 | 1 |
+| farming | 421829 | 2864 | 0 | 5 | 5 | 1 | 1 | 1 | 2 |
+| buildings_1 | 187979 | 2864 | 40 | 294 | 274 | 119 | 74 | 58 | 23 |
+| buildings_5 | 55228 | 2864 | 11 | 61 | 53 | 19 | 10 | 11 | 13 |
+| main_roads | 73629 | 2864 | 12 | 66 | 60 | 28 | 11 | 11 | 10 |
+| rural_roads | 269229 | 2864 | 38 | 168 | 141 | 76 | 21 | 25 | 19 |
+| power_lines | 20396 | 2864 | 4 | 27 | 26 | 16 | 3 | 3 | 4 |
+| places | 1341 | 2864 | 0 | 21 | 21 | 1 | 3 | 5 | 12 |
+| farmyards | 4746 | 2864 | 1 | 26 | 26 | 4 | 3 | 9 | 10 |
+| lodges | 431 | 2864 | 0 | 4 | 4 | 0 | 0 | 2 | 2 |
+| airstrips | 377 | 2864 | 0 | 7 | 7 | 2 | 0 | 2 | 3 |
+
+### 2024 reach_distance
+
+Configuration `3813c21bd11a`, run on 2026-11-28.
+
+| from_ha | fires | farthest_km_median | farthest_km_p90 | farthest_to_radius_median |
+|---|---|---|---|---|
+| 10.0 | 2355 | 1.81 | 2.68 | 6.61 |
+| 100.0 | 383 | 3.69 | 6.12 | 4.16 |
+| 1000.0 | 101 | 9.78 | 19.24 | 3.53 |
+| 10000.0 | 25 | 31.71 | 74.5 | 3.19 |
+
+### 2024 reach_near
+
+Configuration `3813c21bd11a`, run on 2026-11-28.
+
+| asset | within_1_km | within_1_km_reached | within_2_km | within_2_km_reached | within_5_km | within_5_km_reached | within_10_km | within_10_km_reached |
+|---|---|---|---|---|---|---|---|---|
+| people_1 | 92 | 24 | 305 | 39 | 1070 | 61 | 1963 | 67 |
+| people_10 | 26 | 4 | 82 | 6 | 336 | 11 | 793 | 12 |
+| indigenous | 17 | 7 | 23 | 8 | 78 | 10 | 163 | 11 |
+| protected | 71 | 41 | 165 | 56 | 431 | 71 | 794 | 78 |
+| built | 5 | 1 | 14 | 2 | 46 | 3 | 138 | 3 |
+| farming | 4 | 1 | 15 | 2 | 92 | 4 | 248 | 4 |
+| buildings_1 | 433 | 116 | 1100 | 210 | 2280 | 266 | 2729 | 273 |
+| buildings_5 | 92 | 16 | 278 | 30 | 979 | 46 | 1879 | 51 |
+| main_roads | 64 | 28 | 127 | 42 | 340 | 52 | 628 | 54 |
+| rural_roads | 156 | 58 | 385 | 98 | 1014 | 127 | 1762 | 138 |
+| power_lines | 24 | 12 | 44 | 15 | 106 | 22 | 209 | 23 |
+| places | 11 | 2 | 74 | 4 | 525 | 11 | 1407 | 17 |
+| farmyards | 28 | 6 | 95 | 11 | 542 | 17 | 1209 | 24 |
+| lodges | 0 | 0 | 10 | 0 | 92 | 1 | 311 | 3 |
+| airstrips | 3 | 0 | 23 | 2 | 182 | 3 | 697 | 5 |
 
 ### 2024 risk
 

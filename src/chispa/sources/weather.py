@@ -9,7 +9,8 @@ It is a record of the past, not a forecast: a day is in the product some days af
 """
 
 from calendar import monthrange
-from datetime import date, timedelta
+from collections import Counter
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import ee
@@ -28,6 +29,7 @@ NO_VALUE = -9999.0  # A cell of water has no value in the product.
 # The two parts are means of the hours: a wind that turns in a block gives a short arrow.
 WIND = ("east_kmh", "north_kmh", "speed_kmh")
 BLOCK_HOURS = 6  # A UTC day has four blocks. The first starts at 00:00.
+DAY_HOURS = 24  # The product has one image for each hour of a UTC day.
 PART = ".part"  # The end of the name of the file of a month in progress (`bucket.source_files`).
 
 
@@ -44,15 +46,15 @@ def download_year(year: int, project: str, raw_dir: Path) -> list[Path]:
     """Save one file for each complete month of one year and return the paths.
 
     A file has one layer for each day of the month, for each measure. A day is complete if the
-    product has its last hour. A month in progress gets a file with its complete days.
+    product has each of its hours. A month in progress gets a file with its complete days.
     """
     ee.Initialize(project=project)
     recent = ee.ImageCollection(ASSET).filterDate(f"{year}-01-01", f"{year + 1}-01-01")
-    newest = ee.Date(recent.aggregate_max("system:time_start")).format("YYYY-MM-dd HH").getInfo()
+    starts = recent.aggregate_array("system:time_start").getInfo()
     paths = []
     for month in range(1, 13):
         days = monthrange(year, month)[1]
-        complete = sum(f"{year}-{month:02d}-{day:02d} 23" <= newest for day in range(1, days + 1))
+        complete = complete_days(starts, year, month)
         if complete:
             paths += _save_month(raw_dir, date(year, month, complete), complete == days)
         if complete < days:
@@ -60,11 +62,26 @@ def download_year(year: int, project: str, raw_dir: Path) -> list[Path]:
     return paths
 
 
+def complete_days(starts: list[int], year: int, month: int) -> int:
+    """Return the number of days of a month, from its first day and with no gap, that are complete.
+
+    `starts` has the start time of each image of the product, in milliseconds. A day is complete
+    if the product has each of its hours. The last hour is not sufficient: the product can have
+    it before the other hours (`docs/sources.md` section 8.21).
+    """
+    hours = Counter(datetime.fromtimestamp(start / 1000, UTC).date() for start in starts)
+    count, days = 0, monthrange(year, month)[1]
+    while count < days and hours[date(year, month, count + 1)] == DAY_HOURS:
+        count += 1
+    return count
+
+
 def has_day(day: date, project: str) -> bool:
-    """Return True if the product has the last hour of a day: the day is complete."""
+    """Return True if the product has each hour of a day: the day is complete."""
     ee.Initialize(project=project)
-    hour = ee.Date(day.isoformat()).advance(23, "hour")
-    return ee.ImageCollection(ASSET).filterDate(hour, hour.advance(1, "hour")).size().getInfo() > 0
+    start = ee.Date(day.isoformat())
+    hours = ee.ImageCollection(ASSET).filterDate(start, start.advance(1, "day"))
+    return hours.size().getInfo() == DAY_HOURS
 
 
 def _save_month(raw_dir: Path, last: date, complete: bool) -> list[Path]:

@@ -741,6 +741,11 @@ Checked 2026-11-25 with live requests to Earth Engine. `chispa fetch weather --y
 - Checked 2026-11-26 with a live request: the newest image was 2026-11-20 23:00 UTC. `chispa fetch weather` also saves
   the complete days of a month in progress, in a file with a name that ends in `.part`. Each fetch makes that file
   again, and it does not go to the bucket. The 20 days of November 2026 needed 28 seconds.
+- Checked 2026-11-28 at 18:55 UTC with live requests: the product had 8 of the 24 hours of 2026-11-22
+  (00, 01, 03, 14, 18, 19, 21 and 23 UTC), and each hour of the days before. The year had 7808 images.
+  Thus the last hour of a day does not show that the day is complete. A day is complete only with each of its 24 hours.
+  With the earlier rule, the block of wind from 06:00 had no hour, and Earth Engine stopped the fetch with
+  "Image.multiply: If one image has no bands, the other must also have no bands".
 - `UNVERIFIED`: the terms of the product (Copernicus). Do a check before we publish a copy of the files.
 
 ### 8.22 ANA river level at Ladário
@@ -761,3 +766,45 @@ Checked 2026-11-25 with live requests. `chispa fetch river --year` reads it (`so
 - The mean of September, from the field `Media`: 287 cm in 2019, 32 in 2020, -11 in 2021, 123 in 2022, 336 in 2023,
   -35 in 2024 and 242 in 2025.
 - `UNVERIFIED`: the terms of the data, and the time zone of a day in the answer.
+
+### 8.23 Assets for the measure of what fires reached: buildings and OpenStreetMap
+
+Checked 2026-11-28 with live requests and with the pages of each source. `chispa fetch buildings` and
+`chispa fetch osm` read them (`sources/buildings.py`, `sources/osm.py`). `docs/method.md` section 11.36 gives their use.
+Neither is in the bucket.
+
+Google Open Buildings:
+
+- Asset: `GOOGLE/Research/open-buildings/v3/polygons` in Earth Engine. One polygon for each building that a model found in
+  satellite images of 50 cm. The page says that it covers Africa, Latin America, the Caribbean, South Asia and Southeast Asia.
+- The terms on the catalog page: CC-BY-4.0. Citation: W. Sirko et al. 2021, Continental-scale building detection from
+  high resolution satellite imagery, arXiv:2107.12283. The page gives the model run as May 2023, and no date of the images.
+- The property `confidence` is from 0.65 to 1.0. The page recommends no limit. We count each polygon in the asset.
+- A request for the full collection did not end in 10 minutes, also for one small window. With the bounds of the window
+  first, a window of 64 by 64 layer cells at Corumbá gave 81 391 polygons in 8 seconds, and 81 364 centres on our grid.
+  A rural window in the Nhecolândia (-19.0, -56.5) gave 77 and 77, in 33 cells.
+  Thus the download asks for each tile of the layer grid with its bounds first, and it counts the centre of each polygon.
+- A tile of 512 by 512 cells with Cuiabá gave no answer in 10 minutes. Thus a tile has 64 by 64 cells (`config.py`).
+- `UNVERIFIED`: the share of the polygons that are buildings, and the buildings that the model did not find, in the Pantanal.
+
+OpenStreetMap, through the Overpass API:
+
+- The data is under the Open Database License (ODbL), from `openstreetmap.org/copyright`: "If you alter or build upon our
+  data, you may distribute the result only under the same license." The attribution must be to "OpenStreetMap"
+  (`osmfoundation.org/wiki/Licence/Attribution_Guidelines`). Thus a published grid from these files must have the ODbL.
+- The main public server: `https://overpass-api.de/api/interpreter`. Its policy asks for no more than about 10 000 queries
+  and 1 GB in a day, a name for the client, one query at a time, and a pause of 30 seconds after an answer 429.
+  The page of the terms of the operator (FOSSGIS) refused our request: `UNVERIFIED`.
+- A query that is too long gets an answer with a part of the elements and the field `remark`. The module stops on such an answer.
+- The counts in the Pantanal box on 2026-11-28, before the download: 14 848 ways of main roads (motorway to
+  tertiary), 105 814 ways of other roads (unclassified, residential, track and service), 314 power lines,
+  1580 place nodes, 492 lodges (a hotel, a guest house or a camp site), 378 airstrips, 5158 farmyards and
+  161 906 ways with a building tag. The server answered 502 for two queries, and the same query worked after 30 seconds.
+- We keep 7 kinds (`sources/osm.py`). Residential and service roads are streets of towns: the land cover and the buildings
+  have the towns. The tag `locality` is a name with no people, for example of a bend of a river: it is not a place here.
+- The files of 2026-11-28 have the data of the server at 08:02 to 08:07 UTC of that day (the field `timestamp_osm_base`):
+  75 MB in 5 minutes. No answer had a `remark`. The map is the map of today: a road that was built after a fire counts for that fire.
+- The elements in the files, and the cells of the layer grid that they mark: main roads 17 079 ways and 73 629 cells,
+  rural roads 30 789 and 269 229, power lines 314 and 20 396, places 1346 nodes and 1341 cells, farmyards 5158 and 4746,
+  lodges 487 and 431, airstrips 378 and 377.
+- `UNVERIFIED`: how complete the map is in the Pantanal. A farm with no tag is not in the files.

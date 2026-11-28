@@ -555,6 +555,21 @@ RISK_NOT_TESTED = (("24", 1000.0),)
 RISK_NEAR_EARLIER_M = 1000.0
 RISK_NEAR_EARLIER_DAYS = 14
 
+# --- What fires reached ---
+
+# A description of the years with a map, not a model (`docs/method.md` section 11.36).
+# The size classes of a fire: the lower limit of each class, in hectares. The last has no limit.
+REACH_SIZE_CLASSES_HA = (10.0, 100.0, 1000.0, 10_000.0)
+# The distances from the start of a fire to the nearest cell of a kind of asset, in kilometres.
+REACH_NEAR_KM = (1.0, 2.0, 5.0, 10.0)
+# A cell is a kind of asset with this number of people or more in it (the people layer).
+REACH_PEOPLE_MIN = (1.0, 10.0)
+# A cell is a kind of asset with this number of building centres or more in it (Open Buildings).
+# One centre can be an error of the model. Five are a farm or a group of houses.
+REACH_BUILDINGS_MIN = (1, 5)
+# The land cover groups that are a kind of asset.
+REACH_COVER = ("built", "farming")
+
 # === The values above this line can change a result. The configuration hash covers them. ===
 # The values below this line change no number in a result table.
 
@@ -602,6 +617,18 @@ FRONT_CHANCE_LIVE_DIR = DATA_DIR / "front_chances"
 
 # Seconds between two requests, to stay far below the limit of the API.
 FIRMS_PAUSE_S = 1.0
+
+# The Overpass API of OpenStreetMap: the time that a query can run, in seconds, and the tries.
+# A busy server answers 429 or 504: its policy asks for a pause of 30 seconds before a new query.
+OSM_TIMEOUT_S = 900
+OSM_TRIES = 5
+OSM_PAUSE_S = 30.0
+
+# Open Buildings: the side of one request in layer cells, and the requests at one time.
+# A tile of 512 cells with Cuiabá gave no answer in 10 minutes. A tile of 64 cells at Corumbá,
+# with 81 391 buildings, gave its answer in 14 seconds (`docs/sources.md` section 8.23).
+BUILDINGS_TILE_PX = 64
+BUILDINGS_THREADS = 4
 
 # The side of a download tile in pixels. Earth Engine limits the size of one request.
 SCAR_TILE_PX = 2048
