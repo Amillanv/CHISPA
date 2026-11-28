@@ -1,0 +1,16 @@
+asset,cells,fires,started_in,reached,from_outside,from_outside_10_ha,from_outside_100_ha,from_outside_1000_ha,from_outside_10000_ha
+people_1,77809,786,1,17,16,7,1,6,2
+people_10,18949,786,1,2,1,1,0,0,0
+indigenous,106656,786,94,101,8,3,3,1,1
+protected,774454,786,57,77,21,11,1,5,4
+built,14715,786,0,1,1,1,0,0,0
+farming,407297,786,0,4,4,1,1,1,1
+buildings_1,187979,786,11,109,101,43,23,26,9
+buildings_5,55228,786,3,18,16,5,4,4,3
+main_roads,73629,786,5,17,15,6,2,4,3
+rural_roads,269229,786,9,55,48,25,9,10,4
+power_lines,20396,786,4,4,2,1,0,0,1
+places,1341,786,0,10,10,1,2,3,4
+farmyards,4746,786,0,6,6,0,3,2,1
+lodges,431,786,0,3,3,2,0,0,1
+airstrips,377,786,0,2,2,0,0,1,1

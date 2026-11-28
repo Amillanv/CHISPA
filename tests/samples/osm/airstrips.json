@@ -1,0 +1,43 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-11-28T08:07:06Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 1042055597,
+   "lat": -21.2731991,
+   "lon": -57.9241982,
+   "tags": {
+    "aeroway": "aerodrome",
+    "name": "Puerto Guaraní Airport",
+    "source": "ourairports.com"
+   }
+  },
+  {
+   "type": "way",
+   "id": 133083701,
+   "center": {
+    "lat": -20.1324457,
+    "lon": -56.3711085
+   },
+   "nodes": [
+    1464371915,
+    1464371811,
+    1464371814,
+    1464371923,
+    1464382894,
+    1464371915
+   ],
+   "tags": {
+    "aeroway": "aerodrome",
+    "name": "Aeródromo Fazenda Santângelo Agropecuária",
+    "source": "ourairports.com",
+    "wikidata": "Q31204899"
+   }
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+asset,within_1_km,within_1_km_reached,within_2_km,within_2_km_reached,within_5_km,within_5_km_reached,within_10_km,within_10_km_reached
+people_1,274,51,852,99,2653,124,4602,134
+people_10,77,11,227,21,816,26,1751,30
+indigenous,35,19,66,27,182,32,380,33
+protected,149,66,324,104,749,116,1518,126
+built,16,2,39,3,112,4,256,4
+farming,14,1,32,1,158,4,399,5
+buildings_1,1108,319,2632,529,4932,603,5929,613
+buildings_5,248,48,727,78,2533,107,4669,117
+main_roads,121,49,327,87,856,105,1746,113
+rural_roads,579,237,1211,339,2787,390,4450,404
+power_lines,9,4,34,11,108,14,299,16
+places,60,5,238,16,1242,26,3471,32
+farmyards,81,8,262,23,1100,34,2703,46
+lodges,23,1,70,3,325,4,864,4
+airstrips,17,1,78,4,529,7,1715,11
