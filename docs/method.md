@@ -3120,6 +3120,96 @@ Limits:
 - The years with many fires (2020 and 2024) have most of the counts: by year, 75 to 613 fires reached a cell with a building.
 - The label has the errors of the map (section 11.5). The sources are satellites only.
 
+### 11.37 The chance that a fire comes to an asset
+
+Question: at an alert, how probable is it that its fire comes to a building, a road, a power line or protected land,
+and in how many hours? Section 11.36 says that a fire frequently comes to an asset some days after its first
+detection. The owner asked for this part on 2026-11-28: one chance for each group of assets and each number of hours,
+and a comparison of some models, to choose the best. `evaluation/reach_rows.py` makes the rows,
+`evaluation/reach_chance.py` the values of the models, and `evaluation/reach_choice.py` the scores, the choice and the
+tables. The command `chispa reach-chance` makes them.
+
+The rules:
+
+1. A row is an alert at the first moment (30 minutes), not on a known fire, as for the growth risk (section 11.21).
+   An alert with no mapped fire is a row: its fire comes to no group.
+2. The groups: buildings (a cell with one building centre or more), roads (main and rural roads), power lines, and
+   protected land (protected and indigenous areas). The zone of a group is its cells and the cells next to them:
+   the position of a VIIRS pixel has an error of some hundreds of metres.
+3. The answer of a row for a group: the hours from the moment of the alert to the first VIIRS pixel of its fire in the
+   zone. The pixel matches the fire (section 11.4). A pixel before the moment gives a number less than zero: the fire
+   was there at the moment. The place of an alert is the mean of its detections at the moment. An alert with its
+   place in the zone of a group is not a row for that group: the alert gives that as a fact.
+4. The questions: for each group and for 12, 24, 72 and 168 hours, did the answer come in that number of hours?
+5. The inputs: those of the growth risk at the first moment (section 11.22), and for the group the distance from the
+   place of the alert to the zone, and the number of cells of the group in a square of approximately 10 km around it.
+6. The baselines: the distance alone, with a smaller distance as a larger value, and the growth risk of 100 hectares.
+   The candidates, from the simplest:
+   - `composed`: the chance of each size class from the growth risk of 10, 100 and 1000 hectares, multiplied by the
+     share of the training rows of that class and that band of distance with the answer yes, then summed.
+     This is the form that the owner gave first.
+   - `regression`: the logistic regression of section 11.15, with the inputs of rule 5.
+   - `trees`: the gradient-boosted trees of section 11.28, with the same inputs.
+7. The years: a cross-validation by year on 2019 to 2024. 2025 scores the chosen models one time, with models from
+   2019 to 2024. `chispa reach-chance` refuses it with no `--test-run`. 2026 has no annual map.
+8. The choice, for each question with 100 or more rows with the answer yes in the six years: the candidate with the
+   highest mean AUC. A simpler candidate is chosen if its mean AUC is lower by 0.01 or less.
+9. A chance for fewer hours cannot be larger: a value is the largest value of its hours and of the fewer hours.
+10. A percentage: the three conditions of section 11.21, with the years of the cross-validation. Else a rank.
+
+The hypotheses, written on 2026-11-28 before the first run of this code. A probe outside the repository saw the
+arrivals at the assets of 2019 to 2024 for each fire (`PLAN.md`), and not the alerts, the inputs or a model.
+
+1. For each question with a choice, the chosen candidate has a higher mean AUC than each baseline, and a higher AUC
+   in 5 or more of the 6 years.
+2. For buildings in 168 hours, the top tenth of the alerts of each year by the chosen candidate holds more alerts
+   with the answer from 24 to 168 hours than the top tenth by the growth risk, in the sum of the six years.
+3. In 2025, the chosen candidate has a higher AUC than each baseline, for each question with 30 or more rows with
+   the answer yes.
+
+If hypothesis 1 is false for a question, that question gets no chance. If hypothesis 3 is false, no live alert gets
+a chance: it gets the facts only (the nearest asset of each group, its distance and its direction).
+
+The result of the development years (tables `reach_chance`, `reach_arrivals` and `reach_choice` of 2019 to 2024, run on
+2026-11-28). Each year has the models of the five other years. Each AUC is the mean of the six years.
+
+| Group | Hours | Rows with the answer yes | Distance | Growth risk | Composed | Regression | Trees | Chosen |
+|---|---|---|---|---|---|---|---|---|
+| Buildings | 12 | 301 | 0.7836 | 0.7734 | 0.8931 | 0.9069 | 0.9190 | trees |
+| Buildings | 24 | 379 | 0.7545 | 0.7738 | 0.8803 | 0.8906 | 0.9048 | trees |
+| Buildings | 72 | 522 | 0.7150 | 0.7689 | 0.8520 | 0.8623 | 0.8757 | trees |
+| Buildings | 168 | 630 | 0.6935 | 0.7619 | 0.8369 | 0.8427 | 0.8557 | trees |
+| Roads | 12 | 208 | 0.8587 | 0.7191 | 0.9058 | 0.9204 | 0.9075 | regression |
+| Roads | 24 | 260 | 0.8326 | 0.7362 | 0.9023 | 0.9177 | 0.9034 | regression |
+| Roads | 72 | 340 | 0.7930 | 0.7337 | 0.8852 | 0.8919 | 0.8785 | composed |
+| Roads | 168 | 420 | 0.7683 | 0.7179 | 0.8626 | 0.8637 | 0.8581 | composed |
+
+- The rows: 24 845 alerts for buildings and 24 579 for roads. The other alerts had their place in the zone.
+- Power lines have 18 to 40 rows with the answer yes, and protected land 28 to 83. That is less than 100: no choice.
+- Hypothesis 1 is true for the 8 questions with a choice: the chosen candidate has the higher AUC than each baseline
+  in 6 of 6 years.
+- Hypothesis 2 is true: the top tenth of the trees holds 99 alerts with the answer from 24 to 168 hours, and that of
+  the growth risk 87. The six years have 251 such answers (table `reach_arrivals`).
+- For buildings, the trees are higher than the regression by 0.012 to 0.014, and than the composed form by 0.019 to
+  0.026. For roads at 72 and 168 hours, the composed form is in the margin of the regression.
+- No chosen candidate passes the conditions of a percentage. The level of a year changes much: for buildings in 168
+  hours, the answers that came divided by those that the trees expected are 0.37 in 2023 and 0.74 to 1.42 in the other
+  years. The Brier skill score is less than 0 in 2023. Thus a chance can only give a rank. The growth risk had the
+  same problem before its recalibration (section 11.24).
+- The distance alone has a higher AUC than the growth risk for roads, and for buildings at 12 hours.
+- Of the 829 alerts whose fire came to the zone of a building, 202 came before the moment, 177 in 24 hours, 251 from
+  24 to 168 hours and 199 later. The 202 are a yes for each number of hours.
+
+Limits:
+
+- The answer is a VIIRS pixel of the fire in the zone: approximately 300 m from a cell with a building, a road or an
+  area. It does not say that the fire burned a building or crossed a road. Clouds and smoke can hide a pixel: the
+  answer is then later, or none.
+- A pixel before the moment is a yes: the chance for 12 hours also says "the fire is possibly there now".
+- The fire of an alert and the match of a pixel come from the map: the label has the errors of the map (section
+  11.5). The sources are satellites only. The maps of the assets have the limits of section 11.36.
+- These numbers chose the candidates: they are validation numbers. 2025 is the test.
+
 ## 12. Agent and MCP rules
 
 ### 12.1 Tools

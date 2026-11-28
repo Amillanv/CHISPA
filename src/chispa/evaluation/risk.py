@@ -75,13 +75,18 @@ def fit_models(
     """
     models = {}
     for moment in MOMENTS:
-        now = tuple(name for name in names_of(moment) if name not in REMOVED) + ADOPTED
-        names = tuple(name for name in now if name not in remove) + add
+        names = tuple(name for name in model_names(moment) if name not in remove) + add
         table, _ = as_table(kept[moment], names)
         size = np.array([row["size_ha"] for row in kept[moment]])
         for limit in limits or config.RISK_LIMITS_HA:
             models[key(moment, limit)] = confidence.fit(table, (size >= limit) * 1.0, names)
     return models
+
+
+def model_names(moment: str) -> tuple[str, ...]:
+    """Return the inputs of now of the models of one moment: those of the confidence without the
+    removed inputs, then the adopted inputs."""
+    return tuple(name for name in names_of(moment) if name not in REMOVED) + ADOPTED
 
 
 def average_precision(values: np.ndarray, large: np.ndarray) -> float | None:

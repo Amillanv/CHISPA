@@ -81,6 +81,13 @@ def farthest_km(owner: np.ndarray, pixels: tuple, starts: tuple) -> np.ndarray:
     return far
 
 
+def cell_km() -> tuple[float, float]:
+    """Return the height and the width of a cell of the layer grid in km, at the mean latitude."""
+    grid = layer_grid()
+    lat = np.deg2rad(grid.lats().mean())
+    return grid.pixel_deg * KM_NORTH, grid.pixel_deg * KM_EAST * float(np.cos(lat))
+
+
 def size_classes() -> list[tuple[float, float]]:
     """Return the lower and the upper limit of each size class, in hectares."""
     limits = (*config.REACH_SIZE_CLASSES_HA, np.inf)
@@ -172,16 +179,12 @@ def near_table(held: dict, reached: dict, inside: dict, start: Cells) -> list[di
     fires that did not start in the kind count.
     """
     grid = layer_grid()
-    cell_km = (
-        grid.pixel_deg * KM_NORTH,
-        grid.pixel_deg * KM_EAST * np.cos(np.deg2rad(grid.lats().mean())),
-    )
     rows, cols = np.clip(start[0], 0, grid.height - 1), np.clip(start[1], 0, grid.width - 1)
     table = []
     for kind, cells in held.items():
         distance = np.full(len(rows), np.inf)
         if cells.any():
-            distance = ndimage.distance_transform_edt(~cells, sampling=cell_km)[rows, cols]
+            distance = ndimage.distance_transform_edt(~cells, sampling=cell_km())[rows, cols]
         row = {"asset": kind}
         for km in config.REACH_NEAR_KM:
             near = (distance <= km) & ~inside[kind]

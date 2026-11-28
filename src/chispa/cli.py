@@ -43,10 +43,7 @@ FIXED_SOURCES = ("border", "protected", "settlements", "buildings", "osm")
 # The commands that make results. A test year needs `--test-run` for them.
 RESULTS = ("evaluate", "burn", "candidates", "curve", "pixels", "advance", "images")
 RESULTS += ("visibility", "growth", "severity", "confidence", "fronts", "flames", "reach")
-NOT_BUILT = {
-    "mcp": "Start the MCP server.",
-    "grade": "Run the gold questions and grade the answers.",
-}
+NOT_BUILT = {"mcp": "Start the MCP server.", "grade": "Grade the answers to the gold questions."}
 
 
 def main(arguments: list[str] | None = None) -> None:
@@ -83,8 +80,9 @@ def main(arguments: list[str] | None = None) -> None:
         if name == "images":
             look = "1: the first look. 2: the same events again and boxes with no fire."
             check.add_argument("--look", type=int, choices=(1, 2), default=1, help=look)
-    risk = commands.add_parser("risk", help="Make the growth risk tables of each year with fires.")
-    risk.add_argument("--test-run", action="store_true", help="Also score the test year one time.")
+    for name, text in (("risk", "growth risk"), ("reach-chance", "chance to reach an asset")):
+        years = commands.add_parser(name, help=f"Make the {text} tables of each year with fires.")
+        years.add_argument("--test-run", action="store_true", help="Also score the test year.")
     forecast = commands.add_parser("forecast", help="Make the growth forecast of the fronts.")
     forecast.add_argument("--test-run", action="store_true", help="Also score the test years.")
     runs = forecast.add_mutually_exclusive_group()
@@ -122,8 +120,8 @@ def main(arguments: list[str] | None = None) -> None:
         run(chosen.year, lambda: read_setting("EE_PROJECT"))
     elif chosen.command in ("visibility", "growth", "severity", "confidence", "fronts", "reach"):
         checks.run_table(chosen.command, chosen.year)
-    elif chosen.command == "risk":
-        checks.run_risk(chosen.test_run)
+    elif chosen.command in ("risk", "reach-chance"):
+        checks.run_years(chosen.command, chosen.test_run)
     elif chosen.command == "forecast":
         forecast_checks.run(chosen.action, chosen.test_run)
     elif chosen.command == "images":

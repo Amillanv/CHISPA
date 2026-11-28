@@ -1,4 +1,4 @@
-"""The commands that check a part of a stage: burn, images, visibility, growth and severity.
+"""The commands that check a part of a stage: burn, images, visibility, growth, severity, reach.
 
 Each command makes its result tables and the summary again. They are not in `cli.py`,
 which has the commands that get data, make the store and make the events.
@@ -26,6 +26,7 @@ from chispa.evaluation.confidence import confidence_tables
 from chispa.evaluation.confidence_curve import curve_tables
 from chispa.evaluation.events import events_with_a_match
 from chispa.evaluation.growth import step_rows
+from chispa.evaluation.reach_choice import chance_tables
 from chispa.evaluation.report import write_summary, write_tables
 from chispa.evaluation.risk_run import risk_tables
 from chispa.evaluation.risk_save import refresh
@@ -68,14 +69,15 @@ def run_table(name: str, year: int) -> None:
     print(f"{year}: see results/SUMMARY.md, tables {', '.join(tables)}.")
 
 
-def run_risk(test_run: bool) -> None:
-    """Make the growth risk tables of each year with mapped fires, in one run.
+def run_years(name: str, test_run: bool) -> None:
+    """Make the tables of the growth risk or of the chance to reach an asset, in one run.
 
     The numbers of a year come from models of the other years. Thus one run makes all years:
     each table then has the same rows, the same code and the same configuration.
-    A test run also makes the tables of the test year, with fires from the Monitor map.
+    A test run also makes the tables of the test year of the part.
     """
-    tables = risk_tables(config.STORE_PATH, config.RAW_DIR, test_run)
+    make = risk_tables if name == "risk" else chance_tables
+    tables = make(config.STORE_PATH, config.RAW_DIR, test_run)
     for year, of_year in tables.items():
         write_tables(of_year, year, config.RESULTS_DIR)
     write_summary(config.RESULTS_DIR)

@@ -9,12 +9,14 @@ forecast_outside,af9e040fd8d0,2026-11-27
 forecast_periods,af9e040fd8d0,2026-11-27
 forecast_sectors,af9e040fd8d0,2026-11-27
 front_alerts,af9e040fd8d0,2026-11-27
-front_chance,3813c21bd11a,2026-11-28
-front_chance_bands,3813c21bd11a,2026-11-28
-front_chance_weights,3813c21bd11a,2026-11-28
+front_chance,f30f1faa9d06,2026-11-28
+front_chance_bands,f30f1faa9d06,2026-11-28
+front_chance_weights,f30f1faa9d06,2026-11-28
 front_steps,af9e040fd8d0,2026-11-27
 front_steps_small,af9e040fd8d0,2026-11-27
+reach_arrivals,f30f1faa9d06,2026-11-28
 reach_assets,3813c21bd11a,2026-11-28
+reach_chance,f30f1faa9d06,2026-11-28
 reach_distance,3813c21bd11a,2026-11-28
 reach_near,3813c21bd11a,2026-11-28
 risk,1814951a61f2,2026-11-28

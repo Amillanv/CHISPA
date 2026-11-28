@@ -570,6 +570,31 @@ REACH_BUILDINGS_MIN = (1, 5)
 # The land cover groups that are a kind of asset.
 REACH_COVER = ("built", "farming")
 
+# --- The chance that a fire comes to an asset ---
+
+# A part with a model (`docs/method.md` section 11.37). Each group joins kinds of the table
+# `reach_assets`. An alert gets a chance for each group and each number of hours after its moment.
+REACH_GROUPS = {
+    "buildings": ("buildings_1",),
+    "roads": ("main_roads", "rural_roads"),
+    "power_lines": ("power_lines",),
+    "protected": ("protected", "indigenous"),
+}
+REACH_HOURS = (12, 24, 72, 168)
+# The zone of a group is its cells and this number of cells around them: the position of a VIIRS
+# pixel has an error of some hundreds of metres.
+REACH_ZONE_CELLS = 1
+# The cells of a group near an alert are in a square with this side in layer cells (about 10 km).
+REACH_COUNT_CELLS = 33
+# A question gets a choice of model only with this number of rows with the answer yes or more in
+# the development years. A simpler candidate is chosen if its mean AUC is lower by this or less.
+REACH_MIN_YES = 100
+REACH_SIMPLER_MARGIN = 0.01
+# The baseline of the growth risk is its chance of this many hectares. The chosen candidate must
+# have the higher AUC in this many development years or more (hypothesis 1).
+REACH_BASELINE_HA = 100.0
+REACH_MIN_YEARS = 5
+
 # === The values above this line can change a result. The configuration hash covers them. ===
 # The values below this line change no number in a result table.
 
