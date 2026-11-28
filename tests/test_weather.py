@@ -37,6 +37,15 @@ def test_a_day_with_its_last_hour_and_not_each_hour_is_not_complete():
     assert weather.complete_days(partial, 2026, 11) == 0
 
 
+def test_two_images_of_one_hour_do_not_replace_a_missing_hour():
+    hour_ms = 3_600_000
+    first = int(datetime(2026, 11, 1, tzinfo=UTC).timestamp() * 1000)
+    # 24 images: the hours 0 to 22, and hour 5 a second time. Hour 23 is missing.
+    starts = [first + hour * hour_ms for hour in [*range(23), 5]]
+    assert weather.complete_days(starts, 2026, 11) == 0
+    assert weather.complete_days(starts + [first + 23 * hour_ms], 2026, 11) == 1
+
+
 def test_days_of_two_months_are_one_series():
     days = weather.read_days(SAMPLES, date(2018, 1, 31), date(2018, 2, 2))
     assert set(days) == set(weather.MEASURES)

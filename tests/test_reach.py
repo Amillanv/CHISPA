@@ -40,13 +40,14 @@ def test_farthest_pixel_is_the_largest_distance_of_each_fire():
     owner = np.array([0, 0])
     pixels = (np.array([0.01, 0.0]), np.array([0.0, 0.02]))
     far = reach.farthest_km(owner, pixels, (np.array([0.0, 5.0]), np.array([0.0, 5.0])))
-    assert far.round(3).tolist() == [2.226, 0.0]  # 0.02 * 111.32 km
+    assert far[0].round(3) == 2.226 and np.isnan(far[1])  # 0.02 * 111.32 km
 
 
 def test_distance_table_compares_the_farthest_pixel_with_the_radius(monkeypatch):
     monkeypatch.setattr("chispa.config.REACH_SIZE_CLASSES_HA", (10.0, 1000.0))
     # A fire of 314.16 hectares is a circle of radius 1 km.
-    far, area = np.array([1.0, 3.0, 9.0]), np.array([314.16, 314.16, 5000.0])
+    # The fourth fire has no pixel in the map: it has no distance, and it is not in the table.
+    far, area = np.array([1.0, 3.0, 9.0, np.nan]), np.array([314.16, 314.16, 5000.0, 314.16])
     small, large = reach.distance_table(far, area)
     assert (small["fires"], small["farthest_km_median"]) == (2, 2.0)
     assert small["farthest_to_radius_median"] == 2.0

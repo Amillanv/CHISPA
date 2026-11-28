@@ -3062,14 +3062,14 @@ or more, and 13 001 have less than 100.
 | Kind | Reached from outside, of 15 815 | Of the 653 fires of 1000 ha or more | Of the 13 001 fires of 10 to 100 ha | Of those reaches: start within 5 km | Fires with a start within 5 km: reached |
 |---|---|---|---|---|---|
 | `buildings_1` | 1712 (10.8%) | 448 | 778 | 1675 of 1712 | 1675 of 12 761 |
-| `rural_roads` | 1109 (7.0%) | 248 | 630 | 1039 of 1109 | 1039 of 7199 |
+| `rural_roads` | 1119 (7.1%) | 248 | 637 | 1048 of 1119 | 1048 of 7193 |
 | `people_1` | 425 (2.7%) | 161 | 166 | 378 of 425 | 378 of 7214 |
-| `main_roads` | 419 (2.6%) | 98 | 227 | 369 of 419 | 369 of 2346 |
+| `main_roads` | 419 (2.6%) | 97 | 228 | 369 of 419 | 369 of 2339 |
 | `protected` | 355 (2.2%) | 97 | 177 | 302 of 355 | 302 of 1848 |
 | `buildings_5` | 344 (2.2%) | 132 | 134 | 298 of 344 | 298 of 6322 |
 | `farmyards` | 137 (0.9%) | 79 | 37 | 93 of 137 | 93 of 2849 |
 | `places` | 118 (0.7%) | 77 | 20 | 69 of 118 | 69 of 2984 |
-| `power_lines` | 105 (0.7%) | 26 | 54 | 90 of 105 | 90 of 481 |
+| `power_lines` | 108 (0.7%) | 26 | 57 | 93 of 108 | 93 of 482 |
 | `indigenous` | 97 (0.6%) | 28 | 50 | 87 of 97 | 87 of 468 |
 | `people_10` | 83 (0.5%) | 35 | 35 | 67 of 83 | 67 of 2089 |
 | `airstrips` | 39 (0.2%) | 25 | 8 | 24 of 39 | 24 of 1195 |
@@ -3091,19 +3091,21 @@ What the tables say:
 - The kinds that a first look examined (people, protected land, indigenous land) are rarely reached from outside:
   83 to 425 of 15 815 fires. Fires start in protected land (1195) and indigenous land (1241) more frequently than
   they reach them from outside (355 and 97).
-- Buildings and rural roads are the kinds that we did not examine before. 1712 fires (10.8%) reached a cell with a
-  building from outside, and 344 (2.2%) a cell with 5 or more. 1109 (7.0%) reached a cell with a rural road.
-- The share changes much with the size. Of the fires of 1000 ha or more, 448 of 653 (68.6%) reached a cell with a
-  building, 132 (20.2%) a cell with 5 or more, 79 (12.1%) a farmyard and 77 (11.8%) a place. Of the fires of 10 to
-  100 ha: 778 (6.0%), 134 (1.0%), 37 (0.3%) and 20 (0.2%) of 13 001. Of the 114 fires of 10 000 ha or more,
-  111 reached a cell with a building.
+- Buildings and rural roads are the kinds that we did not examine before. 1712 of 15 815 fires (10.8%) reached a cell
+  with a building from outside, and 344 of 15 815 (2.2%) a cell with 5 or more. 1119 of 15 815 (7.1%) reached a cell
+  with a rural road.
+- The share changes much with the size. Of the 653 fires of 1000 ha or more, 448 (68.6%) reached a cell with a
+  building, 132 (20.2%) a cell with 5 or more, 79 (12.1%) a farmyard and 77 (11.8%) a place. Of the 13 001 fires of
+  10 to 100 ha, the same counts are 778 (6.0%), 134 (1.0%), 37 (0.3%) and 20 (0.2%). Of the 114 fires of 10 000 ha
+  or more, 111 reached a cell with a building.
 - For the kinds that cover much ground (land, roads, buildings, people), 81% to 98% of the reaches came from a start
-  within 5 km. For the points that are far apart (places, farmyards, lodges, airstrips) it is 52% to 68%: the large
-  fires reached them from farther.
+  within 5 km. For the points that are far apart (places, farmyards, lodges, airstrips) it is 52% to 68%: the other
+  reaches came from a start farther than 5 km. The tables do not say the size of those fires.
 - Near is not sufficient. A cell with a building is within 5 km of the start of 12 761 of the 15 815 fires,
   and 1675 of those (13.1%) reached one. For a cell with 5 or more buildings: 298 of 6322 (4.7%).
-- A fire goes 2.9 to 6.6 times the radius of its area from its start (the medians of the classes and the years). A small fire seems to go farther than its radius:
-  its start is frequently a GOES detection with an error of some kilometres.
+- The farthest pixel of a fire is 2.9 to 6.6 times the radius of its area from its start (the medians of the classes
+  and the years). It is not the distance that the fire went after its start: the start is frequently a GOES detection
+  with an error of some kilometres, and it can be outside the burned ground. The tables do not separate the sensors.
 
 Limits:
 
@@ -3118,7 +3120,8 @@ Limits:
 - `UNVERIFIED`: the share of the Open Buildings polygons that are buildings in the Pantanal, and how complete
   OpenStreetMap is there. One building centre in a cell can be an error: thus the table also has `buildings_5`.
 - The years with many fires (2020 and 2024) have most of the counts: by year, 75 to 613 fires reached a cell with a building.
-- The label has the errors of the map (section 11.5). The sources are satellites only.
+- The label has the errors of the map (section 11.5). The detections are from satellites only. The kinds of asset come
+  from the maps of the table above, not from satellite detections.
 
 ### 11.37 The chance that a fire comes to an asset
 
