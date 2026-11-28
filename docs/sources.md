@@ -804,7 +804,11 @@ OpenStreetMap, through the Overpass API:
   have the towns. The tag `locality` is a name with no people, for example of a bend of a river: it is not a place here.
 - The files of 2026-11-28 have the data of the server at 08:02 to 08:07 UTC of that day (the field `timestamp_osm_base`):
   75 MB in 5 minutes. No answer had a `remark`. The map is the map of today: a road that was built after a fire counts for that fire.
-- The elements in the files, and the cells of the layer grid that they mark: main roads 17 079 ways and 73 629 cells,
-  rural roads 30 789 and 269 229, power lines 314 and 20 396, places 1346 nodes and 1341 cells, farmyards 5158 and 4746,
-  lodges 487 and 431, airstrips 378 and 377.
+- Checked 2026-11-28 at 20:32 UTC with a live request: a query with `[date:"2026-11-28T08:00:00Z"]` gives the map as it
+  was at that time. For the airstrips it gave the 378 elements of our file, with the same ids, in 85 seconds.
+  `chispa fetch osm` asks each kind for that time (`config.OSM_DATE`): a new fetch gets the same map for all kinds.
+- The elements in the files, and the cells of the layer grid that they mark: main roads 17 079 ways and 79 319 cells,
+  rural roads 30 789 and 285 376, power lines 314 and 22 183, places 1346 nodes and 1341 cells, farmyards 5158 and 4746,
+  lodges 487 and 431, airstrips 378 and 377. A line marks each cell that it goes through, also at a corner. The first
+  form put points along a line and marked 73 629, 269 229 and 20 396 cells: it missed corners (review of pull request 52).
 - `UNVERIFIED`: how complete the map is in the Pantanal. A farm with no tag is not in the files.

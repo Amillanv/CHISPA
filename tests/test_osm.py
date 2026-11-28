@@ -37,18 +37,28 @@ def raw_dir_with(tmp_path: Path, cut_short: str | None = None) -> Path:
     return tmp_path
 
 
-def test_a_line_gets_points_with_no_gap_larger_than_the_step():
-    road = json.loads((SAMPLES / "main_roads.json").read_text())["elements"]
-    points = osm.positions(road, step_deg=0.0005)
-    assert np.abs(np.diff(points, axis=0)).max() <= 0.0005 + 1e-12
-    assert points[0].tolist() == [-16.0737271, -57.7037984]
-    assert points[-1].tolist() == [-16.0700874, -57.7063519]
+# A grid of 2 by 2 cells of 1 degree: row 0 is from latitude 1 to 2, column 0 from longitude 0 to 1.
+UNIT_GRID = Grid(west=0.0, north=2.0, pixel_deg=1.0, width=2, height=2)
+
+
+def test_a_line_marks_a_cell_that_it_crosses_only_at_a_corner():
+    # The review case: the line crosses latitude 1 at longitude 0.99, then longitude 1 at
+    # latitude 1.01. It is in the cell of row 0 and column 0 for a short distance.
+    rows, cols = osm.crossed_cells(np.array([[0.90, 0.89], [1.10, 1.09]]), UNIT_GRID)
+    assert set(zip(rows.tolist(), cols.tolist(), strict=True)) == {(1, 0), (0, 0), (0, 1)}
+
+
+def test_a_line_that_only_touches_a_corner_does_not_mark_the_cells_at_that_corner():
+    rows, cols = osm.crossed_cells(np.array([[0.5, 0.5], [1.5, 1.5]]), UNIT_GRID)
+    assert set(zip(rows.tolist(), cols.tolist(), strict=True)) == {(1, 0), (0, 1)}
 
 
 def test_a_node_and_the_centre_of_an_area_give_one_point_each():
     airstrips = json.loads((SAMPLES / "airstrips.json").read_text())["elements"]
-    points = osm.positions(airstrips, step_deg=0.001)
-    assert points.tolist() == [[-21.2731991, -57.9241982], [-20.1324457, -56.3711085]]
+    assert osm.points(airstrips).tolist() == [
+        [-21.2731991, -57.9241982],
+        [-20.1324457, -56.3711085],
+    ]
 
 
 def test_a_road_marks_a_chain_of_cells_with_no_hole(tmp_path):

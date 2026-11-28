@@ -71,14 +71,14 @@ def fire_pixels(grid_numbers: np.ndarray, numbers: np.ndarray) -> tuple[np.ndarr
 def farthest_km(owner: np.ndarray, pixels: tuple, starts: tuple) -> np.ndarray:
     """Return, for each fire, the distance from its first match to its farthest pixel, in km.
 
-    `pixels` and `starts` are latitudes and longitudes. A fire with no pixel gets 0.
+    `pixels` and `starts` are latitudes and longitudes. A fire with no pixel has no value (NaN).
     """
     start_lat, start_lon = starts[0][owner], starts[1][owner]
     north = (pixels[0] - start_lat) * KM_NORTH
     east = (pixels[1] - start_lon) * KM_EAST * np.cos(np.deg2rad(start_lat))
-    far = np.zeros(len(starts[0]))
+    far = np.full(len(starts[0]), -np.inf)
     np.maximum.at(far, owner, np.hypot(north, east))
-    return far
+    return np.where(np.isfinite(far), far, np.nan)
 
 
 def size_classes() -> list[tuple[float, float]]:
@@ -91,11 +91,12 @@ def distance_table(far_km: np.ndarray, area_ha: np.ndarray) -> list[dict]:
     """Return, for each size class, how far the fires went from their first match.
 
     The radius is that of a circle with the area of the fire. A fire that is a circle, with its
-    first match at the centre, has a farthest distance of one radius.
+    first match at the centre, has a farthest distance of one radius. A fire with no pixel in
+    the map has no distance: it is not in the table.
     """
     table = []
     for low, high in size_classes():
-        chosen = (area_ha >= low) & (area_ha < high)
+        chosen = (area_ha >= low) & (area_ha < high) & ~np.isnan(far_km)
         far = far_km[chosen]
         radius_km = np.sqrt(area_ha[chosen] * 1e4 / np.pi) / 1000
         some = bool(chosen.any())

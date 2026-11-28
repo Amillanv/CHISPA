@@ -623,6 +623,9 @@ FIRMS_PAUSE_S = 1.0
 OSM_TIMEOUT_S = 900
 OSM_TRIES = 5
 OSM_PAUSE_S = 30.0
+# Each query asks for the map as it was at this time: a new fetch gets the map of the raw files of
+# 2026-11-28 again, and all kinds come from one map (`docs/sources.md` section 8.23).
+OSM_DATE = "2026-11-28T08:00:00Z"
 
 # Open Buildings: the side of one request in layer cells, and the requests at one time.
 # A tile of 512 cells with Cuiabá gave no answer in 10 minutes. A tile of 64 cells at Corumbá,

@@ -43,7 +43,8 @@ def download(raw_dir: Path) -> list[Path]:
         path = folder / f"{kind}.json"
         if path.exists():
             continue
-        query = f"[out:json][timeout:{config.OSM_TIMEOUT_S}][bbox:{south},{west},{north},{east}];"
+        query = f'[out:json][timeout:{config.OSM_TIMEOUT_S}][date:"{config.OSM_DATE}"]'
+        query += f"[bbox:{south},{west},{north},{east}];"
         text = _ask(f"{query}{selection};out {form};")
         _elements(json.loads(text), kind)  # A short answer stops here, before it is a raw file.
         part = path.with_suffix(".part")
@@ -86,38 +87,61 @@ def read(raw_dir: Path, grid: Grid) -> dict[str, np.ndarray]:
         if not path.exists():
             raise RuntimeError("Run `chispa fetch osm` first.")
         elements = _elements(json.loads(path.read_text()), kind)
-        cells[kind] = on_grid(positions(elements, grid.pixel_deg / 3), grid)
+        lines = [element for element in elements if "geometry" in element]
+        found = on_grid(points([e for e in elements if "geometry" not in e]), grid)
+        for element in lines:
+            line = np.array([[point["lat"], point["lon"]] for point in element["geometry"]])
+            rows, cols = crossed_cells(line, grid)
+            inside = (rows >= 0) & (rows < grid.height) & (cols >= 0) & (cols < grid.width)
+            found[rows[inside], cols[inside]] = True
+        cells[kind] = found
     return cells
 
 
-def positions(elements: list[dict], step_deg: float) -> np.ndarray:
-    """Return lat, lon rows: each point, each centre, and points along each line.
-
-    Two points of a line are not farther apart than `step_deg`. Thus a line marks each cell
-    that it goes through.
-    """
+def points(elements: list[dict]) -> np.ndarray:
+    """Return lat, lon rows: each node, and the centre of each way or relation."""
     found = [np.empty((0, 2))]
     for element in elements:
-        if "geometry" in element:
-            line = np.array([[point["lat"], point["lon"]] for point in element["geometry"]])
-            found.append(_along(line, step_deg))
-        elif "center" in element:
+        if "center" in element:
             found.append(np.array([[element["center"]["lat"], element["center"]["lon"]]]))
         elif "lat" in element:
             found.append(np.array([[element["lat"], element["lon"]]]))
     return np.concatenate(found)
 
 
-def _along(line: np.ndarray, step_deg: float) -> np.ndarray:
-    """Return points along a line, with no gap larger than `step_deg`."""
-    if len(line) < 2:
-        return line
-    start, end = line[:-1], line[1:]
-    steps = np.maximum(np.ceil(np.abs(end - start).max(axis=1) / step_deg), 1).astype(int)
-    segment = np.repeat(np.arange(len(start)), steps)
-    share = (np.arange(steps.sum()) - np.repeat(np.cumsum(steps) - steps, steps)) / steps[segment]
-    points = start[segment] + share[:, None] * (end[segment] - start[segment])
-    return np.concatenate([points, line[-1:]])
+def crossed_cells(line: np.ndarray, grid: Grid) -> tuple[np.ndarray, np.ndarray]:
+    """Return the row and the column of each cell that a line goes through, with repeats.
+
+    `line` has lat, lon rows. A segment is cut where it crosses a line of the grid. Each part
+    between two cuts is in one cell: the cell of its middle. Thus a segment that goes through
+    the corner of a cell for a short distance also marks that cell. A part of no length, where
+    a segment only touches a corner, marks no cell.
+    """
+    place = np.column_stack(
+        [(grid.north - line[:, 0]) / grid.pixel_deg, (line[:, 1] - grid.west) / grid.pixel_deg]
+    )
+    if len(place) < 2:
+        return tuple(np.floor(place).astype(int).T)
+    start, end = place[:-1], place[1:]
+    count = len(start)
+    segment, share = [np.arange(count)] * 2, [np.zeros(count), np.ones(count)]
+    for axis in (0, 1):
+        low = np.floor(np.minimum(start[:, axis], end[:, axis])) + 1
+        high = np.ceil(np.maximum(start[:, axis], end[:, axis])) - 1
+        cuts = np.maximum(high - low + 1, 0).astype(int)
+        index = np.repeat(np.arange(count), cuts)
+        step = np.arange(cuts.sum()) - np.repeat(np.cumsum(cuts) - cuts, cuts)
+        change = end[index, axis] - start[index, axis]
+        segment.append(index)
+        share.append((low[index] + step - start[index, axis]) / change)
+    segment, share = np.concatenate(segment), np.concatenate(share)
+    order = np.lexsort((share, segment))
+    segment, share = segment[order], share[order]
+    part = (segment[1:] == segment[:-1]) & (share[1:] > share[:-1])
+    middle = (share[:-1][part] + share[1:][part]) / 2
+    chosen = segment[:-1][part]
+    middles = start[chosen] + middle[:, None] * (end[chosen] - start[chosen])
+    return tuple(np.floor(middles).astype(int).T)
 
 
 def on_grid(points: np.ndarray, grid: Grid) -> np.ndarray:

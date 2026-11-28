@@ -69,11 +69,20 @@ def complete_days(starts: list[int], year: int, month: int) -> int:
     if the product has each of its hours. The last hour is not sufficient: the product can have
     it before the other hours (`docs/sources.md` section 8.21).
     """
-    hours = Counter(datetime.fromtimestamp(start / 1000, UTC).date() for start in starts)
+    hours = day_hours(starts)
     count, days = 0, monthrange(year, month)[1]
     while count < days and hours[date(year, month, count + 1)] == DAY_HOURS:
         count += 1
     return count
+
+
+def day_hours(starts: list[int]) -> Counter:
+    """Return the number of different hours of each day. Two images of one hour count one time."""
+    hours = {
+        datetime.fromtimestamp(start / 1000, UTC).replace(minute=0, second=0, microsecond=0)
+        for start in starts
+    }
+    return Counter(hour.date() for hour in hours)
 
 
 def has_day(day: date, project: str) -> bool:
@@ -81,7 +90,7 @@ def has_day(day: date, project: str) -> bool:
     ee.Initialize(project=project)
     start = ee.Date(day.isoformat())
     hours = ee.ImageCollection(ASSET).filterDate(start, start.advance(1, "day"))
-    return hours.size().getInfo() == DAY_HOURS
+    return day_hours(hours.aggregate_array("system:time_start").getInfo())[day] == DAY_HOURS
 
 
 def _save_month(raw_dir: Path, last: date, complete: bool) -> list[Path]:
