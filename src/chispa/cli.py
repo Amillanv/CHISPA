@@ -11,21 +11,18 @@ from functools import partial
 from dotenv import load_dotenv
 
 from chispa import (
-    answers,
     bucket,
     checks,
     config,
+    engine,
     forecast_checks,
-    forecast_live,
     live,
-    polls,
     watch,
 )
-from chispa.build import add_live, build_store
+from chispa.build import build_store
 from chispa.evaluation import scores
 from chispa.evaluation.report import write_summary, write_tables
 from chispa.evaluation.run import evaluate
-from chispa.fusion import LEVELS, fuse
 from chispa.grid import layer_grid, pantanal_grid
 from chispa.sources import (
     border,
@@ -45,7 +42,7 @@ from chispa.sources import (
     settlements,
     weather,
 )
-from chispa.store import clear_stale, open_store, read_detections, replace_fusion, stale_years
+from chispa.store import open_store
 from chispa.web import server
 
 YEAR_SOURCES = ("firms", "goes", "goes_mask", "inpe", "passes", "scars", "burnday", "landcover")
@@ -237,18 +234,7 @@ def run_build(offline: bool) -> None:
 
 def run_fuse(year: int) -> None:
     """Replay the detections that became available in one year and save the events."""
-    store = open_store(config.STORE_PATH)
-    start, end = datetime(year, 1, 1, tzinfo=UTC), datetime(year + 1, 1, 1, tzinfo=UTC)
-    # An event id is the year, then a number. Thus the ids of two years do not collide.
-    first_id = year * config.EVENT_IDS_OF_A_YEAR
-    fusion = fuse(read_detections(store, start, end), first_id)
-    replace_fusion(store, (first_id, first_id + config.EVENT_IDS_OF_A_YEAR), fusion)
-    events, _, memberships, merges = fusion
-    levels = {level: sum(event.level == level for event in events) for level in LEVELS}
-    issued = len(events) + len(merges)
-    print(
-        f"{year}: {len(memberships)} detections, {issued} alerts, {len(events)} events, {levels}."
-    )
+    print(engine.fuse_year(open_store(config.STORE_PATH), year))
 
 
 def run_evaluate(year: int) -> None:
@@ -286,23 +272,6 @@ def run_poll(since: datetime | None) -> None:
 
 
 def run_update() -> None:
-    """Add the detections of the live logs to the store, then make the events again for each
-    year with a mark: its events are older than its detections. Then make the growth forecast
-    of each new look, and the answer file of each alert with a new moment."""
-    now = datetime.now(UTC)
-    store = open_store(config.STORE_PATH)
-    new, rejected = add_live(config.RAW_DIR, store)
-    print(f"store: {new} new detections, {rejected} rows rejected.")
-    # In January a log of December can get a row: then the year before has a mark also.
-    # The replay of a year from its start is simple. It gets slow when the year has much data.
-    # The mark of a year goes only after its fusion: an update that stops makes it the next time.
-    for year in stale_years(store):
-        run_fuse(year)
-        clear_stale(store, year)
-    status = polls.status(config.RAW_DIR, now)
-    if status["late_at"] is None or now > datetime.fromisoformat(status["late_at"]):
-        newest = status["complete_pass_at"] or "no pass"
-        print(f"live: LATE. The newest pass with no failure: {newest}. Do a check of the poller.")
-    print(forecast_live.update(config.STORE_PATH, config.RAW_DIR, datetime.now(UTC)))
-    project = os.environ.get("EE_PROJECT")
-    print(answers.update(config.STORE_PATH, config.RAW_DIR, datetime.now(UTC), project))
+    """Do one pass of the engine: the store, the events, the growth forecast, the answer files
+    and the outcomes (`engine.py`). Each step gives one line."""
+    print("\n".join(engine.run(datetime.now(UTC), os.environ.get("EE_PROJECT"))))

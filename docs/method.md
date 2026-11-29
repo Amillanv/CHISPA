@@ -2265,7 +2265,7 @@ trees, as the event record loads the model of the confidence. The rule is for th
    file does not change. A look gets a second file when a forecast has more pixels, because a second satellite
    came, or more fronts with a chance, or other trees. The first forecast stays as we gave it.
    `chispa update` makes a new file only for more pixels: after a new fit, `chispa forecast --live` makes it.
-6. `chispa update` makes the file of each new look as its last step, in each update. It does not fit the trees:
+6. `chispa update` makes the file of each new look in each pass (section 11.44). It does not fit the trees:
    if the saved trees are not those of now, it says so, and `chispa forecast --trees` fits them.
    If a layer or the weather is absent, it says so, and the next update does the step again.
 7. The field `forecast` of the event record is the forecast of the newest look that has a front of the event. It
@@ -3652,6 +3652,31 @@ The rules:
 - An answer has no score yet: the files are data that no model has read. Not built: the command that scores
   them against the map (`PLAN.md`).
 - The first files were made late, in one pass: `made_at` says how late. Their inputs are those of the moment.
+
+### 11.44 One pass of the engine
+
+`chispa update` does one pass of `engine.py`. The poller records each new detection in the live logs (`live.py`).
+A pass does the rest with no person. Its steps, in sequence:
+
+1. Store: put the new rows of the live logs into the store.
+2. Events: make the events again for each year with new detections.
+3. Poller: say if the poller is late. The answers of a pass are then older than they look.
+4. Forecast: make the growth forecast of each new look (section 11.29).
+5. Answers: make the answer file of each alert with a new moment (section 11.43). The step gets the weather
+   that is absent first, then it reads files only.
+6. Outcomes: one time in 24 hours, look for a new month of the Monitor map. With a new month, make the rows
+   after 1 September 2026 again, with their outcomes: the factor of the confidence reads them.
+
+The rules:
+
+- A pass fits no model. `chispa fit` fits the parts, and `chispa forecast --trees` the trees of the forecast.
+  A part or a forecast with no saved file of now gives no answer and says so. The other steps continue.
+- Each step gives one line, and each step writes a row in `data/engine_log.csv`: the time of the pass, the step,
+  its seconds and its line. The log is the memory of the engine: it has no other state.
+- A step that fails does not stop the pass, but the store and the events: each later step reads them. The next
+  pass does a failed step again.
+- A pass with no new detection: 8 seconds with the look for a month of the map, and 710 MB (2026-11-29, one run).
+  A pass with a new alert reads the layers of its place: 2.2 GB in the one run with 3 new moments.
 
 ## 12. Agent and MCP rules
 

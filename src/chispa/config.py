@@ -610,6 +610,10 @@ POOL_COMPARE_YEARS = (2025, 2026)
 MODELS_DIR = DATA_DIR / "models"
 # One file for each alert at each moment, with the answer of each part as we gave it.
 ANSWERS_DIR = DATA_DIR / "answers"
+# The log of the engine: one row for each step of each pass (`engine.py`).
+ENGINE_LOG_PATH = DATA_DIR / "engine_log.csv"
+# A pass looks one time in this many hours for a new month of the Monitor map.
+OUTCOMES_CHECK_HOURS = 24
 
 # An alert gets its answer file if its moment was in this many days before now.
 RISK_LIVE_DAYS = 30

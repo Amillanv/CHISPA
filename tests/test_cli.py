@@ -2,7 +2,6 @@
 
 import pytest
 
-from chispa import cli
 from chispa.cli import NOT_BUILT, main
 
 
@@ -32,17 +31,3 @@ def test_poll_does_not_read_back_to_before_the_live_logs():
     with pytest.raises(SystemExit) as stop:
         main(["poll", "--since", "2026-11-01T00:00:00+00:00"])
     assert "The live logs start on 2026-11-20" in str(stop.value)
-
-
-def test_update_makes_the_forecast_and_then_the_answer_files(monkeypatch, capsys):
-    monkeypatch.setattr(cli, "open_store", lambda path: None)
-    monkeypatch.setattr(cli, "add_live", lambda raw_dir, store: (0, 0))
-    monkeypatch.setattr(cli, "stale_years", lambda store: [])
-    status = {"late_at": None, "complete_pass_at": None}
-    monkeypatch.setattr(cli.polls, "status", lambda raw_dir, now: status)
-    monkeypatch.setattr(cli.forecast_live, "update", lambda *arguments: "forecast")
-    # The last step makes the answer file of each new moment, from the saved parts.
-    monkeypatch.setattr(cli.answers, "update", lambda *arguments: "answers")
-    cli.run_update()
-    found = capsys.readouterr().out.splitlines()[-2:]
-    assert found == ["forecast", "answers"]

@@ -97,9 +97,16 @@ def write_years(year_rows: Callable, folder: Path) -> list[str]:
             line + f"{out} alerts are not units: their first detection is not in the region."
         )
     year = config.RISK_TEST_YEAR
-    rows, path = year_rows(year, after=True)[0], folder / AFTER.format(year=year)
+    rows = year_rows(year, after=True)[0]
+    write_after(rows, folder, year)
+    lines.append(f"{year}, after the time of the test: {len(rows)} rows with a known outcome.")
+    return lines
+
+
+def write_after(rows: list[dict], folder: Path, year: int) -> None:
+    """Write the rows of the test year after the time of the test. With no row, the file of an
+    older run goes: the map has no outcome after that time."""
+    path = folder / AFTER.format(year=year)
     path.unlink(missing_ok=True)
     if rows:
         write(rows, path)
-    lines.append(f"{year}, after the time of the test: {len(rows)} rows with a known outcome.")
-    return lines
