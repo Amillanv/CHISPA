@@ -14,13 +14,13 @@ from scipy import stats
 
 from chispa import confidence, config
 from chispa.evaluation.match import Fields, Pairs
-from chispa.evaluation.moments import at_moments, load_merges
 from chispa.evaluation.report import share
 from chispa.evaluation.run import prepare
 from chispa.fusion import LEVELS
-from chispa.inputs import alert_detections, alert_inputs, alert_layers
+from chispa.inputs import alert_detections, alert_inputs, alert_layers, alert_moments
+from chispa.inputs.alert_moments import at_moments, load_merges, year_times
 
-MOMENTS = confidence.MOMENTS
+MOMENTS = alert_moments.MOMENTS
 FIFTHS = 5
 TOP_SHARE = 0.1  # The part of the events with the largest values that a brigade can go to first.
 
@@ -34,7 +34,7 @@ def moment_rows(detections: Fields, merges: list, links: tuple, layers: alert_la
     `own_fires` has only the fires that the detections of the alert at the moment match.
     """
     fires_of, (first_link, link_fire) = links
-    limits = confidence.moment_seconds()
+    limits = alert_moments.moment_seconds()
     counts, place = alert_detections.activity(detections)
     rows = {moment: [] for moment in MOMENTS}
     for moment, alert, own, chosen in at_moments(detections, merges, limits):
@@ -211,7 +211,7 @@ def year_rows(
     """
     detections, pairs, fires = matched or prepare(year, store_path, raw_dir)[:3]
     layers = alert_layers.load_places(raw_dir, alert_layers.cover_year(year))
-    merges = load_merges(sqlite3.connect(store_path), year)
+    merges = load_merges(sqlite3.connect(store_path), *year_times(year))
     links = (event_fires(detections, pairs, fires), detection_fires(detections, pairs, fires))
     return moment_rows(detections, merges, links, layers), (detections, pairs, fires)
 

@@ -2,8 +2,8 @@
 
 `alert_inputs.py` makes the inputs of an alert. This module reads the detections: the sensors
 and the hours of an alert, its newest advance, its marks, and the detections near it in the
-days before. The validation reads all alerts of a year as arrays, and the live answer reads
-one alert from the store: the two give the same detections to the same functions.
+days before. `alert_moments.py` reads the detections of a span of time from the store as
+arrays, and the functions of this module read those arrays.
 It imports no model. `docs/method.md` sections 11.15 and 11.22 give the rules.
 """
 
@@ -105,13 +105,51 @@ def distance_m(own: tuple, other: tuple) -> np.ndarray:
     return cKDTree(fronts.metres(*own)).query(fronts.metres(*other))[0]
 
 
+def near_earlier(detections: dict, positions: np.ndarray, alert: int) -> dict | None:
+    """Return the nearest detection of an earlier alert near this alert, or None.
+
+    `detections` has the detections of a span in the region, in the sequence of the time when
+    CHISPA had them, and `positions` those of the event of the alert at the moment. A detection
+    counts if it was available before the first detection of the alert and not more than some
+    days before it, and if it is not in the event. `config.py` has the days and the distance.
+    """
+    available, lat, lon = (detections[name] for name in ("available", "lat", "lon"))
+    start = int(available[positions[detections["issued"][positions] == alert]].min())
+    window = start - config.RISK_NEAR_EARLIER_DAYS * DAY_S
+    others = np.arange(*np.searchsorted(available, [window, start], side="left"))
+    reach = config.RISK_NEAR_EARLIER_M / 100_000  # In degrees: more than the distance.
+    in_box = lat[others] >= lat[positions].min() - reach
+    in_box &= lat[others] <= lat[positions].max() + reach
+    in_box &= lon[others] >= lon[positions].min() - reach
+    in_box &= lon[others] <= lon[positions].max() + reach
+    others = others[in_box]
+    others = others[~np.isin(others, positions)]
+    if not len(others):
+        return None
+    distance = distance_m((lat[positions], lon[positions]), (lat[others], lon[others]))
+    near = distance <= config.RISK_NEAR_EARLIER_M
+    if not near.any():
+        return None
+    nearest, issued = int(distance.argmin()), detections["issued"][others]
+    # The count and the sensor families are those of the alert that the answer names.
+    of_nearest = near & (issued == issued[nearest])
+    return {
+        "alert": int(issued[nearest]),
+        "distance_m": round(float(distance[nearest])),
+        "hours_before": round((start - int(available[others[nearest]])) / 3600, 1),
+        "detections": int(of_nearest.sum()),
+        "sensor_families": sorted(set(detections["family"][others][of_nearest].tolist())),
+        "earlier_alerts": len(set(issued[near].astype(int).tolist())),
+    }
+
+
 def near_before(store: sqlite3.Connection, found: dict, alert: int, inside: Biome) -> int:
     """Return the fire activity near one alert, from the store: the detections in the biome
     near its first detection, in the days before the day of that detection.
 
-    It is the count of `near_count`, for the path that reads one alert. The days count by the
-    time when a detection became available. The cells are the cell of the first detection and
-    the 8 cells around it (`config.py`).
+    It is the count of `near_count`, for the event record: it reads one event, and not a
+    span. The days count by the time when a detection became available. The cells are the cell
+    of the first detection and the 8 cells around it (`config.py`).
     """
     own = np.nonzero(found["issued"] == alert)[0]
     first = own[0] if len(own) else 0
@@ -137,23 +175,20 @@ def _text(seconds: float) -> str:
 def activity(detections: dict) -> tuple[np.ndarray, tuple]:
     """Return the number of detections in each day and each cell, and how to find a cell.
 
-    It is for the path that reads all alerts of a year: `near_count` reads it. The count is by
-    the day when a detection became available. Thus the count of the days before a day uses
-    only data that existed on that day.
+    `detections` has the detections of a span in the region, and `near_count` reads the
+    answer. The count is by the day when a detection became available. Thus the count of the
+    days before a day uses only data that existed on that day.
     """
     west, south, east, north = config.PANTANAL_BOX
     side = config.CONFIDENCE_NEAR_CELL_DEG
     days = (detections["available"] // DAY_S).astype(int)
     rows = ((detections["lat"] - south) / side).astype(int) + 1  # One free cell at each edge.
     cols = ((detections["lon"] - west) / side).astype(int) + 1
-    shape = (
-        days.max() - days.min() + 1,
-        int((north - south) / side) + 3,
-        int((east - west) / side) + 3,
-    )
+    first, last = (int(days.min()), int(days.max())) if len(days) else (0, 0)
+    shape = (last - first + 1, int((north - south) / side) + 3, int((east - west) / side) + 3)
     counts = np.zeros(shape, dtype=np.int32)
-    np.add.at(counts, (days - days.min(), rows, cols), 1)
-    return counts, (int(days.min()), south, west, side)
+    np.add.at(counts, (days - first, rows, cols), 1)
+    return counts, (first, south, west, side)
 
 
 def near_count(counts: np.ndarray, place: tuple, time_s: float, lat: float, lon: float) -> int:
@@ -168,11 +203,11 @@ def near_count(counts: np.ndarray, place: tuple, time_s: float, lat: float, lon:
 
 
 def first_of_each(detections: dict) -> dict[int, int]:
-    """Return, for each alert, the position of its first detection in the arrays of a year.
+    """Return, for each alert, the position of its first detection in some arrays.
 
     Of the detections with the first time when CHISPA had them, it is the first in the sequence
-    of the observation time, the latitude and the longitude: the rule of
-    `risk_files.first_detection`, for all alerts of a year. No id of the store is in this rule.
+    of the observation time, the latitude and the longitude. No id of the store is in this
+    rule: an id can go to a different alert when the store gets older rows.
     """
     names = ("lon", "lat", "observed", "available", "issued")  # The last name sorts first.
     order = np.lexsort(tuple(detections[name] for name in names))
@@ -181,27 +216,12 @@ def first_of_each(detections: dict) -> dict[int, int]:
 
 
 def in_sequence(found: dict) -> dict:
-    """Return the detections of an alert in one fixed sequence: by the time when CHISPA had
-    them, then the observation time, the place, the source and the platform.
+    """Return some detections in one fixed sequence: by the time when CHISPA had them, then
+    the observation time, the place, the source and the platform.
 
     Two detections can have one time. An input that reads "the first" then gets the same
-    detection from each path, whatever the sequence of the rows in the store.
+    detection, whatever the sequence of the rows in the store.
     """
     names = ("platform", "source", "lon", "lat", "observed", "available")
     order = np.lexsort(tuple(found[name] for name in names))
     return {name: values[order] for name, values in found.items()}
-
-
-def activity_of(store: sqlite3.Connection, times: tuple[float, float], inside: Biome) -> tuple:
-    """Return the answer of `activity` for each detection of the store in the region that
-    became available from one time to before a second time, in seconds.
-
-    The arrays of a year have only the events of that year. An alert of the first days of
-    January needs the detections of December: they are in the store.
-    """
-    span = tuple(_text(time) for time in times)
-    query = "SELECT lat, lon, CAST(strftime('%s', available_at) AS INTEGER) FROM detections"
-    rows = store.execute(f"{query} WHERE available_at >= ? AND available_at < ?", span)
-    lat, lon, available = (np.array(column) for column in zip(*rows.fetchall(), strict=True))
-    keep = inside(lat, lon)
-    return activity({"lat": lat[keep], "lon": lon[keep], "available": available[keep]})

@@ -8,7 +8,7 @@ rules of the layers.
 """
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -16,7 +16,7 @@ from scipy import ndimage
 
 from chispa import config
 from chispa.grid import Grid, layer_grid, pantanal_grid
-from chispa.sources import border, burned, landcover, monitor, protected, settlements
+from chispa.sources import border, burned, landcover, monitor, protected, settlements, weather
 
 RAIN = tuple(f"rain_{days}d_log" for days in config.RISK_RAIN_DAYS)
 WEATHER_BEFORE = (*RAIN, "no_rain_days_log", "wind_before_kmh", "vpd_before_kpa")
@@ -106,6 +106,50 @@ def late_weather_inputs(series: dict[str, np.ndarray], today: int) -> dict[str, 
     if late_day < max(config.RISK_RAIN_DAYS):
         raise ValueError("The weather series starts too late for this alert. Read more days.")
     return {f"{name}_late": value for name, value in weather_before(series, late_day).items()}
+
+
+Cell = tuple[int, int]  # The row and the column of a cell of the weather grid.
+
+
+@dataclass(frozen=True)
+class Weather:
+    """The weather of each day from a first day: ERA5-Land on its grid, then, for some cells,
+    the days that ERA5-Land does not have yet, from Open-Meteo."""
+
+    start: date
+    days: dict[str, np.ndarray]  # Each measure of ERA5-Land: days, rows, columns.
+    later: dict[Cell, dict[str, np.ndarray]]  # Each measure of the days after ERA5-Land.
+
+
+def weather_on_disk(raw_dir: Path, first: date, last: date) -> Weather:
+    """Return the weather of ERA5-Land on disk for the rows with a moment from one day to a
+    second day. It starts before the longest sum of rain of the first day."""
+    longest = max(config.RISK_RAIN_DAYS) + config.RISK_WEATHER_LATE_DAYS + 31
+    start = (first - timedelta(days=longest)).replace(day=1)
+    return Weather(start, weather.read_days(raw_dir, start, last), {})
+
+
+def weather_cell(lat: float, lon: float) -> Cell:
+    """Return the cell of the weather grid of a place."""
+    row, col = weather.weather_grid().rows_cols(lat, lon)
+    return int(row), int(col)
+
+
+def late_weather_of(found: Weather, cell: Cell, day: date) -> tuple[dict | None, int]:
+    """Return the weather inputs of a row with its moment on a day, and how many of their days
+    are from Open-Meteo. None: the weather has no value in the cell, for example on water."""
+    series = {name: layer[:, cell[0], cell[1]] for name, layer in found.days.items()}
+    era5, more = len(series["rain_mm"]), found.later.get(cell)
+    if more is not None:
+        series = {name: np.concatenate([values, more[name]]) for name, values in series.items()}
+    today = (day - found.start).days
+    late_day = today - config.RISK_WEATHER_LATE_DAYS
+    if len(series["rain_mm"]) < late_day:
+        raise RuntimeError("The weather does not have each day before this alert. Try again.")
+    late = late_weather_inputs(series, today)
+    # Only the days that the inputs read: the longest input is the rain of some days.
+    from_open_meteo = min(max(late_day - era5, 0), max(config.RISK_RAIN_DAYS))
+    return (None if np.isnan(list(late.values())).any() else late), from_open_meteo
 
 
 def burned_layers(shares: list[np.ndarray]) -> dict[str, np.ndarray]:

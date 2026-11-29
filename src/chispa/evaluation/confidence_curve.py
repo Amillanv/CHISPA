@@ -21,9 +21,9 @@ from chispa.evaluation.confidence import (
     separation,
     top_tenth,
 )
-from chispa.evaluation.moments import load_merges
 from chispa.evaluation.run import biome_detections, prepare
 from chispa.inputs import alert_layers
+from chispa.inputs.alert_moments import load_merges, year_times
 
 
 def curve_table(rows: dict[str, list], models: dict[str, dict], outcome_of: tuple) -> list[dict]:
@@ -77,7 +77,7 @@ def curve_tables(year: int, store_path: Path, raw_dir: Path, burned: dict) -> di
         nothing = np.zeros(len(detections["event"]) + 1, dtype=int), np.array([], dtype=int)
         links = ({}, nothing)
     layers = alert_layers.load_places(raw_dir, alert_layers.cover_year(year))
-    merges = load_merges(sqlite3.connect(store_path), year)
+    merges = load_merges(sqlite3.connect(store_path), *year_times(year))
     rows = moment_rows(detections, merges, links, layers)
     path = config.CONFIDENCE_MODEL_PATH
     outcome_of = (burned, year in config.YEAR_ROLES)

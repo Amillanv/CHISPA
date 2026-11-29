@@ -234,13 +234,15 @@ form: its section says which, and `PLAN.md` has the steps that bring each part t
 10. The condition. It says which units the question is for: all alerts, an alert with a new fire, an alert with
     only GOES detections, a front. A model learns only from the units of its condition. A model of a later
     question does not put "is it a fire" into its answer: the confidence has that question.
-11. The inputs from one place. One layer makes the inputs of a unit at a moment: the folder `inputs/`, between
-    the sources and the models. For an alert it has `alert_inputs.py`, with `alert_detections.py` for what the
-    detections say and `alert_layers.py` for the place, the burned ground and the weather. The inputs of a
-    front are in `front_inputs.py`, which is not in the folder yet. The layer reads the sources and the store,
-    and it imports no model: a model imports the layer. The fit, the validation and the live answer call it,
-    and a test compares the inputs that a recorded alert gets from the two paths. A model reads a part of
-    those inputs. It reads no value of a different model.
+11. The row from one place. One layer makes the row of a unit at a moment: the folder `inputs/`, between the
+    sources and the models. For an alert, one function of `alert_inputs.py` makes the row: the facts of the
+    alert, its marks and its inputs. `alert_moments.py` reads the store one time for a span of time.
+    `alert_detections.py` has what the detections say, and `alert_layers.py` has the place, the burned ground
+    and the weather. The pool reads a year as one span, and the live step reads the last days: the two call
+    that one function. Thus a recorded alert and an alert of now have one path, and no table compares two
+    paths. The inputs of a front are in `front_inputs.py`, which is not in the folder yet. The layer reads
+    the store and the raw files, and it imports no model: a model imports the layer. A model reads a part of
+    the inputs of a row. It reads no value of a different model.
 12. The roles. Each part has its inputs (rule 11), a fit that a command runs, a validation on recorded years, a
     live answer for one unit, and a score of the saved live answers against what came. A live answer is a file
     that does not change, with its moment, the time when we made it and the mark of its model. It is a
@@ -846,7 +848,7 @@ If this is false, the number adds nothing to a count, and the facts stay with no
 - The list of protected land is the list of today (section 8.14). An area that got its status after an event still
   gives points to that event. A new download can give a different list.
 
-The unit of the check is an alert as it was at the evaluation time (`evaluation/moments.py`), not an event of the end
+The unit of the check is an alert as it was at the evaluation time (`inputs/alert_moments.py`), not an event of the end
 of the year. Two alerts that merged later are two rows. An alert that was a part of an older event at that time gives no row.
 The first runs used the events of the end of the year. A review found that error. The steps in `config.py` and each
 number below come from the corrected unit, on 2026-11-23.
@@ -968,7 +970,7 @@ The measures in the table `confidence`, for the probability and for the level:
   `top_tenth_own_fires` counts only the fires that the detections of each alert at the moment match.
   Many alerts can match one large fire, thus a count of alerts alone can look better than it is.
 
-The unit is an alert as it was at the moment (`evaluation/moments.py`). The numbers below are for that unit.
+The unit is an alert as it was at the moment (`inputs/alert_moments.py`). The numbers below are for that unit.
 
 What 2023 and 2024 show. This is tuning, not the test. The weights are from 2023:
 
@@ -1433,7 +1435,7 @@ The size and the alerts:
 2. The limits are 10, 100 and 1000 hectares (`config.RISK_CLASS_LIMITS_HA`). A fire of 10 hectares is the smallest
    counted fire: that model asks if the alert has a new fire. The tables of this section and the rule of section
    11.22 have the limits 100 and 1000 hectares. A limit of 10 000 hectares has no model: a year has 2 to 27 such fires.
-3. An alert is the event as it was at the moment (`evaluation/moments.py`). It is in one of three groups.
+3. An alert is the event as it was at the moment (`inputs/alert_moments.py`). It is in one of three groups.
    New fire: the alert had the first detection that matches a counted fire, and its size is the largest such fire.
    No mapped fire: its size is 0. Known fire: its detections match a counted fire that a different alert saw first.
 4. An alert on a known fire is left out: the question has no meaning for it. Thus one fire gives its area to a
@@ -2755,7 +2757,7 @@ front. `chispa forecast --front-chance` makes the tables `front_chance`, `front_
 "The live chance" below has its rules.
 
 1. A row is an alert in the biome at moment 0: one pass gap after its first detection was available
-   (section 11.15). The alert is the event as it was then (`moments.py`). It is a row if each detection of
+   (section 11.15). The alert is the event as it was then (`inputs/alert_moments.py`). It is a row if each detection of
    its event at that moment is a GOES detection.
 2. The answer of a row is yes if its event has a front at moment 24: 24 hours after its first detection was
    available (`config.py`). A front is a VIIRS pixel of FIRMS that was available then (section 11.26, rule 10).
@@ -2893,8 +2895,8 @@ a check of that.
    2024 again with no change: only their stamps are new. The test years did not run again.
 2. The inputs of an alert are those in the file of its growth risk at 30 minutes (section 11.35, rule 7): the
    two parts have the same inputs at that moment. An alert gets a chance if those inputs say one sensor
-   family, and that family is GOES. An alert with no answer of the growth risk gets no chance: its first
-   detection is not in the biome, or it is a part of an older event, or its place has no weather.
+   family, and that family is GOES. An alert with no answer of the growth risk gets no chance: it is not a
+   unit (section 7.4, rule 8), or it is a part of an older event, or its place has no weather.
 3. Each chance is one file in `data/front_chances`, with the name of the file of the growth risk of its alert.
    A file does not change. It has the chance, the mark of the model and the time of the file of the inputs.
    It has the time when the update made it (`made_at`), and the time `until`: 24 hours after CHISPA had the
@@ -2915,9 +2917,8 @@ a check of that.
   of the test). `PLAN.md` has a check of the same alerts at the two delays.
 - A file can be later than the moment of its alert, and later than the first VIIRS pixel of its event:
   `made_at` says how late. Its inputs are those of the moment. A score must take the late files apart.
-- The check of the live inputs is that of the growth risk (table `risk_live_inputs`, section 11.35): it has the
-  30 inputs of the chance. It is for the alerts of that test, not only for those that only GOES started.
-  `PLAN.md` has a check outside the repository for the alerts of this part.
+- The inputs of a live alert come from the function that makes the rows of the pool (section 7.4, rule 11).
+  The model of this chance learned from the rows of the evaluation, not from the pool yet (`PLAN.md`).
 - The evaluation has the detections of one year. A live alert of the first days of January also has the
   detections of December in its count of detections near it (section 11.35). No row of the model had them.
 - In the test the stated chances were too low by approximately one part in ten. The band from 0.1 to 0.2 had
@@ -2935,22 +2936,25 @@ a check of that.
 `risk_live.py` makes the growth risk of sections 11.21 to 11.24 for the alerts of now. `chispa update` makes it for
 each alert with a new moment, and the event record has it (section 7.3). The owner asked for this path and agreed
 to the field on 2026-11-27. The modules of the path (`risk.py`, `risk_files.py`, `risk_weather.py` and
-`risk_live.py`) import no module of the evaluation: a test does a check of that. `risk.py` has the inputs, the
-factor and the sequence of the limits, and the evaluation uses the same functions.
+`risk_live.py`) import no module of the evaluation: a test does a check of that. `risk.py` has the factor and
+the sequence of the limits, and the evaluation uses the same functions. The row of an alert comes from
+`inputs/alert_inputs.py`: the function that makes the rows of the pool (section 7.4, rule 11).
 
 The rules:
 
 1. An alert gets an answer at each of its two moments: 30 minutes and 24 hours after the time when CHISPA had its
    first detection. The answer uses the event of the alert as it was at the moment (`issued.py`), with the
    detections in the biome that were available then. An alert that is a part of an older event at the moment
-   gets no answer. An alert whose first detection is not in the biome gets no answer.
+   gets no answer: its file has the reason. An alert whose first detection is not in the biome is not a unit
+   (section 7.4, rule 8), and it gets no file. Before 2026-11-29 such an alert got a file with the reason.
 2. The saved file `data/risk_models.json` has the six models of section 11.24, with the weights of each year with
    an annual map. It has the values of the alerts that gave the weights: the rank of a new value comes from them.
    It has the known outcomes of the older alerts of each year that the window of an answer can read. An outcome comes from the
    Monitor map with the months that it has now, by the rules of the replay (section 11.25). The value of an older
    alert comes from the models of the years with an annual map before its year. An alert after the last month
    of the map is not an older alert with an outcome: with a map that is late, it must not count as "no fire".
-3. The inputs are those of section 11.22. The weather is ERA5-Land to its last day on disk. If an alert needs a
+3. The inputs are those of the row of the alert, with the maps as they existed on the day of the moment
+   (section 7.4, rule 3). The weather is ERA5-Land to its last day on disk. If an alert needs a
    later day, the update gets the files of ERA5-Land again. A day that ERA5-Land does not have yet comes from
    Open-Meteo, with the model IFS, for the weather cell of the alert. The answer has the number of those days.
 4. An alert is near an earlier alert if a detection of a different alert is not farther than 1 km from one of its
@@ -3030,18 +3034,14 @@ later run.
   in the test of 2026. The largest share of a year is that of 2023. The table of the first run also counted
   the alerts on a known fire that saw a different fire first: a review found that, and the counts were larger.
 
-The check of the path (table `risk_live_inputs` of 2026, made by `chispa risk --test-run`). It reads each alert of
-the test through the live path, and it compares each input and each mark with those of the evaluation. It reads
-no outcome.
-At 30 minutes the test has 890 alerts, and the live path gave inputs to 871 of them. 859 of the 871 have each input
-the same, to 0.000001, and 865 have the same marks. At 24 hours: 865 alerts, 846 with inputs, 833 with each input
-the same and 842 with the same marks. The first detection of the 19 other alerts is not in the biome: the evaluation
-counts such an alert from its first detection in the biome, and rule 1 gives it no answer. The input that differs
-for the most alerts is the count of the detections near the alert: 12 alerts at each moment. `PLAN.md` has a
-check of their months: most are alerts of January, which is the limit of the detections of one year below.
-Two values of an input are the same if the file of an answer has the same number for the two: an input in a
-file has 6 decimals.
+One path for the rows (2026-11-29). Before that day the live step had its own reader of the store, and the table
+`risk_live_inputs` compared its inputs with those of the evaluation: commit `803d183` has that table. Now the
+pool and the live step call one function, and the table is not made.
 
+- The saved models learned from the rows of `evaluation/risk_inputs.py`, not from the pool yet. Those rows
+  give each alert of a year the land cover and the burned ground of the year before. A row of the one function
+  has the maps as they existed on its day. For an alert from 1 July to 31 December 2026, the two rules give
+  the same maps. `PLAN.md` has the step that moves the models to the pool.
 - The level of a percentage is for the alerts that get a percentage, together. A live alert does not have the
   group of the map. Some of those alerts are on a known fire by the map: in 2019 at 30 minutes, 1080 of the 3171
   alerts on a known fire have no mark (table `risk_mark`). The percentage is for a new fire: for the group of
@@ -3080,7 +3080,7 @@ Question: when a fire of the past ended, how far was its burned ground from its 
 asset did it burn? A part that says what a fire can reach needs this answer first. The owner asked for this measure
 on 2026-11-28, with each kind of asset that we can find. It is a description of the years with a map, not a model.
 The event record has no field for it. `evaluation/reach.py` makes the tables `reach_distance`, `reach_assets` and
-`reach_near`, with the cells of each kind of asset from `reach.py`. The command `chispa reach --year` makes them
+`reach_near`, with the cells of each kind of asset from `inputs/alert_assets.py`. The command `chispa reach --year` makes them
 for one year.
 
 The rules:
@@ -3183,8 +3183,10 @@ first detection. The confidence says if an alert is a fire (section 11.15). This
 group". The owner asked for the part on 2026-11-28, and chose this form on 2026-11-29: one model, easy to explain,
 that a person reads beside the confidence. `evaluation/reach_rows.py` makes the rows, `evaluation/reach_chance.py` the
 model and its baselines, and `evaluation/reach_run.py` the scores and the table of the ranks. The command
-`chispa reach-chance` makes the tables of 2019 to 2024. `reach.py` has the facts of a place, which the live answer
-also uses (section 11.38).
+`chispa reach-chance` makes the tables of 2019 to 2024. `inputs/alert_assets.py` has the facts of a place, which
+the live answer and the row of an alert also use (section 11.38).
+A row of the pool has the two inputs of each group with the names `<group>_zone_km_log` and
+`<group>_cells_near_log`, and a mark for an alert at a group. No model reads them yet.
 
 The rules:
 
@@ -3315,8 +3317,8 @@ Not tested yet, written on 2026-11-29 for a later session. Each needs its hypoth
 `reach_live.py` gives each new alert the facts of section 11.37 for each group of assets and, for a group with a rank,
 the rank of the chance that its fire comes to the group if the alert is a fire. `chispa update` makes it after the
 growth risk, and the event record has it in the field `reach` (section 7.3), beside the field `confidence`. The owner
-asked for this path and agreed to the field on 2026-11-28. `reach.py` has the cells of the assets, the facts of a place
-and the values of the trees, and the evaluation uses the same functions. `reach_save.py` fits and saves the trees: it
+asked for this path and agreed to the field on 2026-11-28. `inputs/alert_assets.py` has the cells of the assets and the
+facts of a place. `reach.py` has the values of the trees. The evaluation uses the same functions. `reach_save.py` fits and saves the trees: it
 reads the rows of the evaluation, and `reach_live.py` gets it as a function. `reach.py` and `reach_live.py` import no
 module of the evaluation: a test does a check of that.
 

@@ -15,7 +15,8 @@ from scipy import ndimage
 from chispa import config
 from chispa.evaluation.run import prepare
 from chispa.grid import layer_grid, pantanal_grid
-from chispa.reach import KM_EAST, KM_NORTH, asset_cells, cell_km
+from chispa.inputs.alert_assets import KM_EAST, KM_NORTH, asset_cells, cell_km
+from chispa.inputs.alert_layers import cover_year
 
 Fields = dict[str, np.ndarray]
 Cells = tuple[np.ndarray, np.ndarray]  # rows, columns
@@ -31,7 +32,7 @@ def reach_tables(year: int, store_path: Path, raw_dir: Path) -> dict[str, list[d
     grid = pantanal_grid()
     far = farthest_km(owner, (grid.lats()[rows], grid.lons()[cols]), (lat, lon))
     area = fires["area_ha"][numbers]
-    held = asset_cells(raw_dir, year)
+    held = asset_cells(raw_dir, cover_year(year))
     fire_cells = (rows // config.LAYER_CELLS, cols // config.LAYER_CELLS)
     start = layer_grid().rows_cols(lat, lon)
     reached, inside = reach_of(held, owner, fire_cells, start)
@@ -163,7 +164,9 @@ def near_table(held: dict, reached: dict, inside: dict, start: Cells) -> list[di
     for kind, cells in held.items():
         distance = np.full(len(rows), np.inf)
         if cells.any():
-            distance = ndimage.distance_transform_edt(~cells, sampling=cell_km())[rows, cols]
+            distance = ndimage.distance_transform_edt(~cells, sampling=cell_km(layer_grid()))[
+                rows, cols
+            ]
         row = {"asset": kind}
         for km in config.REACH_NEAR_KM:
             near = (distance <= km) & ~inside[kind]

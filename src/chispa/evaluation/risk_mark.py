@@ -3,7 +3,7 @@
 The models of the growth risk are for an alert with a new fire. The map of a year says which
 alerts are on a known fire, and a live alert does not have that map. A live alert has the
 detections: this module gives each recorded alert the mark that a live alert gets
-(`risk_live.near_earlier`), and it compares that mark with the mark of the map.
+(`alert_detections.near_earlier`), and it compares that mark with the mark of the map.
 `docs/method.md` section 11.35 gives the rules and the hypotheses.
 """
 

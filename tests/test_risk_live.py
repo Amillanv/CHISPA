@@ -4,7 +4,6 @@ import json
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
-from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -12,8 +11,9 @@ import pytest
 from chispa import record, risk, risk_files, risk_live, risk_weather
 from chispa.fusion import fuse
 from chispa.grid import Grid
-from chispa.inputs import alert_inputs, alert_layers
+from chispa.inputs import alert_assets, alert_inputs, alert_layers
 from chispa.store import add_detections, open_store, read_detections, replace_fusion, to_text
+from tests.test_alert_inputs import RINGS
 from tests.test_fusion import KM, T0, VIIRS
 
 FIRST_ID = 2024 * 10_000_000
@@ -48,6 +48,8 @@ def settings(monkeypatch, tmp_path):
     monkeypatch.setattr("chispa.config.RISK_LIVE_DAYS", 30)
     monkeypatch.setattr("chispa.config.RISK_LIVE_DIR", tmp_path / "risks")
     monkeypatch.setattr("chispa.config.RISK_MODELS_PATH", tmp_path / "risk_models.json")
+    # The region: a box from lat -15 to -20 and from lon -60 to -55.
+    monkeypatch.setattr(alert_layers, "region_rings", lambda raw_dir: RINGS)
 
 
 def store_of(tmp_path, detections: list):
@@ -59,11 +61,9 @@ def store_of(tmp_path, detections: list):
     return connection
 
 
-def layers(south: float = -21.0) -> alert_inputs.Layers:
-    """Layers with a biome that is a box from lat -15 to a south edge, and lon -60 to -55."""
-    grid = Grid(west=-60.0, north=-15.0, pixel_deg=1.0, width=5, height=5)
-    corners = [(-60.0, -15.0), (-55.0, -15.0), (-55.0, south), (-60.0, south), (-60.0, -15.0)]
-    return alert_inputs.Layers(SimpleNamespace(grid=grid), [np.array(corners)], {})
+def due_at(store, tmp_path, now: datetime) -> list[tuple[int, str]]:
+    """The moments with no file at a time, from the span of the store that the update reads."""
+    return risk_live.due(risk_live.read_span(store, tmp_path, now), now, tmp_path / "risks")
 
 
 def past(large: list[float]) -> dict:
@@ -176,18 +176,15 @@ def test_saved_models_are_only_those_of_the_settings_of_now(tmp_path, monkeypatc
 
 def test_alert_is_due_when_its_moment_came_and_it_has_no_file(tmp_path):
     store = store_of(tmp_path, [VIIRS, FAR])
-    folder, seconds = tmp_path / "risks", int(AVAILABLE.timestamp())
-    observed = seconds - 10_800
-    near, far = (seconds, observed, -17.5, -57.5), (seconds, observed, -19.5, -57.5)
     # The two alerts were available 3 hours after T0. The first moment is 30 minutes later.
-    assert risk_live.due(store, AVAILABLE + timedelta(minutes=29), folder) == []
-    found = risk_live.due(store, AVAILABLE + timedelta(minutes=30), folder)
-    assert found == [(FIRST_ID, "0", near), (FIRST_ID + 1, "0", far)]
-    risk_files.save(answer_of("0"), folder, AVAILABLE + timedelta(minutes=31))
-    later = risk_live.due(store, AVAILABLE + timedelta(hours=24), folder)
-    assert later == [(FIRST_ID, "24", near), (FIRST_ID + 1, "0", far), (FIRST_ID + 1, "24", far)]
+    assert due_at(store, tmp_path, AVAILABLE + timedelta(minutes=29)) == []
+    found = due_at(store, tmp_path, AVAILABLE + timedelta(minutes=30))
+    assert found == [(FIRST_ID, "0"), (FIRST_ID + 1, "0")]
+    risk_files.save(answer_of("0"), tmp_path / "risks", AVAILABLE + timedelta(minutes=31))
+    later = due_at(store, tmp_path, AVAILABLE + timedelta(hours=24))
+    assert later == [(FIRST_ID, "24"), (FIRST_ID + 1, "0"), (FIRST_ID + 1, "24")]
     # A moment of more than 30 days before now gets no answer.
-    assert risk_live.due(store, AVAILABLE + timedelta(days=31, hours=1), folder) == []
+    assert due_at(store, tmp_path, AVAILABLE + timedelta(days=31, hours=1)) == []
 
 
 def test_alert_keeps_its_answer_when_its_id_goes_to_an_alert_of_the_same_poll(tmp_path):
@@ -201,7 +198,7 @@ def test_alert_keeps_its_answer_when_its_id_goes_to_an_alert_of_the_same_poll(tm
     assert (far["lat"].tolist(), near["lat"].tolist()) == ([-19.5], [-17.5])
     # The alert with the old id of the saved answer has no answer, and it is due for its own.
     assert risk_files.of_event(folder, far, FIRST_ID, now) is None
-    assert [one[:2] for one in risk_live.due(store, now, folder)] == [(FIRST_ID, "0")]
+    assert due_at(store, tmp_path, now) == [(FIRST_ID, "0")]
     # The alert of the saved answer has it with its new id.
     assert list(risk_files.of_event(folder, near, FIRST_ID + 1, now)) == ["at_30_minutes"]
 
@@ -216,68 +213,24 @@ def test_alert_of_december_has_its_last_moment_in_a_window_that_starts_in_januar
     # The window of 30 days starts on 1 January at 06:00. The alert is of 2024, and its moment
     # of 24 hours is on 1 January at 12:00.
     now = datetime(2025, 1, 31, 6, tzinfo=UTC)
-    due = risk_live.due(connection, now, tmp_path / "risks")
-    assert [one[:2] for one in due] == [(FIRST_ID, "24")]
+    assert due_at(connection, tmp_path, now) == [(FIRST_ID, "24")]
 
 
-def test_alert_near_a_detection_of_an_earlier_alert_has_the_mark(tmp_path, monkeypatch):
-    store = store_of(tmp_path, [EARLIER, VIIRS])
-    at = AVAILABLE + timedelta(minutes=30)
-    found = risk_live.event_at(store, FIRST_ID + 1, at, layers().in_biome)
-    assert found["issued"].tolist() == [FIRST_ID + 1]
-    mark = risk_live.near_earlier(store, found, FIRST_ID + 1, layers())
-    assert (mark["alert"], mark["hours_before"], mark["detections"]) == (FIRST_ID, 48.0, 1)
-    assert mark["earlier_alerts"] == 1
-    assert 495 <= mark["distance_m"] <= 505
-    assert mark["sensor_families"] == ["modis"]
-    # The earlier alert itself has no detection before it.
-    first = risk_live.event_at(store, FIRST_ID, at - timedelta(days=2), layers().in_biome)
-    assert risk_live.near_earlier(store, first, FIRST_ID, layers()) is None
-    monkeypatch.setattr("chispa.config.RISK_NEAR_EARLIER_DAYS", 1)
-    assert risk_live.near_earlier(store, found, FIRST_ID + 1, layers()) is None
-    monkeypatch.setattr("chispa.config.RISK_NEAR_EARLIER_DAYS", 14)
-    monkeypatch.setattr("chispa.config.RISK_NEAR_EARLIER_M", 400.0)
-    assert risk_live.near_earlier(store, found, FIRST_ID + 1, layers()) is None
+def test_alert_that_did_not_start_in_the_region_is_not_due(tmp_path, monkeypatch):
+    store = store_of(tmp_path, [VIIRS, FAR])
+    # The region ends at lat -18 here: the alert at lat -19.5 is not a unit, and it gets no file.
+    north = [
+        np.array([(-60.0, -15.0), (-55.0, -15.0), (-55.0, -18.0), (-60.0, -18.0), (-60.0, -15.0)])
+    ]
+    monkeypatch.setattr(alert_layers, "region_rings", lambda raw_dir: north)
+    assert due_at(store, tmp_path, AVAILABLE + timedelta(minutes=30)) == [(FIRST_ID, "0")]
 
 
-def test_mark_gives_the_sensors_of_the_alert_that_it_names(tmp_path):
-    # A second earlier alert, 4 days before and 800 m to the south, from a different sensor.
-    other = replace(
-        VIIRS,
-        lat=-17.5 - 0.8 * KM,
-        sensor_family="avhrr",
-        platform="NOAA19",
-        observed_at=T0 - timedelta(days=4),
-        available_at=T0 - timedelta(days=4) + timedelta(hours=3),
-    )
-    store = store_of(tmp_path, [other, EARLIER, VIIRS])
-    found = risk_live.event_at(
-        store, FIRST_ID + 2, AVAILABLE + timedelta(minutes=30), layers().in_biome
-    )
-    mark = risk_live.near_earlier(store, found, FIRST_ID + 2, layers())
-    # The nearest is the alert of 2 days before. The answer has its detection and its sensor,
-    # and it says that two earlier alerts are near.
-    assert (mark["alert"], mark["detections"], mark["sensor_families"]) == (
-        FIRST_ID + 1,
-        1,
-        ["modis"],
-    )
-    assert mark["earlier_alerts"] == 2
-
-
-def test_alert_that_did_not_start_in_the_biome_has_no_answer(tmp_path):
-    store = store_of(tmp_path, [VIIRS])
-    # The detection is at lat -17.5, and this biome ends at lat -17.
-    outside = layers(south=-17.0)
-    found = risk_live.event_at(store, FIRST_ID, AVAILABLE + timedelta(minutes=30), outside.in_biome)
-    assert found == risk_live.NOT_FIRST
-
-
-def weather_days(count: int, later: dict | None = None) -> risk_weather.Days:
+def weather_days(count: int, later: dict | None = None) -> alert_layers.Weather:
     """ERA5-Land days from 2024-05-01 for a grid of one cell: 1 mm of rain on each day."""
     names = ("wind_kmh", "vpd_kpa", "temp_c", "rain_mm")
     era5 = {name: np.ones((count, 1, 1)) for name in names}
-    return risk_weather.Days(date(2024, 5, 1), era5, later or {}, None)
+    return alert_layers.Weather(date(2024, 5, 1), era5, later or {})
 
 
 def test_days_that_era5_land_does_not_have_come_from_open_meteo(tmp_path, monkeypatch):
@@ -294,17 +247,16 @@ def test_days_that_era5_land_does_not_have_come_from_open_meteo(tmp_path, monkey
     more = {name: np.full((1, 2), 7.0) for name in names}
     monkeypatch.setattr("chispa.sources.openmeteo.read", lambda path: (more, None))
     # The files have the 10 days from 1 to 10 May. An alert needs the days to 10 May: no request.
-    days = risk_weather.load(tmp_path, date(2024, 5, 3), date(2024, 5, 10), {(1, 2)}, None)
+    days = risk_weather.load(tmp_path, (date(2024, 5, 3), date(2024, 5, 10), {(1, 2)}), None)
     assert (days.start, days.later, asked) == (date(2024, 5, 1), {}, [])
-    assert risk_weather.series(days, (1, 2))[1] == 10
+    assert len(days.days["rain_mm"]) == 10
     # An alert needs the days to 12 May: the two last days come from Open-Meteo, for its cell.
-    days = risk_weather.load(tmp_path, date(2024, 5, 3), date(2024, 5, 12), {(1, 2)}, None)
+    days = risk_weather.load(tmp_path, (date(2024, 5, 3), date(2024, 5, 12), {(1, 2)}), None)
     assert asked[0][2] == (date(2024, 5, 11), date(2024, 5, 12))
-    series, era5 = risk_weather.series(days, (1, 2))
-    assert (era5, series["rain_mm"].tolist()) == (10, [1.0] * 10 + [7.0, 7.0])
+    assert (len(days.days["rain_mm"]), days.later[1, 2]["rain_mm"].tolist()) == (10, [7.0, 7.0])
     # An alert of 8 May needs the days to 1 May only: the files have more days than that.
-    days = risk_weather.load(tmp_path, date(2024, 5, 1), date(2024, 5, 1), {(1, 2)}, None)
-    assert len(risk_weather.series(days, (1, 2))[0]["rain_mm"]) == 1
+    days = risk_weather.load(tmp_path, (date(2024, 5, 1), date(2024, 5, 1), {(1, 2)}), None)
+    assert len(days.days["rain_mm"]) == 1
 
 
 def test_weather_inputs_of_an_alert_stop_some_days_before_its_day(monkeypatch):
@@ -313,17 +265,17 @@ def test_weather_inputs_of_an_alert_stop_some_days_before_its_day(monkeypatch):
     monkeypatch.setattr("chispa.config.RISK_WEATHER_DAYS", 2)
     monkeypatch.setattr("chispa.config.RISK_WEATHER_LATE_DAYS", 6)
     # An alert of 11 May: the inputs are those of the days before 5 May, which is the day 4.
-    one = {"cell": (0, 0), "day": date(2024, 5, 11)}
-    late = risk_live.late_weather(dict(one), weather_days(4))
+    day = date(2024, 5, 11)
+    late, from_open_meteo = alert_layers.late_weather_of(weather_days(4), (0, 0), day)
     assert late["rain_2d_log_late"] == pytest.approx(np.log1p(2.0))
     assert late["rain_4d_log_late"] == pytest.approx(np.log1p(4.0))
+    assert from_open_meteo == 0
     # With 3 days on disk and 1 day of Open-Meteo, the alert has 1 day that is not ERA5-Land.
     more = {name: np.array([np.nan]) for name in ("wind_kmh", "vpd_kpa", "temp_c", "rain_mm")}
-    with_more = dict(one)
-    assert risk_live.late_weather(with_more, weather_days(3, {(0, 0): more})) is None
-    assert with_more["weather_open_meteo_days"] == 1
+    found = alert_layers.late_weather_of(weather_days(3, {(0, 0): more}), (0, 0), day)
+    assert found == (None, 1)
     with pytest.raises(RuntimeError, match="does not have each day"):
-        risk_live.late_weather(dict(one), weather_days(3))
+        alert_layers.late_weather_of(weather_days(3), (0, 0), day)
 
 
 def save_models(checked: datetime) -> None:
@@ -382,11 +334,17 @@ def test_failed_look_for_a_new_month_keeps_the_saved_models(tmp_path):
 def test_update_gives_each_new_alert_its_file_and_the_record_reads_it(tmp_path, monkeypatch):
     store = store_of(tmp_path, [EARLIER, VIIRS])
     save_models(AVAILABLE)
-    monkeypatch.setattr(alert_inputs, "load_layers", lambda raw_dir, year: layers())
-    monkeypatch.setattr(alert_inputs, "alert_facts", lambda *_: {})
+    grid = Grid(west=-60.0, north=-15.0, pixel_deg=1.0, width=5, height=5)
+    places = alert_layers.Places(grid, None, None, {}, {}, {})
+    monkeypatch.setattr(
+        alert_inputs,
+        "layers_on",
+        lambda *_: alert_inputs.Layers(places, {}, alert_assets.Assets(grid, {})),
+    )
+    monkeypatch.setattr(alert_inputs, "alert_facts", lambda *_: {"advance_m": None})
     monkeypatch.setattr(alert_inputs, "values", lambda *_: {"x": 1.0})
+    monkeypatch.setattr(alert_layers, "weather_cell", lambda lat, lon: (0, 0))
     monkeypatch.setattr(risk_weather, "load", lambda *_: weather_days(400))
-    monkeypatch.setattr(risk_weather, "series", lambda *_: ({"rain_mm": np.ones(400)}, 400))
     monkeypatch.setattr(
         "chispa.inputs.alert_layers.late_weather_inputs", lambda series, today: {"rain": 0.0}
     )

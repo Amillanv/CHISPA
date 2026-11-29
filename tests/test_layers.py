@@ -46,7 +46,7 @@ def test_the_live_paths_and_the_record_load_with_the_evaluation_blocked():
 
 def test_the_modules_of_the_inputs_import_no_model():
     modules = sorted((SRC / "inputs").glob("*.py"))
-    assert len(modules) >= 4  # The three modules of an alert, and the text of the folder.
+    assert len(modules) >= 6  # The five modules of an alert, and the text of the folder.
     for path in modules:
         used = {
             module

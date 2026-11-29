@@ -18,6 +18,7 @@ from pathlib import Path
 import numpy as np
 
 from chispa import confidence, config, fronts, risk_files
+from chispa.inputs import alert_moments
 from chispa.store import to_text
 
 # The two moments of the growth risk. The chance comes from the inputs of the first moment, one
@@ -54,7 +55,7 @@ def due(risk_folder: Path, folder: Path, now: datetime) -> list[Path]:
     The first moment of the alert is not after now, and its second moment is after now.
     The name of a file starts with the time when CHISPA had the first detection of its alert.
     """
-    seconds = confidence.moment_seconds()
+    seconds = alert_moments.moment_seconds()
     newest, oldest = (now - timedelta(seconds=seconds[moment]) for moment in (MOMENT, END))
     found = []
     for year in sorted({oldest.year, now.year}):
@@ -76,7 +77,7 @@ def answer(risk: dict, saved: dict, made_at: datetime) -> dict | None:
     """
     values = risk.get("inputs")
     first = datetime.fromisoformat(risk["first_available_at"])
-    until = first + timedelta(seconds=confidence.moment_seconds()[END])
+    until = first + timedelta(seconds=alert_moments.moment_seconds()[END])
     if values is None or not only_goes(values) or made_at >= until:
         return None
     model = saved["model"]

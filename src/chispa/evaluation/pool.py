@@ -10,15 +10,18 @@ import csv
 from collections.abc import Callable
 from pathlib import Path
 
-from chispa import confidence, config
+from chispa import config
+from chispa.inputs import alert_moments
 
 # What a row has before its inputs: the alert, its moment, its place, its marks and its outcomes.
-HEAD = ("year", "alert", "moment_h", "at", "first_available", "first_lat", "first_lon")
-HEAD += ("lat", "lon", "detections")
-MARKS = ("level", "advance_m", "only_inpe_goes", "near_earlier", "known")
+HEAD = ("year", "alert", "moment_h", "at", "first_available", "first_observed", "first_lat")
+HEAD += ("first_lon", "lat", "lon", "detections")
+# An alert at a group of assets has a mark: the question of the reach is not for it.
+AT_GROUP = tuple(f"at_{group}" for group in config.REACH_GROUPS)
+MARKS = ("level", "advance_m", "only_inpe_goes", "near_earlier", "known", *AT_GROUP)
 OUTCOMES = ("matched", "size_ha", "front_24h")
-YES_OR_NO = ("only_inpe_goes", "near_earlier", "known", "matched", "front_24h")
-WHOLE = ("year", "alert", "detections", "level")
+YES_OR_NO = ("only_inpe_goes", "near_earlier", "known", "matched", "front_24h", *AT_GROUP)
+WHOLE = ("year", "alert", "first_available", "first_observed", "detections", "level")
 
 
 def write(rows: list[dict], path: Path) -> None:
@@ -73,7 +76,9 @@ def write_years(year_rows: Callable, folder: Path) -> list[str]:
     for year in (*config.YEAR_ROLES, config.RISK_TEST_YEAR):
         rows, out = year_rows(year)
         write(rows, folder / f"{year}.csv")
-        counts = [sum(row["moment_h"] == moment for row in rows) for moment in confidence.MOMENTS]
+        counts = [
+            sum(row["moment_h"] == moment for row in rows) for moment in alert_moments.MOMENTS
+        ]
         line = f"{year}: {counts[0]} alerts at 30 minutes and {counts[1]} at 24 hours. "
         lines.append(
             line + f"{out} alerts are not units: their first detection is not in the region."

@@ -1,40 +1,16 @@
 """Tests of the pool of rows and of its rules, with cases small enough for paper."""
 
 from dataclasses import replace
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import numpy as np
 
-from chispa import confidence
 from chispa.evaluation import pool, pool_rows
-from chispa.evaluation.inputs import load_detections
-from chispa.evaluation.moments import load_merges
-from chispa.inputs import alert_detections, alert_layers
-from chispa.sources import weather
-from chispa.store import add_detections, open_store
-from tests.test_alert_inputs import EARLIER, FIRST_ID, GOES, NIGHT_PASS, layers, store_of
-from tests.test_fusion import T0, VIIRS
-
-# An alert that starts 200 m south of the region, which ends at latitude -20, and has a later
-# pixel 100 m in it: the two are one event.
-SOUTH = replace(VIIRS, lat=-20.002, lon=-56.0, platform="NOAA21")
-SOUTH_LATER = replace(
-    SOUTH,
-    lat=-19.999,
-    observed_at=T0 + timedelta(hours=2),
-    available_at=T0 + timedelta(hours=5),
-)
-
-
-def sources(tmp_path, detections: dict, ground) -> pool_rows.Sources:
-    """Sources with dry weather in each cell, the layers of the test and the activity of the
-    detections of a year."""
-    grid = weather.weather_grid()
-    days = {name: np.zeros((500, grid.height, grid.width)) for name in weather.MEASURES}
-    counts, place = alert_detections.activity(detections)
-    start = date(2024, 1, 1)
-    maps = alert_layers.maps_on(T0.date())
-    return pool_rows.Sources(tmp_path, start, days, counts, place, {maps: ground})
+from chispa.fusion import fuse
+from chispa.inputs import alert_detections, alert_layers, alert_moments
+from chispa.store import add_detections, open_store, read_detections, replace_fusion
+from tests.test_alert_inputs import EARLIER, FIRST_ID, GOES, NIGHT_PASS, RINGS, record_of, store_of
+from tests.test_fusion import VIIRS
 
 
 def test_first_detection_and_the_sequence_do_not_read_the_sequence_of_the_store():
@@ -68,59 +44,58 @@ def test_an_alert_reads_the_maps_that_existed_on_its_day(monkeypatch):
     assert alert_layers.maps_on(date(2027, 8, 1)) == (2024, 2026)
 
 
-def test_fire_activity_near_an_alert_of_january_has_the_detections_of_december(
-    tmp_path, monkeypatch
-):
+def test_alert_of_january_reads_the_detections_of_december(tmp_path, monkeypatch):
     monkeypatch.setattr("chispa.config.CONFIDENCE_NEAR_DAYS", 7)
-    new_year = T0.replace(year=2025, month=1, day=1)
-    old = new_year - timedelta(days=2)
-    before = replace(VIIRS, observed_at=old, available_at=old + timedelta(hours=3))
-    first = replace(VIIRS, observed_at=new_year, available_at=new_year + timedelta(hours=3))
+    monkeypatch.setattr("chispa.config.RISK_NEAR_EARLIER_DAYS", 14)
+    monkeypatch.setattr("chispa.config.RISK_NEAR_EARLIER_M", 1000.0)
+    new_year = datetime(2025, 1, 1, 5, tzinfo=UTC)
+    times = [new_year - timedelta(days=9), new_year - timedelta(days=2), new_year]
+    found = [replace(VIIRS, observed_at=at, available_at=at + timedelta(hours=3)) for at in times]
     store = open_store(tmp_path / "store.sqlite")
-    add_detections(store, [before, first])
-    times = ((new_year - timedelta(days=7)).timestamp(), (new_year + timedelta(days=2)).timestamp())
-    everywhere = lambda lat, lon: np.ones(len(lat), dtype=bool)  # noqa: E731
-    counts, place = alert_detections.activity_of(store, times, everywhere)
-    at = first.available_at.timestamp()
-    assert alert_detections.near_count(counts, place, at, first.lat, first.lon) == 1
-    # A detection of 8 days before is not in the days that count.
-    old = new_year - timedelta(days=9)
-    add_detections(store, [replace(VIIRS, observed_at=old, available_at=old + timedelta(hours=3))])
-    counts, place = alert_detections.activity_of(
-        store, (times[0] - 5 * 86_400, times[1]), everywhere
-    )
-    assert alert_detections.near_count(counts, place, at, first.lat, first.lon) == 1
+    add_detections(store, found)
+    # The fusion makes the events of each year from the detections of that year.
+    for year in (2024, 2025):
+        span, ids = alert_moments.year_times(year), (year * 10_000_000, year * 10_000_000 + 1000)
+        replace_fusion(store, ids, fuse(read_detections(store, *span), first_id=ids[0]))
+    span = alert_moments.read(store, RINGS, alert_moments.year_times(2025))
+    # The alert of 1 January is the one unit. The two alerts of December are not of the span.
+    alert = 2025 * 10_000_000
+    assert list(span.first) == [alert]
+    # Its fire activity near: the detection of 2 days before, and not that of 9 days before.
+    first = span.first[alert]
+    assert alert_detections.near_count(span.counts, span.place, first[0], *first[2:]) == 1
+    # The earlier alerts near it are the two alerts of December, and the nearest in time counts.
+    positions = np.flatnonzero(span.detections["issued"] == alert)
+    mark = alert_detections.near_earlier(span.detections, positions, alert)
+    assert (mark["earlier_alerts"], mark["distance_m"]) == (2, 0)
+    assert mark["alert"] // 10_000_000 == 2024
 
 
-def test_only_an_alert_that_starts_in_the_region_is_a_unit(tmp_path, monkeypatch):
-    ground = layers()
-    monkeypatch.setattr(alert_layers, "region_rings", lambda raw_dir: ground.rings)
-    store = store_of(tmp_path, [EARLIER, GOES, VIIRS, NIGHT_PASS, SOUTH, SOUTH_LATER])
-    detections, first, out = pool_rows.units(load_detections(store, 2024), tmp_path)
-    # The alert of the south has a pixel in the region, but its first detection is not in it.
-    assert (sorted(first), out) == ([FIRST_ID, FIRST_ID + 1], 1)
-    assert first[FIRST_ID + 1] == (GOES.available_at.timestamp(), GOES.lat, GOES.lon)
-    assert len(detections["lat"]) == 5
-    reads = (sources(tmp_path, detections, ground), None)
-    rows = pool_rows.input_rows(detections, first, load_merges(store, 2024), reads)
+def test_rows_of_the_pool_are_the_rows_of_the_units_to_a_last_time(tmp_path):
+    store = store_of(tmp_path, [EARLIER, GOES, VIIRS, NIGHT_PASS])
+    record = record_of(store, tmp_path)
+    rows = pool_rows.input_rows(record, None)
     assert sorted((row["alert"], row["moment_h"]) for row in rows) == [
         (FIRST_ID, "0"),
         (FIRST_ID, "24"),
         (FIRST_ID + 1, "0"),
         (FIRST_ID + 1, "24"),
     ]
-    later = next(row for row in rows if (row["alert"], row["moment_h"]) == (FIRST_ID + 1, "24"))
-    assert later["at"] == GOES.available_at.timestamp() + confidence.moment_seconds()["24"]
-    assert (later["detections"], later["inputs"]["has_viirs"], later["level"]) == (3, 1.0, 2)
-    assert later["inputs"]["burned_times"] == 2.0 and later["inputs"]["rain_30d_log_late"] == 0.0
     # A moment after the last time of the pool gives no row.
-    until = GOES.available_at.timestamp() + 3600
-    early = pool_rows.input_rows(detections, first, load_merges(store, 2024), (reads[0], until))
+    early = pool_rows.input_rows(record, GOES.available_at.timestamp() + 3600)
     assert sorted((row["alert"], row["moment_h"]) for row in early) == [
         (FIRST_ID, "0"),
         (FIRST_ID, "24"),
         (FIRST_ID + 1, "0"),
     ]
+    # A row of the file has the head, the marks, the outcomes and then each input.
+    row = rows[0] | {"known": False, "matched": True, "size_ha": 0.0, "front_24h": None}
+    flat = pool_rows.flat(row, 2024)
+    assert list(flat)[: len(pool.HEAD)] == list(pool.HEAD)
+    assert flat["first_observed"] == int(EARLIER.observed_at.timestamp())
+    # An alert at a group of assets has a mark, and each group has its two inputs.
+    assert [flat[name] for name in pool.AT_GROUP] == [False] * len(pool.AT_GROUP)
+    assert "buildings_zone_km_log" in flat and "buildings_cells_near_log" in flat
 
 
 def test_file_of_a_year_gives_its_rows_again(tmp_path):

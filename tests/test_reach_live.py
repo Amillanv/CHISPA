@@ -3,6 +3,8 @@
 import numpy as np
 
 from chispa import reach_live
+from tests.test_alert_inputs import FIRST_ID, GOES, layers, record_of, store_of
+from tests.test_fusion import VIIRS
 
 
 class Fixed:
@@ -27,22 +29,21 @@ def _saved() -> dict:
     }
 
 
-def _facts(at_group: list[bool]) -> dict:
-    count = len(at_group)
+def _facts(at_group: bool) -> dict:
     return {
         group: {
-            "km": np.array([2.0] * count),
-            "direction_deg": np.array([90.4] * count),
-            "cells": np.array([3.0] * count),
-            "detections_in_zone": np.array([int(at) for at in at_group]),
-            "at_group": np.array(at_group),
+            "km": 2.0,
+            "direction_deg": 90.4,
+            "cells": 3,
+            "detections_in_zone": int(at_group),
+            "at_group": at_group,
         }
         for group in ("buildings", "roads", "power_lines")
     }
 
 
 def test_each_group_has_its_facts_and_a_group_with_a_rank_has_a_rank_for_each_hours():
-    found = reach_live.group_answers(_saved(), _facts([False]), 0, {"detections_log": 0.7})
+    found = reach_live.group_answers(_saved(), _facts(False), {"detections_log": 0.7})
     buildings, roads, power_lines = found["groups"]
     assert (buildings["km"], buildings["direction_deg"], buildings["cells_near"]) == (2.0, 90, 3)
     # The value for 24 hours is that of 12 hours, and for 168 hours that of 72 hours (rule 9).
@@ -57,7 +58,31 @@ def test_each_group_has_its_facts_and_a_group_with_a_rank_has_a_rank_for_each_ho
 
 
 def test_an_alert_at_a_group_gets_the_fact_and_no_rank():
-    found = reach_live.group_answers(_saved(), _facts([True]), 0, {"detections_log": 0.7})
+    found = reach_live.group_answers(_saved(), _facts(True), {"detections_log": 0.7})
     buildings = found["groups"][0]
     assert buildings["at_group"] is True and buildings["detections_in_zone"] == 1
     assert buildings["ranks_if_fire"] is None and buildings["no_rank"] == reach_live.AT_GROUP
+
+
+def test_answer_of_an_alert_has_the_facts_of_the_detections_of_its_first_moment(tmp_path):
+    span = record_of(store_of(tmp_path, [GOES, VIIRS]), tmp_path).span
+    grown = {"moment_at": "at", "detections": 1, "inputs": {"detections_log": 0.7}}
+    ready = [(FIRST_ID, grown)]
+    found = reach_live.answers(span, ready, _saved(), layers().assets)[0]
+    assert (found["alert"], found["moment_h"], found["detections"]) == (FIRST_ID, "0", 1)
+    assert found["first_lat"] == GOES.lat
+    # The one cell of each group is 2 cells north and 2 cells west of the alert.
+    roads = next(one for one in found["groups"] if one["group"] == "roads")
+    assert (roads["at_group"], roads["cells_near"], roads["no_rank"]) == (
+        False,
+        1,
+        reach_live.DISTANCE_ONLY,
+    )
+    assert roads["km"] > 100 and 270 < roads["direction_deg"] < 360
+    # Buildings have a rank: the trees read the inputs of the growth risk and of the group.
+    buildings = next(one for one in found["groups"] if one["group"] == "buildings")
+    assert [one["hours"] for one in buildings["ranks_if_fire"]] == [12, 24, 72, 168]
+    assert sorted(found["inputs"])[:2] == ["buildings_cells_log", "buildings_km_log"]
+    # An alert with no growth risk has no answer, for the same reason.
+    none = reach_live.answers(span, [(FIRST_ID, {"no_answer": "why"})], _saved(), None)[0]
+    assert (none["no_answer"], "groups" in none) == ("why", False)

@@ -14,20 +14,17 @@ import json
 import sqlite3
 from collections.abc import Callable
 from datetime import UTC, datetime
-from functools import partial
 from pathlib import Path
 
 import numpy as np
 
 from chispa import config, reach, risk, risk_files, risk_live
-from chispa.grid import pantanal_grid
-from chispa.sources import border
-from chispa.store import to_text
+from chispa.grid import layer_grid
+from chispa.inputs import alert_assets, alert_layers, alert_moments
 
 FIRST = "0"  # The first moment of an alert: 30 minutes after its first detection.
 # The fields of the growth risk at the first moment that the answer also has.
 COPIED = ("moment_at", "detections", "lat", "lon", "no_percentage")
-LAT_LON = ("lat", "lon")
 # Why a group has no rank (section 11.37).
 FEW_ANSWERS = "fewer than 100 answers yes in 2019 to 2024"
 DISTANCE_ONLY = "the distance alone puts the fires in a sequence as well as the model"
@@ -49,17 +46,20 @@ def update(store_path: Path, raw_dir: Path, now: datetime, refresh: Callable | N
         saved = reach.load_models()
     if saved is None:
         return "reach: no saved trees. The next update makes them."
-    store = sqlite3.connect(store_path)
-    waiting = [one for one in risk_live.due(store, now, config.REACH_LIVE_DIR) if one[1] == FIRST]
+    span = risk_live.read_span(sqlite3.connect(store_path), raw_dir, now)
+    waiting = [one for one in risk_live.due(span, now, config.REACH_LIVE_DIR) if one[1] == FIRST]
     ready = []
-    for one in waiting:
-        path = risk_files.path_of(config.RISK_LIVE_DIR, FIRST, one[2])
+    for alert, _ in waiting:
+        path = risk_files.path_of(config.RISK_LIVE_DIR, FIRST, span.first[alert])
         if path.exists():
-            ready.append((one, json.loads(path.read_text())))
+            ready.append((alert, json.loads(path.read_text())))
     # The cells come from the files of the assets: approximately 3 seconds, only for an alert.
-    cells = reach.group_cells(raw_dir, now.year) if ready else {}
+    assets = None
+    if ready:
+        cells = alert_assets.group_cells(raw_dir, alert_layers.cover_year(now.year))
+        assets = alert_assets.groups_of(cells, layer_grid())
     new = 0
-    for answer in answers(store, raw_dir, ready, saved, cells):
+    for answer in answers(span, ready, saved, assets):
         try:
             risk_files.save(answer, config.REACH_LIVE_DIR, datetime.now(UTC))
         except FileExistsError:  # A different update made this answer first: it stays.
@@ -70,61 +70,43 @@ def update(store_path: Path, raw_dir: Path, now: datetime, refresh: Callable | N
 
 
 def answers(
-    store: sqlite3.Connection, raw_dir: Path, ready: list, saved: dict, cells: dict
+    span: alert_moments.Span, ready: list, saved: dict, assets: alert_assets.Assets | None
 ) -> list[dict]:
     """Return the answer of each alert from its growth risk at the first moment.
 
-    `ready` has (alert, moment, first detection) and the growth risk of the alert, and `cells`
-    the cells of each group. An alert with no growth risk has no answer, for the same reason.
-    The facts of all alerts come in one step.
+    `ready` has each alert of the span with its growth risk, and `assets` the layers of each
+    group of assets. An alert with no growth risk has no answer, for the same reason.
     """
-    rings = border.read_rings(raw_dir / "border" / "pantanal.geojson")
-    in_biome = partial(border.contains, rings, pantanal_grid())
-    found, asked = [], []
-    for (alert, _, first), grown in ready:
-        one = head(alert, first) | {name: grown.get(name) for name in COPIED}
-        found_at = grown.get("no_answer")
-        if found_at is None:
-            moment = datetime.fromisoformat(grown["moment_at"])
-            found_at = risk_live.event_at(store, alert, moment, in_biome)
-        if isinstance(found_at, str):
-            found.append(one | {"no_answer": found_at})
-        else:
-            asked.append((one, found_at, grown["inputs"]))
-    if asked:
-        places = tuple(np.array([event[name].mean() for _, event, _ in asked]) for name in LAT_LON)
-        own = [(event["lat"], event["lon"]) for _, event, _ in asked]
-        facts = reach.place_facts(cells, places, own)
-        for index, (one, _, inputs) in enumerate(asked):
-            found.append(one | group_answers(saved, facts, index, inputs))
+    asked = [(alert, FIRST) for alert, _ in ready]
+    events = {alert: found for alert, _, found in alert_moments.events_at(span, asked)}
+    lat, lon = span.detections["lat"], span.detections["lon"]
+    found = []
+    for alert, grown in ready:
+        one = risk_live.head(alert, FIRST, span.first[alert])
+        one |= {name: grown.get(name) for name in COPIED}
+        reason = grown.get("no_answer")
+        if reason is None and isinstance(events[alert], int):
+            reason = alert_moments.PART_OF.format(events[alert])
+        if reason is not None:
+            found.append(one | {"no_answer": reason})
+            continue
+        facts = alert_assets.facts(assets, lat[events[alert]], lon[events[alert]])
+        found.append(one | group_answers(saved, facts, grown["inputs"]))
     return found
 
 
-def head(alert: int, first: risk_files.First) -> dict:
-    """Return the fields that name the alert and its first detection."""
-    times = (datetime.fromtimestamp(time, UTC) for time in first[:2])
-    available, observed = (to_text(time) for time in times)
-    return {"alert": alert, "moment_h": FIRST, "first_available_at": available} | {
-        "first_observed_at": observed,
-        "first_lat": first[2],
-        "first_lon": first[3],
-    }
-
-
-def group_answers(saved: dict, facts: dict, index: int, inputs: dict[str, float]) -> dict:
+def group_answers(saved: dict, facts: dict[str, dict], inputs: dict[str, float]) -> dict:
     """Return the facts of each group for one alert and, for a group with a rank that the alert
     is not at, the rank of each number of hours if the alert is a fire. The inputs also."""
     groups, added = [], {}
     for group, of_group in facts.items():
-        km, direction = float(of_group["km"][index]), float(of_group["direction_deg"][index])
-        entry = {"group": group, "km": round(km, 2)}
-        entry["direction_deg"] = None if np.isnan(direction) else round(direction)
-        entry["cells_near"] = int(of_group["cells"][index])
-        entry["detections_in_zone"] = int(of_group["detections_in_zone"][index])
-        entry["at_group"] = bool(of_group["at_group"][index])
-        own = {
-            name: float(value[index]) for name, value in reach.asset_inputs(facts, group).items()
-        }
+        entry = {"group": group, "km": round(of_group["km"], 2)}
+        direction = of_group["direction_deg"]
+        entry["direction_deg"] = None if direction is None else round(direction)
+        entry["cells_near"] = of_group["cells"]
+        entry["detections_in_zone"] = of_group["detections_in_zone"]
+        entry["at_group"] = of_group["at_group"]
+        own = reach.asset_inputs(facts, group)
         added |= {name: round(value, risk.DIGITS) for name, value in own.items()}
         entry["no_rank"], entry["ranks_if_fire"] = no_rank(group, entry["at_group"]), None
         if entry["no_rank"] is None:

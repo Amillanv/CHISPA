@@ -17,7 +17,10 @@ from chispa.evaluation.confidence import year_rows
 from chispa.evaluation.risk import new_or_none, seen_first, sized_rows
 from chispa.evaluation.risk_inputs import add_model_inputs
 from chispa.evaluation.risk_test import monitor_matched, month_of_test, weather_margin
-from chispa.reach import asset_inputs, group_cells, on_grid, place_facts, zone_of
+from chispa.grid import layer_grid
+from chispa.inputs import alert_assets
+from chispa.inputs.alert_layers import cover_year
+from chispa.reach import asset_inputs
 
 FIRST = "0"  # The first moment of an alert: 30 minutes after its first detection.
 # The bands of the hours of the table `reach_arrivals`: the upper limit of each band.
@@ -32,23 +35,18 @@ def reach_rows(year: int, store_path: Path, raw_dir: Path) -> list[dict]:
     add_model_inputs(rows[FIRST], detections, raw_dir, year, last_day)
     first = seen_first(detections, pairs, fires)
     kept = new_or_none(sized_rows(rows[FIRST], first, fires["area_ha"]))
-    cells = group_cells(raw_dir, year)
-    zones = {group: zone_of(found) for group, found in cells.items()}
+    cells = alert_assets.group_cells(raw_dir, cover_year(year))
+    assets = alert_assets.groups_of(cells, layer_grid())
+    zones = {group: found.zone for group, found in assets.groups.items()}
     hours = arrival_hours(kept, (detections, pairs), first, zones)
-    positions = [row.pop("positions") for row in kept]
-    places = tuple(
-        np.array([detections[name][at].mean() for at in positions]) for name in ("lat", "lon")
-    )
-    own = [(detections["lat"][at], detections["lon"][at]) for at in positions]
-    facts = place_facts(cells, places, own)
-    for group in cells:
-        inputs = asset_inputs(facts, group)
-        for index, row in enumerate(kept):
-            row["inputs"] |= {name: float(value[index]) for name, value in inputs.items()}
-            row.setdefault("km", {})[group] = float(facts[group]["km"][index])
-            row.setdefault("at_group", {})[group] = bool(facts[group]["at_group"][index])
+    for index, row in enumerate(kept):
+        at = row.pop("positions")
+        facts = alert_assets.facts(assets, detections["lat"][at], detections["lon"][at])
+        for group in facts:
+            row["inputs"] |= asset_inputs(facts, group)
+            row.setdefault("km", {})[group] = facts[group]["km"]
+            row.setdefault("at_group", {})[group] = facts[group]["at_group"]
             row.setdefault("hours", {})[group] = float(hours[group][index])
-    for row in kept:
         row["year"] = year
     return kept
 
@@ -85,7 +83,9 @@ def arrival_hours(rows: list[dict], matched: tuple, first: dict, zones: dict) ->
     row_of = row_of_match(rows, fire, first)
     viirs = (detections["family"][position] == "viirs") & (row_of >= 0)
     position, row_of = position[viirs], row_of[viirs]
-    spot = on_grid(detections["lat"][position], detections["lon"][position])
+    spot = alert_assets.on_grid(
+        layer_grid(), detections["lat"][position], detections["lon"][position]
+    )
     observed = detections["observed"][position].astype(float)
     at = np.array([row["at"] for row in rows], dtype=float)
     hours = {}

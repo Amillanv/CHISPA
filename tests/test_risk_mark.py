@@ -62,21 +62,3 @@ def test_table_compares_the_mark_with_the_mark_of_the_map(monkeypatch):
     # A moment with no alert gives a row of zeros.
     empty = mark_table({"24": []})[0]
     assert (empty["alerts"], empty["recall"], empty["large_100ha"]) == (0, None, 0)
-
-
-def test_live_path_is_compared_with_the_rows_of_the_evaluation():
-    from chispa.evaluation.risk_parity import _row
-
-    def pair(x: float, live_x: float, near: bool = False) -> tuple[dict, dict]:
-        row = {"inputs": {"x": x, "y": 1.0}, "near_earlier": near, "only_inpe_goes": False}
-        return row, {"values": {"x": live_x, "y": 1.0}, "near_earlier": None, "no_percentage": None}
-
-    # 4 alerts. One has no answer from the live path, one has a different x, and one has the
-    # mark only in the evaluation.
-    pairs = [pair(1.0, 1.0), pair(2.0, 2.5), pair(3.0, 3.0, near=True)]
-    pairs.append(({"inputs": {"x": 0.0, "y": 0.0}}, {"no_answer": "not in the biome"}))
-    found = _row("0", pairs, ["x", "y"])
-    assert (found["alerts"], found["alerts_with_live_inputs"]) == (4, 3)
-    assert (found["same_inputs"], found["same_marks"]) == (2, 2)
-    assert (found["different_most"], found["different_most_alerts"]) == ("x", 1)
-    assert found["different_most_largest"] == 0.5

@@ -13,10 +13,10 @@ from scipy import stats
 
 from chispa import config, severity
 from chispa.evaluation.match import Fields, Pairs
-from chispa.evaluation.moments import at_moments, load_merges
 from chispa.evaluation.report import percentile, share
 from chispa.evaluation.run import prepare
 from chispa.inputs import alert_detections, alert_inputs, alert_layers
+from chispa.inputs.alert_moments import at_moments, load_merges, year_times
 
 INPUTS = {"max_frp_mw": "fire power, MW", "extent_km": "extent, km", "advance_m": "advance, m"}
 BASELINES = ("severity", "detections", "max_frp_mw", "extent_km")
@@ -147,7 +147,7 @@ def severity_tables(year: int, store_path: Path, raw_dir: Path) -> dict[str, lis
     detections, pairs, fires, _ = prepare(year, store_path, raw_dir)
     # The newest land cover that exists at the time of an alert is the map of the year before.
     layers = alert_layers.load_places(raw_dir, alert_layers.cover_year(year))
-    merges = load_merges(sqlite3.connect(store_path), year)
+    merges = load_merges(sqlite3.connect(store_path), *year_times(year))
     rows = alert_rows(detections, merges, outcomes(detections, pairs, fires), layers)
     if year == config.DEVELOPMENT_YEAR and config.SEVERITY_POWER_STEPS_MW is None:
         return {"severity_inputs": inputs_table(rows)}

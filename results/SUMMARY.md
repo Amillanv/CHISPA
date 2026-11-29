@@ -8155,15 +8155,6 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 | 24 | 100 to 1000 hectares | 25 | 21.1 | 1.1875 | 1 |
 | 24 | 1000 hectares or more | 13 | 10.0 | 1.3026 | 1 |
 
-### 2026 risk_live_inputs
-
-Configuration `1814951a61f2`, run on 2026-11-28.
-
-| moment_h | alerts | alerts_with_live_inputs | same_inputs | same_marks | different_most | different_most_alerts | different_most_largest |
-|---|---|---|---|---|---|---|---|
-| 0 | 890 | 871 | 859 | 865 | near_log | 12 | 4.770685 |
-| 24 | 865 | 846 | 833 | 842 | near_log | 12 | 4.770685 |
-
 ### 2026 risk_mark
 
 Configuration `1814951a61f2`, run on 2026-11-28.

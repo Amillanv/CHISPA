@@ -33,7 +33,6 @@ from chispa.evaluation.risk_inputs import (
     river_inputs,
 )
 from chispa.evaluation.risk_mark import mark_table, no_mark, with_mark
-from chispa.evaluation.risk_parity import parity_table
 from chispa.evaluation.risk_recalibration import recalibration_tables
 from chispa.evaluation.risk_rule import NOW, rule_table
 from chispa.evaluation.risk_test import monitor_part, replay_table
@@ -95,7 +94,8 @@ def risk_tables(store_path: Path, raw_dir: Path, test_run: bool = False) -> dict
             tables[year]["risk_level_sources"] = source_table(kept, models)
     _add_shared_tables(parts, of_earlier, tables)
     if test_run:
-        tables[config.RISK_TEST_YEAR] = _test_tables(parts, of_earlier, (store_path, raw_dir))
+        part = monitor_part(config.RISK_TEST_YEAR, store_path, raw_dir)
+        tables[config.RISK_TEST_YEAR] = tables_of_test_year(parts, of_earlier, part)
     return tables
 
 
@@ -114,18 +114,6 @@ def _add_shared_tables(parts: dict, of_earlier: dict, tables: dict[int, Tables])
         changed = {year: part | {"rows": change(part["rows"])} for year, part in parts.items()}
         found = recalibration_tables(changed, of_earlier)
         tables[max(found)][f"risk_percentage_{name}"] = found[max(found)]["risk_percentage"]
-
-
-def _test_tables(parts: dict, of_earlier: dict, paths: tuple[Path, Path]) -> Tables:
-    """Return the tables of the test year, with the check of the live path against its rows.
-
-    The check reads each alert of the test through the live path, and no outcome (section 11.35).
-    """
-    part = monitor_part(config.RISK_TEST_YEAR, *paths)
-    models = of_earlier[max(of_earlier)]
-    names = {m: models[key(m, config.RISK_CLASS_LIMITS_HA[0])]["inputs"] for m in MOMENTS}
-    tables = tables_of_test_year(parts, of_earlier, part)
-    return tables | {"risk_live_inputs": parity_table(part["rows"], names, paths)}
 
 
 def tables_of_test_year(parts: dict[int, dict], of_earlier: dict[int, dict], part: dict) -> Tables:

@@ -1,123 +1,33 @@
-"""The facts of a place and the values of the chance that a fire comes to an asset.
+"""The values of the chance that a fire comes to an asset, and the saved trees.
 
 The evaluation (`evaluation/reach_rows.py`) and the live answer (`reach_live.py`) use the
-functions of this module: an alert of today gets its facts and its values from the same code as
-an alert of a recorded year. For each group of assets, the facts of an alert are the distance to
-the zone of the group, the direction to it, the cells of the group near the alert, and whether
-the alert is at the group. It reads the cells of each kind of asset from the files of the sources.
-It also saves and loads the trees of the live answer. It imports no module of the evaluation.
+functions of this module: an alert of today gets its values from the same code as an alert of a
+recorded year. The facts of an alert for each group of assets come from
+`inputs/alert_assets.py`. This module gives the trees their inputs from those facts, and it
+saves and loads the trees of the live answer. It imports no module of the evaluation.
 `docs/method.md` sections 11.36 to 11.38 give the rules.
 """
 
 import os
 import pickle
-from pathlib import Path
 
 import numpy as np
 import sklearn
-from scipy import ndimage
 
 from chispa import config
 from chispa.config_hash import config_hash
-from chispa.grid import layer_grid
-from chispa.inputs import alert_layers
-from chispa.sources import buildings, landcover, osm, protected, settlements
-
-# Kilometres in one degree of latitude, and of longitude at the equator.
-KM_NORTH, KM_EAST = 110.574, 111.32
-Places = tuple[np.ndarray, np.ndarray]  # Latitudes and longitudes.
 
 
-def cell_km() -> tuple[float, float]:
-    """Return the height and the width of a cell of the layer grid in km, at the mean latitude."""
-    grid = layer_grid()
-    lat = np.deg2rad(grid.lats().mean())
-    return grid.pixel_deg * KM_NORTH, grid.pixel_deg * KM_EAST * float(np.cos(lat))
+def asset_inputs(facts: dict[str, dict], group: str) -> dict[str, float]:
+    """Return the two inputs of a group for one alert (rule 5): the distance and the cells near.
 
-
-def asset_cells(raw_dir: Path, year: int) -> dict[str, np.ndarray]:
-    """Return each kind of asset as the cells of the layer grid that hold it."""
-    people = settlements.read(raw_dir)
-    count = buildings.read(raw_dir)
-    areas, _ = protected.read(raw_dir)
-    cover = landcover.read_year(alert_layers.cover_year(year), raw_dir)
-    held = {f"people_{least:g}": people >= least for least in config.REACH_PEOPLE_MIN}
-    held |= {kind: ids > 0 for kind, ids in areas.items()}
-    held |= {group: np.isin(cover, config.COVER_GROUPS[group]) for group in config.REACH_COVER}
-    held |= {f"buildings_{least}": count >= least for least in config.REACH_BUILDINGS_MIN}
-    return held | osm.read(raw_dir, layer_grid())
-
-
-def group_cells(raw_dir: Path, year: int) -> dict[str, np.ndarray]:
-    """Return the cells of the layer grid of each group of assets: the cells of its kinds.
-
-    A group with no cell has no distance: the files of its kinds are not complete.
+    `facts` is the answer of `alert_assets.facts`. The names and the decimals are those that
+    the saved trees learned from: the count of cells is a number of 32 bits there.
     """
-    kinds = asset_cells(raw_dir, year)
-    cells = {
-        group: np.logical_or.reduce([kinds[kind] for kind in names])
-        for group, names in config.REACH_GROUPS.items()
-    }
-    for group, found in cells.items():
-        if not found.any():
-            names = ", ".join(config.REACH_GROUPS[group])
-            raise RuntimeError(
-                f"The group {group} has no cell. Do a check of the files of {names}."
-            )
-    return cells
-
-
-def zone_of(cells: np.ndarray) -> np.ndarray:
-    """Return the zone of a group: its cells and the cells around them."""
-    square = np.ones((3, 3), dtype=bool)
-    return ndimage.binary_dilation(cells, square, iterations=config.REACH_ZONE_CELLS)
-
-
-def on_grid(lat: np.ndarray, lon: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Return the row and the column of the layer grid of each place, in the grid."""
-    grid = layer_grid()
-    rows, cols = grid.rows_cols(lat, lon)
-    return np.clip(rows, 0, grid.height - 1), np.clip(cols, 0, grid.width - 1)
-
-
-def place_facts(cells: dict[str, np.ndarray], places: Places, own: list[Places]) -> dict:
-    """Return, for each group and each alert, the facts of rules 3 and 5.
-
-    `places` has the place of each alert: the mean of its detections at the moment. `own` has
-    the detections of each alert at the moment. The distance is to the nearest cell of the zone,
-    in km, and the direction to it is in degrees from north. An alert is at a group if its place
-    or one of its detections is in the zone: the alert gives that as a fact.
-    """
-    spot = on_grid(*places)
-    detections = [on_grid(*one) for one in own]
-    height, width = cell_km()
-    facts = {}
-    for group, found in cells.items():
-        zone = zone_of(found)
-        far, nearest = ndimage.distance_transform_edt(
-            ~zone, sampling=(height, width), return_indices=True
-        )
-        near = ndimage.uniform_filter(
-            found.astype(np.float32), config.REACH_COUNT_CELLS, mode="constant"
-        )
-        km = far[spot]
-        north, east = (spot[0] - nearest[0][spot]) * height, (nearest[1][spot] - spot[1]) * width
-        inside = np.array([int(zone[one].sum()) for one in detections], dtype=np.int64)
-        facts[group] = {
-            "km": km,
-            "direction_deg": np.where(km > 0, np.degrees(np.arctan2(east, north)) % 360, np.nan),
-            "cells": np.rint(near * config.REACH_COUNT_CELLS**2)[spot],
-            "detections_in_zone": inside,
-            "at_group": (km == 0) | (inside > 0),
-        }
-    return facts
-
-
-def asset_inputs(facts: dict, group: str) -> dict[str, np.ndarray]:
-    """Return the two inputs of a group for each alert (rule 5): the distance and the cells near."""
+    cells = np.float32(facts[group]["cells"])
     return {
-        f"{group}_km_log": np.log1p(facts[group]["km"]),
-        f"{group}_cells_log": np.log1p(facts[group]["cells"]),
+        f"{group}_km_log": float(np.log1p(facts[group]["km"])),
+        f"{group}_cells_log": float(np.log1p(cells)),
     }
 
 

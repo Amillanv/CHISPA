@@ -57,7 +57,6 @@ def test_distance_table_compares_the_farthest_pixel_with_the_radius(monkeypatch)
 def assets_and_fires(monkeypatch):
     """Two kinds on the grid, and three fires that start in the cells of row 3."""
     monkeypatch.setattr("chispa.evaluation.reach.layer_grid", lambda: GRID)
-    monkeypatch.setattr("chispa.reach.layer_grid", lambda: GRID)
     road, park = np.zeros((4, 4), dtype=bool), np.zeros((4, 4), dtype=bool)
     road[0, :] = True  # The north row.
     park[3, 3] = True  # The south-east cell.
