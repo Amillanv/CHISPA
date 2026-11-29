@@ -104,7 +104,7 @@ The event is the event as it was at that time (`issued.py`), not the event of th
 | Observation | `first_observed_at`, `last_observed_at`, `max_frp_mw`, `detections`, `sensor_families`, `newest_detections`, `timeline`: the detections of each day, the land cover in `severity` | |
 | Publication | `newest_available_at`, `newest_observation_age_h`, `passes`: when CHISPA had each pass | The time when a source published a pass |
 | Alert | `level`, `confidence`: the rank, its number of reference alerts and the inputs with the largest effect (section 11.15) | |
-| Growth | `growth`: the newest step. `growth_steps`: each step, the oldest first (section 11.13). `forecast`: the growth forecast of each front of the event, for each window that is open (section 11.29). For an event with no front that only GOES started: the chance of a front (section 11.34). `growth_risk`: the chance that the first alert of the event becomes a fire of 10, 100 or 1000 hectares, at 30 minutes and at 24 hours (section 11.35). `reach`: for each group of assets, the facts of the first alert at 30 minutes, and the rank of the chance that its fire comes to the group in 12 to 168 hours (section 11.38) | A burned area (section 11.12). A distance and a speed of the growth to come |
+| Growth | `growth`: the newest step. `growth_steps`: each step, the oldest first (section 11.13). `forecast`: the growth forecast of each front of the event, for each window that is open (section 11.29). For an event with no front that only GOES started: the chance of a front (section 11.34). `growth_risk`: the chance that the first alert of the event becomes a fire of 10, 100 or 1000 hectares, at 30 minutes and at 24 hours (section 11.35). `reach`: for each group of assets, the facts of the first alert at 30 minutes, and for buildings the rank of the chance that its fire comes to the group in 12 to 168 hours if the alert is a fire (section 11.38) | A burned area (section 11.12). A distance and a speed of the growth to come |
 | Confirmation | `level_changes`, the pass that made each change (`passes`), `absorbed` | |
 | End | `goes_view`: what GOES said for the place in its newest saved scan and in each scan after the newest detection, with the last clear look. `viirs_passes_after_last_detection` | A cause of the end. A statement that a fire is out |
 | Mapping | The track record of the level (`evaluation_summary`) | |
@@ -128,9 +128,9 @@ The event is the event as it was at that time (`issued.py`), not the event of th
   and `near_earlier` names the earlier alert. `no_answer` gives the reason for an alert with no answer.
 - `reach` is `None` when the alert that started the event has no file of it at the as-of time. It has
   `at_30_minutes`. For each group it has `km` and `direction_deg` to the nearest cell of the zone of the group,
-  `cells_near`, `detections_in_zone` and `at_group`. For a group with a model that the alert is not at, `chances`
-  has, for each number of hours, `kind`, `chance`, `rank` and `not_tested`. `kind` says what the number is:
-  `"rank"` or `"percentage"`. `no_chance` gives the reason for a group with no chances.
+  `cells_near`, `detections_in_zone` and `at_group`. For a group with a rank that the alert is not at,
+  `ranks_if_fire` has, for each number of hours, `kind` ("rank"), `rank` and `not_tested`: the rank of the chance
+  that the fire comes to the group if the alert is a fire. `no_rank` gives the reason for a group with no rank.
 - `hours_from_first_detection` is a minimum of the age of a fire. The fire started before its first detection,
   and we do not know how long before. For a small fire under cloud, that time can be days.
 - An event out of the Pantanal biome of Brazil is in the answers of the tools, with a note: the confidence rank,
@@ -3131,12 +3131,14 @@ Limits:
 
 ### 11.37 The chance that a fire comes to an asset
 
-Question: at an alert, how probable is it that its fire comes to a building, a road, a power line or protected land,
-and in how many hours? Section 11.36 says that a fire frequently comes to an asset some days after its first
-detection. The owner asked for this part on 2026-11-28: one chance for each group of assets and each number of hours,
-and a comparison of some models, to choose the best. `evaluation/reach_rows.py` makes the rows,
-`evaluation/reach_chance.py` the values of the models, and `evaluation/reach_choice.py` the scores, the choice and the
-tables. The command `chispa reach-chance` makes them.
+Question: if an alert is a fire, how probable is it that the fire comes to a building, a road, a power line or
+protected land, and in how many hours? Section 11.36 says that a fire frequently comes to an asset some days after its
+first detection. The confidence says if an alert is a fire (section 11.15). This part only adds "and it comes to the
+group". The owner asked for the part on 2026-11-28, and chose this form on 2026-11-29: one model, easy to explain,
+that a person reads beside the confidence. `evaluation/reach_rows.py` makes the rows, `evaluation/reach_chance.py` the
+model and its baselines, and `evaluation/reach_run.py` the scores and the table of the ranks. The command
+`chispa reach-chance` makes the tables of 2019 to 2024. `reach.py` has the facts of a place, which the live answer
+also uses (section 11.38).
 
 The rules:
 
@@ -3162,174 +3164,69 @@ The rules:
    after the review of pull request 53. The first rule had only the place: then 107 of the 202 answers before the
    moment for buildings in 2019 to 2024 had a detection of the alert in the zone (a check outside the repository).
 4. The questions: for each group and for 12, 24, 72 and 168 hours, did the answer come in that number of hours?
-5. The inputs: those of the growth risk at the first moment (section 11.22), and for the group the distance from the
-   place of the alert to the zone, and the number of cells of the group in a square of approximately 10 km around it.
-6. The baselines: the distance alone, with a smaller distance as a larger value, and the growth risk of 100 hectares.
-   The candidates, from the simplest:
-   - `composed`: the chance of each size class from the growth risk of 10, 100 and 1000 hectares, multiplied by the
-     share of the training rows of that class and that band of distance with the answer yes, then summed.
-     This is the form that the owner gave first.
-   - `regression`: the logistic regression of section 11.15, with the inputs of rule 5.
-   - `trees`: the gradient-boosted trees of section 11.28, with the same inputs.
-7. The years: a cross-validation by year on 2019 to 2024 compares the candidates. 2025 and 2026 are the test, one
-   time (rules 11 and 12). `chispa reach-chance` reads them only with `--test-run`.
-8. The model of each question with 100 or more rows with the answer yes in the six years: the trees. The first rule
-   chose the candidate with the highest mean AUC, or a simpler candidate in a margin of 0.01. It chose the trees for
-   buildings, and the regression or the composed form for roads. The owner chose one model for all questions on
-   2026-11-28, after that result: the trees. The tables keep the comparison. A decision reads each AUC, Brier skill
-   score, expected count and observed to expected with its full precision, and a table has it rounded: the two
-   reviews of pull request 53 found decisions on rounded values.
+5. The model: gradient-boosted trees (section 11.28) for each group and number of hours. They learn only from the
+   training rows with a mapped fire that are not at the group. Their inputs are those that a place and a time have
+   before a detection: the distance from the place of the alert to the zone, the cells of the group in a square of
+   approximately 10 km, the land cover, the people, the protected and the indigenous land, the season, the hour of
+   the first detection, the weather before and the ground that burned before. No input describes the detections.
+   Thus the model can be known at the first detection. Its value is the chance that the fire comes to the group in
+   that number of hours, if the alert is a fire.
+6. The baselines: the distance alone, with a smaller distance as a larger value, and the growth risk of 100
+   hectares: the logistic regression of section 11.21 that learns from the training rows.
+7. The years: a cross-validation by year on 2019 to 2024. Each year gets the model of the five other years.
+8. A question gets a rank if it has 100 or more rows with the answer yes in the six years, and the hypothesis is
+   true. A decision reads each AUC with its full precision, and a table has it with 4 decimals.
 9. A chance for fewer hours cannot be larger: a value is the largest value of its hours and of the fewer hours.
-10. A percentage. The value of an alert comes from the trees of the years before its year. It gets the recalibration
-    of section 11.24, with its settings: the outcomes of the alerts with a moment 60 to 365 days before the moment
-    of the alert give the factor, and the odds are multiplied by the factor. Then rule 9. A year is scored if its trees
-    have two training years or more: 2021 to 2024. The trees need two training years (section 11.28, rule 4): thus
-    2020 has no values, and the factor of an alert of 2021 has the outcomes of 2021 only. A question with hypothesis
-    1 true can give a percentage if the three conditions of section 11.21 are true in the scored years. Else a rank.
-    The owner asked for this on 2026-11-28, after the first result.
-11. The test of 2025: its alerts and fires from the annual map. The values come from the trees of 2019 to 2024.
-12. The test of 2026: the alerts with a moment to 2026-09-02, and their fires from the Monitor map to October, as for
-    the growth risk (section 11.25). The values come from the trees of 2019 to 2025. The outcomes of 2026 for the
-    factor come from that map: the replay of the map as it was at the time of each alert is not built here.
+10. The answer is a rank among the past alerts with a mapped fire, not a percentage. The confidence beside it says
+    if the alert is a fire.
+11. The next test: the alerts of 2026 after 2 September, with their fires from the Monitor map, and the model and the
+    rules of the commit of the result. Its hypothesis comes before its run.
 
-The hypotheses, written on 2026-11-28 before the first run of this code. A probe outside the repository saw the
-arrivals at the assets of 2019 to 2024 for each fire (`PLAN.md`), and not the alerts, the inputs or a model.
+The hypothesis, written on 2026-11-29 before its run (as hypothesis 5 of the two parts below). The AUC of the trees of
+the alerts with a mapped fire was known then, thus the numbers of 2019 to 2024 are validation numbers.
 
-1. For each question with a model, the model has a higher mean AUC than each baseline, and a higher AUC in 5 or more
-   of the 6 years.
-2. For buildings in 168 hours, the top tenth of the alerts of each year by the model holds more alerts with the answer
-   from 24 to 168 hours than the top tenth by the growth risk, in the sum of the six years. "From 24" is more than
-   24 hours, as in the bands of the table `reach_arrivals` (`REACH_LATER_H`). The first code also counted 24 hours
-   exactly: the review of pull request 53 found this.
+For each question with 100 or more answers yes, of the rows with a mapped fire and no answer before the moment, the
+model has a higher mean AUC than the distance alone, and a higher AUC in 5 or more of the 6 years.
 
-Hypotheses 1 and 2 again, for the rows of the new rules 1 and 3, written on 2026-11-28 before their run. The
-first run, with the first rules, is in commit 34bfad4: hypotheses 1 and 2 were true. The same run also gives,
-as a description, the AUC of the rows with no answer before the moment (`auc_after_moment`), as the review asked.
+The result (tables `reach_chance`, `reach_arrivals` and `reach_rank` of 2019 to 2024, made by `chispa reach-chance`
+on 2026-11-29). Each AUC is the mean of the six years. "Fire" has the rows with a mapped fire and no answer before the
+moment: 2680 alerts for buildings and 2736 for roads. "All" has each row.
 
-The hypotheses of the test, written on 2026-11-28 after the result of the development years and before the run of
-the test. They replace the first hypothesis 3, which was for 2025 only. The test ran one time, with the first
-rules 1 and 3. It does not run again with the new rules: the next test has them.
+| Group | Hours | Answers yes, all | Answers yes, fire | Model, fire | Distance, fire | Growth risk, fire | Years above the distance | Hypothesis | Model, all |
+|---|---|---|---|---|---|---|---|---|---|
+| Buildings | 12 | 180 | 85 | 0.8054 | 0.7677 | 0.6244 | 5 | true | 0.7970 |
+| Buildings | 24 | 251 | 156 | 0.7748 | 0.7480 | 0.5796 | 5 | true | 0.7749 |
+| Buildings | 72 | 390 | 295 | 0.7607 | 0.7215 | 0.5601 | 6 | true | 0.7465 |
+| Buildings | 168 | 494 | 399 | 0.7396 | 0.7055 | 0.5439 | 6 | true | 0.7229 |
+| Roads | 12 | 102 | 44 | 0.8415 | 0.8642 | 0.4607 | 2 | false | 0.7633 |
+| Roads | 24 | 151 | 93 | 0.8368 | 0.8516 | 0.5042 | 2 | false | 0.7682 |
+| Roads | 72 | 222 | 164 | 0.8314 | 0.8277 | 0.5032 | 3 | false | 0.7658 |
+| Roads | 168 | 300 | 242 | 0.8205 | 0.8162 | 0.4690 | 3 | false | 0.7446 |
 
-3. In each test year, for each question with a model and 30 or more rows with the answer yes, the trees have a higher
-   AUC than each baseline, with their values before the recalibration.
-4. In each test year, for each question with a percentage in the development years and 30 or more rows with the
-   answer yes, the percentage holds: a Brier skill score of more than 0 and an observed to expected of 0.5 to 2 after
-   the recalibration (section 11.25).
-
-If hypothesis 1 is false for a question, that question gets no chance. If hypothesis 3 is false for a question in a
-test year, a live alert gets no chance for it: it gets the facts only (the nearest asset of each group, its distance
-and its direction). If hypothesis 4 is false, the question gives a rank and no percentage.
-
-The result of the development years, with the rules of 2026-11-28 (tables `reach_chance`, `reach_arrivals` and
-`reach_choice` of 2019 to 2024, made by `chispa reach-chance`). Each year has the models of the five other years.
-Each AUC is the mean of the six years.
-
-| Group | Hours | Rows with the answer yes | Distance | Growth risk | Composed | Regression | Trees |
-|---|---|---|---|---|---|---|---|
-| Buildings | 12 | 180 | 0.7509 | 0.7681 | 0.8851 | 0.8909 | 0.8950 |
-| Buildings | 24 | 251 | 0.7230 | 0.7655 | 0.8706 | 0.8742 | 0.8763 |
-| Buildings | 72 | 390 | 0.6889 | 0.7598 | 0.8397 | 0.8474 | 0.8561 |
-| Buildings | 168 | 494 | 0.6690 | 0.7523 | 0.8243 | 0.8289 | 0.8417 |
-| Roads | 12 | 102 | 0.8103 | 0.6894 | 0.8760 | 0.8909 | 0.8583 |
-| Roads | 24 | 151 | 0.7914 | 0.7208 | 0.8823 | 0.8973 | 0.8747 |
-| Roads | 72 | 222 | 0.7546 | 0.7183 | 0.8681 | 0.8733 | 0.8627 |
-| Roads | 168 | 300 | 0.7305 | 0.7013 | 0.8430 | 0.8414 | 0.8365 |
-
-- The rows: 22 869 alerts for buildings and 22 620 for roads. The other alerts were at the group (rule 3), or had
-  a moment in the last 168 hours of their year (rule 1).
-- Power lines have 11 to 32 rows with the answer yes, and protected land 17 to 71. That is less than 100: no chance.
-- Hypothesis 1 is true for the 4 questions of buildings and for roads at 24, 72 and 168 hours: a higher AUC than each
-  baseline in 6 of 6 years. It is false for roads at 12 hours: the trees were higher than the distance in 4 of the 6
-  years. Thus roads at 12 hours has no chance. The first run (commit 34bfad4) had hypothesis 1 true for the 8.
-- Hypothesis 2 is true: the top tenth of the trees holds 100 alerts with the answer from 24 to 168 hours, and that of
-  the growth risk 83. The six years have 243 such answers (table `reach_arrivals`).
-- For buildings, the trees are higher than the regression by 0.0021 to 0.0128. For roads, the regression is higher
-  than the trees at each number of hours, by 0.0049 to 0.0326. The choice of the owner (rule 8) stays: one model.
+- Buildings get a rank: of the fires of the alerts, the model puts those that come to a building first better than
+  the distance alone, by 0.0268 to 0.0392.
+- Roads get no rank: the distance alone puts the fires that come to a road in a sequence as well as the model.
+- Power lines (11 to 32 answers yes) and protected land (17 to 71) get no rank: fewer than 100.
+- The size of the fire does not put these fires in a sequence: the growth risk has 0.4607 to 0.6244.
+- "All" is a description: the model does not know if an alert is a fire, and 88 of 100 rows have no mapped fire.
 - Of the 684 alerts whose fire came to the zone of a building, 95 came before the moment, 156 in 24 hours, 243 from
-  24 to 168 hours and 190 later. The 95 are a yes for each number of hours. With the first rule 3 there were 202
-  before the moment: the alert had one of its detections in the zone for 107 of them (a check outside the
-  repository, rule 3).
-- As a description, the AUC of the rows with no answer before the moment (`auc_after_moment`), trees against the
-  distance and the growth risk. Buildings: 0.8948, 0.8683, 0.8487 and 0.8334 for 12 to 168 hours, against 0.7234,
-  0.6973, 0.6634 and 0.6453, and 0.8149, 0.7871, 0.7689 and 0.7577. Roads: 0.8369, 0.8724, 0.8515 and 0.8295,
-  against 0.7947, 0.7701, 0.7307 and 0.7098, and 0.6962, 0.7312, 0.7246 and 0.7039.
-- These rows still have the alerts with no mapped fire, and each of them is a no: a model can rank well because it
-  finds the alerts that are fires. As a description, the AUC of the rows with a mapped fire and no answer before the
-  moment (`auc_with_fire`, second review of pull request 53): 2680 alerts for buildings, with 85, 156, 295 and 399
-  answers yes for 12 to 168 hours, and 2736 for roads, with 44, 93, 164 and 242. Trees, distance and growth risk:
+  24 to 168 hours and 190 later (table `reach_arrivals`). The 95 are a yes for each number of hours.
 
-| Group | Hours | Trees | Distance | Growth risk |
-|---|---|---|---|---|
-| Buildings | 12 | 0.8274 | 0.7677 | 0.6244 |
-| Buildings | 24 | 0.7963 | 0.7480 | 0.5796 |
-| Buildings | 72 | 0.7573 | 0.7215 | 0.5601 |
-| Buildings | 168 | 0.7298 | 0.7055 | 0.5439 |
-| Roads | 12 | 0.8237 | 0.8642 | 0.4607 |
-| Roads | 24 | 0.8474 | 0.8516 | 0.5042 |
-| Roads | 72 | 0.8127 | 0.8277 | 0.5032 |
-| Roads | 168 | 0.7832 | 0.8162 | 0.4690 |
+The earlier forms, in sequence. Their code is not in the repository now.
 
-- Thus, of the fires of the alerts, the trees put those that come to a building first a little better than the
-  distance alone (by 0.0243 to 0.0597), and those that come to a road less well than the distance (by 0.0042 to
-  0.0405). The large part of the lead of the trees over the distance in the first table is that the trees find the
-  alerts that are fires. The growth risk alone does not put these fires in a sequence (0.4607 to 0.6244). This is a
-  description after the result: the hypotheses did not ask it, and the next test can.
-
-The level, with the recalibration (tables `reach_level` of 2021 to 2024, and `reach_percentage` with 2024). The values
-come from the trees of the years before each year. The years 2021 to 2024 together:
-
-| Group | Hours | Answers yes | Expected | Observed to expected | In one year | Smallest Brier skill score | Percentage |
-|---|---|---|---|---|---|---|---|
-| Buildings | 12 | 79 | 86.23 | 0.9161 | 0.4508 to 2.1306 | -0.0856 | no: a rank |
-| Buildings | 24 | 110 | 133.38 | 0.8247 | 0.4203 to 1.7807 | -0.0905 | no: a rank |
-| Buildings | 72 | 177 | 190.67 | 0.9283 | 0.5705 to 1.8105 | -0.0658 | no: a rank |
-| Buildings | 168 | 220 | 231.39 | 0.9508 | 0.5950 to 1.8058 | -0.0450 | no: a rank |
-| Roads | 24 | 57 | 72.49 | 0.7863 | 0.4089 to 1.6876 | -0.0280 | no: a rank |
-| Roads | 72 | 90 | 103.19 | 0.8722 | 0.5174 to 1.8297 | -0.0204 | no: a rank |
-| Roads | 168 | 124 | 135.04 | 0.9182 | 0.4850 to 1.9652 | -0.0454 | no: a rank |
-
-- No question has a percentage: each gives a rank. For buildings at 72 and 168 hours, 2023 has a Brier skill score
-  of -0.0658 and -0.0450 after the recalibration: 35 answers yes for 61.35 expected, and 44 for 73.95. The first run
-  (commit 34bfad4) had a percentage for these two questions, with a Brier skill score of 0.0084 and 0.0137 in 2023.
-- Before the recalibration, observed to expected of 2023 is 0.3448 and 0.3442 for buildings at 72 and 168 hours.
-  The factor of 2024 has a median of 0.4468 and 0.4558: the small season of 2023 is in its known outcomes. Thus the
-  values of 2024 are too low (1.8105 and 1.8058), in the range.
-- The recalibration changes the sequence: the AUC after it is lower in 19 of the 28 years and questions, by up to
-  0.0461, and higher in 9, by up to 0.0058. Thus the rank is from the value before the recalibration.
-
-The test (tables `reach_test`, `reach_chance` and `reach_level` of 2025 and 2026, run one time on 2026-11-28, with
-the first rules 1 and 3, before the review of pull request 53). The command that makes them again is
-`chispa reach-chance --test-run` at commit 34bfad4. With the code of now, a test run stops while those tables exist:
-a second look is not a test.
-
-| Year | Group | Hours | Rows | Answers yes | Trees | Distance | Growth risk | Expected | Observed to expected | Brier skill score |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 2025 | Buildings | 12 | 1243 | 14 | 0.8478 | 0.7220 | 0.8422 | 13.97 | 1.0024 | -0.0005 |
-| 2025 | Buildings | 24 | 1243 | 16 | 0.8545 | 0.7064 | 0.8365 | 16.91 | 0.9463 | 0.0373 |
-| 2025 | Buildings | 72 | 1243 | 23 | 0.9039 | 0.6725 | 0.8584 | 24.15 | 0.9524 | 0.1015 |
-| 2025 | Buildings | 168 | 1243 | 25 | 0.9022 | 0.6694 | 0.8625 | 28.22 | 0.8860 | 0.0847 |
-| 2025 | Roads | 12 | 1272 | 8 | 0.8497 | 0.8270 | 0.7699 | 6.35 | 1.2592 | 0.0123 |
-| 2025 | Roads | 24 | 1272 | 8 | 0.8867 | 0.8270 | 0.7699 | 8.31 | 0.9624 | 0.0180 |
-| 2025 | Roads | 72 | 1272 | 8 | 0.8628 | 0.8270 | 0.7699 | 11.6 | 0.6896 | 0.0216 |
-| 2025 | Roads | 168 | 1272 | 10 | 0.9007 | 0.7893 | 0.7993 | 15.77 | 0.6339 | 0.0146 |
-| 2026 | Buildings | 12 | 610 | 12 | 0.9654 | 0.8653 | 0.7742 | 7.88 | 1.5237 | 0.1841 |
-| 2026 | Buildings | 24 | 610 | 15 | 0.9680 | 0.8147 | 0.8076 | 9.59 | 1.5638 | 0.1683 |
-| 2026 | Buildings | 72 | 610 | 20 | 0.9300 | 0.7178 | 0.8325 | 14.96 | 1.3373 | 0.1581 |
-| 2026 | Buildings | 168 | 610 | 23 | 0.8989 | 0.6700 | 0.8195 | 17.82 | 1.2907 | 0.1318 |
-| 2026 | Roads | 12 | 629 | 5 | 0.8567 | 0.7463 | 0.8119 | 3.7 | 1.3522 | 0.0264 |
-| 2026 | Roads | 24 | 629 | 6 | 0.8938 | 0.7705 | 0.8408 | 4.59 | 1.3068 | 0.0377 |
-| 2026 | Roads | 72 | 629 | 8 | 0.9028 | 0.6923 | 0.8728 | 5.89 | 1.3590 | 0.0451 |
-| 2026 | Roads | 168 | 629 | 9 | 0.9263 | 0.7124 | 0.8806 | 7.9 | 1.1393 | 0.1397 |
-
-- Hypotheses 3 and 4 have no answer: each question had fewer than 30 rows with the answer yes in each test year.
-  2025: 14 to 25 for buildings and 8 to 10 for roads. 2026, to 2 September: 12 to 23 and 5 to 9.
-- As a description and not as a test: the trees had a higher AUC than each baseline in 16 of 16 cells of year and
-  question. For buildings at 72 and 168 hours, the two questions with a percentage, observed to expected was 0.9524
-  and 0.886 in 2025, and 1.3373 and 1.2907 in 2026, with a Brier skill score of 0.0847 to 0.1581.
-- Thus the chance has no test result. A live chance must say "not tested", as the growth risk of 1000 hectares at
-  24 hours does (section 11.35). The next test can be the alerts of 2026 after 2 September, the months with the most
-  fires, when the Monitor map has their outcomes. The growth risk has the same next test (section 11.25). It has
-  the rules of 2026-11-28: hypothesis 3 for the 7 questions with a chance, and no question for hypothesis 4.
+- 2026-11-28, trees for all alerts (pull request 53: commit caf70c3 has the code and the tables). Trees with the
+  inputs of the growth risk at 30 minutes learned "is it a fire" and "does it come to the group" at one time. Mean
+  AUC of all alerts 0.8365 to 0.8950. Of the alerts with a mapped fire 0.7298 to 0.8274 for buildings, and below the
+  distance for roads (0.7832 to 0.8474 against 0.8162 to 0.8642). A composed form (the growth risk of each size
+  class times the share of past arrivals by distance band) and a logistic regression were lower for buildings. The
+  recalibration of section 11.24 gave no question a percentage: 2023 had a Brier skill score below 0. The test on
+  2025 and 2026 (commit 34bfad4) had 5 to 25 answers yes of the 30 that it needed: no answer.
+- 2026-11-29, two parts (not in a commit; `PLAN.md` has the numbers): the confidence times this model. With a new
+  logistic regression as the confidence, 0.8248 to 0.8836 of all alerts for buildings. With the live confidence,
+  0.7352 to 0.7984, and of the alerts with a mapped fire 0.0575 to 0.1204 below this model alone. Of the alerts that
+  are not on a known fire, the live confidence separates those with a mapped fire with an AUC of 0.6425 (2019) and
+  0.7026 (2024). Thus the owner chose this model alone, beside the confidence. The confidence for new fires is a
+  step of the confidence (C4).
 
 Limits:
 
@@ -3337,79 +3234,62 @@ Limits:
   area. It does not say that the fire burned a building or crossed a road. Clouds and smoke can hide a pixel: the
   answer is then later, or none.
 - A pixel before the moment that CHISPA did not have at the moment is a yes: 95 of the 180 answers yes for buildings
-  at 12 hours. The chance for 12 hours thus also says "the fire is possibly there now".
-- The trees of a test year learn from the annual maps of the years before it, also for its alerts before the newest
-  of those maps came: the trees of 2026 had the map of 2025 for the alerts of 2026 before 2026-04-09, when the map
-  came to Earth Engine, and Collection 5.1, which we read, came on 2026-08-27 (`docs/sources.md` section 8.5). Thus
-  each alert of the test of 2026 before 2026-08-27 had trees from a version of the map that did not exist at its
-  time (reviews of pull request 53). The next test, the alerts after 2 September, has trees from maps that existed. A live alert has the trees of
-  the maps that exist at its time.
+  at 12 hours. The rank for 12 hours thus also says "the fire is possibly there now".
+- The rank is for an alert that is a fire. For an alert that is not a fire it says nothing: the confidence says if
+  the alert is a fire, and the confidence of a new fire at 30 minutes is weak (above).
 - The fire of an alert and the match of a pixel come from the map: the label has the errors of the map (section
   11.5). The detections are from satellites only. The maps of the assets have the limits of section 11.36.
-- The factor reads the outcome of an older alert from the map of its year, as if a map gave it 60 days after the
-  alert (section 11.24). A live alert needs the Monitor map for this, and no live step has it.
-- The numbers of the development years chose the model, the owner's choice and the recalibration: they are
-  validation numbers. 2025 and 2026 are the test.
+- The model learned from 2019 to 2024 for this result. The next test reads alerts that no model learned from.
 
 ### 11.38 The live chance to come to an asset
 
-`reach_live.py` gives each new alert the facts of section 11.37 for each group of assets, and the rank of the chance
-that its fire comes to the group. `chispa update` makes it after the growth risk, and the event record has it in
-the field `reach` (section 7.3). The owner asked for this path and agreed to the field on 2026-11-28, with the
-words "for each event, the % of each, and distance". `reach.py` has the cells of the assets, the facts of a place and
-the values of the trees, and the evaluation uses the same functions. `reach_save.py` fits and saves the trees: it
-reads the rows of the evaluation, and `reach_live.py` gets it as a function. `reach.py` and `reach_live.py` import
-no module of the evaluation: a test does a check of that. The owner asked on 2026-11-28 for the live code in
-`src/chispa` and only the evaluation and its tests in `src/chispa/evaluation`.
+`reach_live.py` gives each new alert the facts of section 11.37 for each group of assets and, for a group with a rank,
+the rank of the chance that its fire comes to the group if the alert is a fire. `chispa update` makes it after the
+growth risk, and the event record has it in the field `reach` (section 7.3), beside the field `confidence`. The owner
+asked for this path and agreed to the field on 2026-11-28. `reach.py` has the cells of the assets, the facts of a place
+and the values of the trees, and the evaluation uses the same functions. `reach_save.py` fits and saves the trees: it
+reads the rows of the evaluation, and `reach_live.py` gets it as a function. `reach.py` and `reach_live.py` import no
+module of the evaluation: a test does a check of that.
 
 The rules:
 
 1. An alert gets one answer, at its first moment: 30 minutes after the time when CHISPA had its first detection.
-   The answer reads the file of the growth risk of the alert at that moment (section 11.35): its inputs, its
-   place and its marks. An alert waits for that file. An alert with no growth risk has no answer, for the same
-   reason. The detections of the alert are those of its event in the biome at the moment, as for the growth risk.
-2. The saved file `data/reach_models.pkl` has the trees of each group with a chance, fitted on the alerts of each
-   year with an annual map (2019 to 2025), and the values of those alerts for each number of hours in sequence.
-   `chispa update` makes it if it is absent, or if the configuration or the version of scikit-learn is not that
-   of the file. The cells of the groups come from the files of the assets on disk, at each update with an alert.
-3. For each group the answer has the facts: the distance from the place of the alert to the nearest cell of the
-   zone of the group in km, the direction to that cell in degrees from north, the cells of the group in the square
-   of approximately 10 km, the detections of the alert in the zone, and whether the alert is at the group (rule 3 of
-   section 11.37). The distance is that of the inputs of the trees.
-4. For each group with a chance that the alert is not at, the answer has, for each number of hours, the rank of the
-   value of the trees: the share of the alerts that gave the trees with a smaller value. `kind` is "rank" and
-   `chance` is `None`: no question has a percentage (section 11.37). Each rank has the mark "not tested": the test
-   of 2025 and 2026 had no answer. Roads at 12 hours has no rank (`kind` is `None`): hypothesis 1 is false for it.
-   Its trees still give rule 9 to the ranks of more hours. `config.py` has the groups and that question.
-5. Power lines and protected land have the facts and no chances: too few answers yes. A group that the alert is at
-   has the facts and no chances. `no_chance` gives the reason.
+   The answer reads the file of the growth risk of the alert at that moment (section 11.35): its inputs, its place
+   and its marks. An alert waits for that file. An alert with no growth risk has no answer, for the same reason. The
+   detections of the alert are those of its event in the biome at the moment, as for the growth risk.
+2. The saved file `data/reach_models.pkl` has, for each group with a rank, the trees of each number of hours, fitted
+   on the alerts with a mapped fire of each year with an annual map (2019 to 2025), and the values of those alerts in
+   sequence. `chispa update` makes it if it is absent, or if the configuration or the version of scikit-learn is not
+   that of the file. The cells of the groups come from the files of the assets on disk, at each update with an alert.
+3. For each group the answer has the facts: the distance from the place of the alert to the nearest cell of the zone
+   of the group in km, the direction to that cell in degrees from north, the cells of the group in the square of
+   approximately 10 km, the detections of the alert in the zone, and whether the alert is at the group.
+4. For a group with a rank that the alert is not at, `ranks_if_fire` has, for each number of hours, the rank: the
+   share of the past alerts with a mapped fire that had a smaller value. `kind` is "rank", and each rank has the mark
+   "not tested". `config.py` has the groups with a rank: buildings (section 11.37).
+5. `no_rank` says why a group has no rank: the distance alone is the answer (roads), too few answers yes (power lines
+   and protected land), or the alert is at the group.
 6. Each answer is one file in `data/reaches`, with the rules of the files of the growth risk (section 11.35, rules 7
-   and 9): the name has the first detection, a file does not change, and the record finds it by the first
-   detection of the alert that started the event.
+   and 9): the name has the first detection, a file does not change, and the record finds it by the first detection
+   of the alert that started the event.
 
-The first run, on 2026-11-28 at 23:24 UTC, made the answers of the 30 days before at one time: 764 files, from
-`data/reach_models.pkl` with the trees of 2019 to 2025. 132 alerts have an answer: 627 did not start in the biome,
-and 5 were a part of an older event at the moment. 24 of the 132 are at a group of buildings, and 108 have the ranks of
-buildings. 19 are at a road, and 113 have the ranks of roads. 3 are at a group only by a detection in the zone, with
-the place out of it (rule 3). The answers are 2.4 to 718.1 hours later than their moment, with a median of 432.8: a
-score must take such late answers apart, as for the growth risk (section 11.35).
-
-Not built: a percentage and its factor. The owner asked for them on 2026-11-28. With the rules of that day no
-question has the conditions of a percentage. A factor with no percentage to correct is a part with no use.
+The first run with this model, on 2026-11-29 at 03:18 UTC, made the answers of the 30 days before at one time: 763
+files. The answers of the earlier form were not kept: no person read them. 132 alerts have an answer, 626 did not
+start in the biome, and 5 were a part of an older event at the moment. 1 more alert waited for its growth risk,
+which comes in a later update. Buildings: 108
+alerts have their ranks and 24 are at the group. Roads: 19 are at the group, and 113 have the facts with the reason
+"the distance alone". The answers are 6.3 to 718.6 hours later than their moment, with a median of 436.1: a score
+must take such late answers apart, as for the growth risk (section 11.35).
 
 Limits:
 
-- A rank is not a probability: a rank of 0.9 says that 9 of 10 alerts of 2019 to 2025 had a smaller value.
-- The rank is for a recorded arrival of a mapped fire (section 11.37, rule 1). 88 of 100 alerts of the training
-  years had no mapped fire, and each is a no: thus a high rank says first that the alert is probably a fire of
-  10 hectares or more.
-- The trees learned only from alerts that were not on a known fire. A live alert near an earlier alert (section
-  11.35, rule 4) also gets a rank: it is a rank among new fires, for an alert that is possibly not on a new fire.
-  33 of the 132 answers of the first run had that mark. The growth risk gives such an alert a rank also.
-- A high rank says for a large part that the alert is probably a fire near the group. Of the alerts with a mapped
-  fire, the distance alone put the fires that came to a road in a better sequence than the trees (section 11.37).
+- A rank is not a probability: a rank of 0.9 says that 9 of 10 past alerts with a mapped fire had a smaller value.
+- The rank is for an alert that is a fire. A person reads it with the confidence of the alert (section 11.37).
+- The trees learned from alerts that were not on a known fire. A live alert near an earlier alert (section 11.35,
+  rule 4) also gets a rank: it is a rank among new fires, for an alert that is possibly not on a new fire.
+- The inputs of the model exist at the first detection, but the answer comes at 30 minutes: it reads the file of the
+  growth risk. An answer at the first detection is not built.
 - A live answer has no score yet. The files are the test to come, and the command that scores them is not built.
-- The trees learned from 2025: the test of 2025 is read (section 11.37). The next test is on alerts after their fit.
 - After a new map of the assets (`chispa fetch`), the facts and the inputs of an alert come from the new map, and
   the trees keep what they learned from the old map. No rule asks for a new fit then.
 - The inputs of the growth risk in its file have 6 decimals.

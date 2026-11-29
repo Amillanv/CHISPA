@@ -207,7 +207,7 @@ def rank(found: dict, facts: dict, near: int, as_of: datetime) -> dict:
     """
     hours = (as_of.timestamp() - float(found["available"].min())) / 3600
     moment = "0" if hours < config.SEVERITY_EVAL_HOURS else "24"
-    path = config.RESULTS_DIR / str(config.DEVELOPMENT_YEAR) / "confidence" / "model.json"
+    path = config.CONFIDENCE_MODEL_PATH
     model = confidence.load(path)[moment]
     values = confidence.inputs(facts, seen(found, near))
     row = np.array([[values[name] for name in model["inputs"]]])

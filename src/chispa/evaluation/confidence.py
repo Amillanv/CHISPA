@@ -261,7 +261,7 @@ def confidence_tables(year: int, store_path: Path, raw_dir: Path) -> dict[str, l
     The development year makes the model and saves it. Each other year reads that model.
     """
     rows, _ = year_rows(year, store_path, raw_dir)
-    path = config.RESULTS_DIR / str(config.DEVELOPMENT_YEAR) / "confidence" / "model.json"
+    path = config.CONFIDENCE_MODEL_PATH
     if year == config.DEVELOPMENT_YEAR:
         models = {}
         for moment in MOMENTS:

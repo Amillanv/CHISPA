@@ -68,7 +68,7 @@ def risk_tables(store_path: Path, raw_dir: Path, test_run: bool = False) -> dict
     sequence. The first year has no earlier year. A test run adds the tables of the test year.
     """
     parts = {year: year_parts(year, store_path, raw_dir) for year in config.YEAR_ROLES}
-    path = config.RESULTS_DIR / str(config.DEVELOPMENT_YEAR) / "confidence" / "model.json"
+    path = config.CONFIDENCE_MODEL_PATH
     baselines, tables, change = confidence.load(path), {}, INPUT_SETS[NOW]
     of_earlier, levels = {}, set_levels(parts)
     for year, part in parts.items():
@@ -137,7 +137,7 @@ def tables_of_test_year(parts: dict[int, dict], of_earlier: dict[int, dict], par
     year = config.RISK_TEST_YEAR
     limits = tuple(sorted({*config.RISK_LIMITS_HA, *config.RISK_CLASS_LIMITS_HA}))
     models = fit_models(_training(parts, sorted(parts)), *INPUT_SETS[NOW], limits)
-    path = config.RESULTS_DIR / str(config.DEVELOPMENT_YEAR) / "confidence" / "model.json"
+    path = config.CONFIDENCE_MODEL_PATH
     kept = {moment: new_or_none(part["rows"][moment]) for moment in MOMENTS}
     tables = {"risk": result_table(kept, models, confidence.load(path))}
     with_test, all_models = parts | {year: part}, of_earlier | {year: models}

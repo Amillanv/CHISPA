@@ -80,9 +80,9 @@ def main(arguments: list[str] | None = None) -> None:
         if name == "images":
             look = "1: the first look. 2: the same events again and boxes with no fire."
             check.add_argument("--look", type=int, choices=(1, 2), default=1, help=look)
-    for name, text in (("risk", "growth risk"), ("reach-chance", "chance to reach an asset")):
-        years = commands.add_parser(name, help=f"Make the {text} tables of each year with fires.")
-        years.add_argument("--test-run", action="store_true", help="Also score the test year.")
+    risk = commands.add_parser("risk", help="Make the growth risk tables of each year with fires.")
+    risk.add_argument("--test-run", action="store_true", help="Also score the test year.")
+    commands.add_parser("reach-chance", help="Make the tables of the chance to reach an asset.")
     forecast = commands.add_parser("forecast", help="Make the growth forecast of the fronts.")
     forecast.add_argument("--test-run", action="store_true", help="Also score the test years.")
     runs = forecast.add_mutually_exclusive_group()
@@ -121,7 +121,7 @@ def main(arguments: list[str] | None = None) -> None:
     elif chosen.command in ("visibility", "growth", "severity", "confidence", "fronts", "reach"):
         checks.run_table(chosen.command, chosen.year)
     elif chosen.command in ("risk", "reach-chance"):
-        checks.run_years(chosen.command, chosen.test_run)
+        checks.run_years(chosen.command, chosen.command == "risk" and chosen.test_run)
     elif chosen.command == "forecast":
         forecast_checks.run(chosen.action, chosen.test_run)
     elif chosen.command == "images":
