@@ -811,6 +811,9 @@ It is a study outside the repository (`PLAN.md`), not a result. The speed of one
 
 ### 11.14 Severity
 
+The owner decided on 2026-11-29 to keep this heuristic as it is. Its code is `parts/severity.py`. The event record
+gives it for an event as it is now, and the answer file of an alert has it for each of the two moments (section 11.43).
+
 A brigade with few people must know which alert to go to first. The severity is one number from 0 to 100 for an event
 at an as-of time, with the facts that give it. `severity.py` makes it. The command `chispa severity --year` makes the tables.
 The severity does not contain the confidence level. Give the level adjacent to it.
@@ -3637,7 +3640,8 @@ The rules:
    outcomes (`chispa pool` makes that file). The answer names the three inputs with the largest effect.
 4. The size and the reach give their values with their condition: "if the alert has a new fire". The chance of
    a front is only for the first moment of an alert with only GOES detections, and the reach only for the
-   first moment.
+   first moment. The file also has the severity of the alert at the moment (section 11.14): a heuristic with
+   fixed rules, with no saved file.
 5. A part with no saved file of its question of now gives no answer and says so. The other parts give theirs.
 6. A file does not change, and its name has the first detection of its alert (section 11.35, rule 7). It has
    the time when it was complete (`made_at`), the mark of the saved file of each part, the facts of the row

@@ -83,10 +83,13 @@ def test_file_has_the_answer_of_each_part_and_says_which_part_has_no_file(monkey
     monkeypatch.setattr(answers, "PARTS", (part("confidence", {"rank": 0.5}), part("size", None)))
     row = {"detections": 2, "lat": -17.123456, "lon": -57.5, "only_inpe_goes": False}
     row |= {"earlier_alert": None, "weather_open_meteo_days": 0, "inputs": {"x": 0.123456789}}
+    monkeypatch.setattr(answers.severity, "answer", lambda row: {"value": 12.0})
     fitted = {"confidence": {"mark": "abc"}, "size": {"mark": "def"}}
     found = answers.make(named(), row, fitted, None)
     # A part gives its answer with the mark of its saved file. No answer: not its question.
-    assert found["parts"] == {"confidence": {"rank": 0.5, "model": "abc"}, "size": None}
+    saved = {"confidence": {"rank": 0.5, "model": "abc"}, "size": None}
+    # The severity is a heuristic with fixed rules: it has no saved file and no mark.
+    assert found["parts"] == saved | {"severity": {"value": 12.0}}
     assert (found["detections"], found["lat"], found["inputs"]) == (2, -17.12346, {"x": 0.123457})
     # A part with no saved file of the question of now says so, and the other part answers.
     found = answers.make(named(), row, fitted | {"confidence": None}, None)
@@ -113,6 +116,7 @@ def test_update_gives_each_new_moment_its_file_and_the_next_update_makes_no_file
     monkeypatch.setattr(alert_layers, "read_weather", lambda *_: weather)
     monkeypatch.setattr(alert_layers, "late_weather_inputs", lambda series, today: {"rain": 0.0})
     monkeypatch.setattr(answers, "PARTS", (part("size", {"rank": 0.5}),))
+    monkeypatch.setattr(answers.severity, "answer", lambda row: {"value": 12.0})
     monkeypatch.setattr(answers, "load_parts", lambda: {"size": {"mark": "m"}, "confidence": None})
     now = AVAILABLE + timedelta(hours=1)
     # The alert of 2 days before has its two moments with no file, and the new alert its first.
@@ -123,7 +127,7 @@ def test_update_gives_each_new_moment_its_file_and_the_next_update_makes_no_file
     )
     first = (int(AVAILABLE.timestamp()), int(T0.timestamp()), VIIRS.lat, VIIRS.lon)
     saved = json.loads(answers.path_of(tmp_path / "answers", "0", first).read_text())
-    assert saved["parts"] == {"size": {"rank": 0.5, "model": "m"}}
+    assert saved["parts"] == {"size": {"rank": 0.5, "model": "m"}, "severity": {"value": 12.0}}
     assert (saved["near_earlier"]["alert"], saved["inputs"]) == (FIRST_ID, {"x": 1.0, "rain": 0.0})
     assert datetime.fromisoformat(saved["made_at"]) <= datetime.now(UTC)
     assert Path(tmp_path / "answers" / "2024").is_dir()

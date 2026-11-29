@@ -2,10 +2,10 @@
 
 import numpy as np
 
-from chispa import severity
 from chispa.evaluation.severity import inputs_table, outcomes, rank_table, score_table
 from chispa.grid import Grid
 from chispa.inputs import alert_inputs, alert_layers
+from chispa.parts import severity
 
 # A layer grid of 4 by 4 cells of one degree. Row 0 is the north edge at latitude 4.
 GRID = Grid(west=0.0, north=4.0, pixel_deg=1.0, width=4, height=4)
@@ -147,3 +147,13 @@ def test_tables_of_the_severity(monkeypatch):
     power, extent, advance = inputs_table(rows)
     assert (power["alerts"], power["alerts_with_a_value"], power["p50"]) == (4, 2, 150.0)
     assert (advance["alerts_with_a_value"], advance["p50"]) == (0, None)
+
+
+def test_answer_file_gets_the_severity_of_the_facts_of_a_row(monkeypatch):
+    monkeypatch.setattr("chispa.config.SEVERITY_LAND_POINTS", 10)
+    monkeypatch.setattr("chispa.config.SEVERITY_COVER_POINTS", {"forest": 5})
+    facts = {"max_frp_mw": None, "extent_km": 0.0, "advance_m": None, "cover": "forest"}
+    facts |= {"people_near": 0.0, "protected_km": 0.0, "indigenous_km": 50.0}
+    # On protected land, in forest: the points of the land and of the land cover.
+    found = severity.answer({"facts": facts})
+    assert (found["value"], found["points"]["land"], found["points"]["cover"]) == (15.0, 10.0, 5.0)

@@ -10,11 +10,10 @@ from pathlib import Path
 
 SRC = Path(__file__).parent.parent / "src" / "chispa"
 LIVE = ("fronts", "forecast_model", "forecast_live", "forecast_files", "record")
-LIVE += ("config_hash", "answers", "pool", "weather_fetch", "severity")
+LIVE += ("config_hash", "answers", "pool", "weather_fetch")
 # What a module of the folder `inputs` must not import: a model, a live step, the record or
 # the evaluation. A model imports the inputs, and not the other way.
-ABOVE = ("confidence", "risk", "severity", "reach", "front_chance", "forecast", "record")
-ABOVE += ("evaluation", "tools", "checks", "cli", "parts")
+ABOVE = ("parts", "answers", "forecast", "record", "evaluation", "tools", "checks", "cli")
 # What a part must not import: it reads rows only, and not the store, a source or the evaluation.
 NOT_FOR_A_PART = ("chispa.store", "chispa.sources", "chispa.evaluation", "sqlite3")
 
@@ -85,7 +84,7 @@ def test_the_modules_of_the_inputs_get_no_file_from_a_source():
 
 def test_a_part_reads_rows_only():
     modules = sorted((SRC / "parts").glob("*.py"))
-    assert len(modules) >= 3  # The text of the folder, the shared module and one part or more.
+    assert len(modules) >= 7  # The text of the folder, the shared module and the five parts.
     for path in modules:
         used = {
             module

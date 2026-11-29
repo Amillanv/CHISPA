@@ -11,12 +11,13 @@ from pathlib import Path
 import numpy as np
 from scipy import stats
 
-from chispa import config, severity
+from chispa import config
 from chispa.evaluation.match import Fields, Pairs
 from chispa.evaluation.report import percentile, share
 from chispa.evaluation.run import prepare
 from chispa.inputs import alert_detections, alert_inputs, alert_layers
 from chispa.inputs.alert_moments import at_moments, load_merges, year_times
+from chispa.parts import severity
 
 INPUTS = {"max_frp_mw": "fire power, MW", "extent_km": "extent, km", "advance_m": "advance, m"}
 BASELINES = ("severity", "detections", "max_frp_mw", "extent_km")

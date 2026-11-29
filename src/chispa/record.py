@@ -14,10 +14,11 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import answers, config, forecast_files, fronts, growth, history, severity, view
+from chispa import answers, config, forecast_files, fronts, growth, history, view
 from chispa.fusion import LEVELS
 from chispa.inputs import alert_inputs, alert_layers
 from chispa.issued import Replay
+from chispa.parts import severity
 from chispa.store import to_text
 
 MERGES = (

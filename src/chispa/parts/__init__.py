@@ -6,4 +6,5 @@ folder has one part: its question (the condition, the names of its inputs, the o
 from the rows of the pool, and its answer for one row. A part reads rows only (the folder
 `inputs/` makes them): it reads no store, no source and no value of a different part.
 `fit.py` has what the parts share: the kinds of model and the file of a fitted part.
+`severity.py` is a heuristic with fixed rules: it has no fit, and it reads the facts of a row.
 """

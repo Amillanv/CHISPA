@@ -16,7 +16,7 @@ from pathlib import Path
 
 from chispa import config, pool, weather_fetch
 from chispa.inputs import alert_inputs, alert_layers, alert_moments
-from chispa.parts import confidence, front_chance, reach, size
+from chispa.parts import confidence, front_chance, reach, severity, size
 from chispa.parts import fit as models
 from chispa.store import to_text
 
@@ -116,6 +116,7 @@ def make(named: dict, row: dict | str, fitted: dict, older: dict | None) -> dict
             continue
         found = part.answer(saved, row, older) if part is confidence else part.answer(saved, row)
         parts[part.NAME] = None if found is None else found | {"model": saved["mark"]}
+    parts[severity.NAME] = severity.answer(row)  # A heuristic with fixed rules: no saved file.
     facts = {"detections": row["detections"], "lat": round(row["lat"], 5)}
     facts |= {"lon": round(row["lon"], 5), "only_inpe_goes": row["only_inpe_goes"]}
     facts |= {"near_earlier": row["earlier_alert"]}

@@ -80,8 +80,9 @@ def row(record: Record, asked: tuple[int, str], positions: np.ndarray) -> dict |
     """Return the row of one alert at one moment: its facts, its marks and its inputs.
 
     `positions` has the detections of its event at the moment (`alert_moments.events_at`).
-    None: the weather has no value at its place. A row has the facts of each group of assets
-    (`alert_assets.facts`), and it keeps the positions: the outcomes of the pool read them.
+    None: the weather has no value at its place. A row has the facts of its place (`facts`)
+    and of each group of assets (`alert_assets.facts`), and it keeps the positions: the
+    outcomes of the pool read them.
     """
     (alert, moment), detections = asked, record.span.detections
     first = record.span.first[alert]
@@ -104,7 +105,7 @@ def row(record: Record, asked: tuple[int, str], positions: np.ndarray) -> dict |
     made |= {"first_observed": first[1], "first_lat": first[2], "first_lon": first[3]}
     made |= {"lat": place[0], "lon": place[1], "detections": len(positions)}
     made |= marks(detections, positions, alert) | {"advance_m": facts["advance_m"]}
-    made |= {"assets": assets}
+    made |= {"assets": assets, "facts": facts}
     return made | {"weather_open_meteo_days": days, "inputs": inputs, "positions": positions}
 
 
