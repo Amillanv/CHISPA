@@ -3241,6 +3241,29 @@ Limits:
   11.5). The detections are from satellites only. The maps of the assets have the limits of section 11.36.
 - The model learned from 2019 to 2024 for this result. The next test reads alerts that no model learned from.
 
+How the confidence relates to the model. The confidence is not an input of the model, and the model does not multiply
+it. The two share 11 inputs of the place: the land cover, the people, the protected and the indigenous land, and the
+season. The confidence also reads the detections. The model also reads the distance to the group, the cells of the
+group near, the weather of the season, the ground that burned before and the hour. The answer gives the rank beside the
+confidence of the alert, and a person reads the two.
+
+Not tested yet, written on 2026-11-29 for a later session. Each needs its hypothesis before its run.
+
+- The state of the fire: the inputs of the detections, or the value of the confidence, or the growth risk. The trees
+  of the first form had them: of the alerts with a mapped fire, they were above this model by 0.0220 and 0.0215 for
+  buildings at 12 and 24 hours (0.8274 and 0.7963), and below it at 72 and 168 hours. The growth risk alone does not
+  put these fires in a sequence (0.4607 to 0.6244). With these inputs the answer cannot come before 30 minutes.
+- The wind toward the asset: the model has no direction of the wind. Its wind is a speed of the days to 7 days before
+  the alert, because ERA5-Land has the days after that later. The wind of the block of the moment, toward the nearest
+  cell of the group, needs the wind of Open-Meteo in a live answer, as the growth forecast has (section 11.29).
+- The direction of the growth forecast toward the asset: a front of 3 pixels or more exists at 30 minutes for 242 of
+  3052 first alerts of 2025 and 2026 (section 11.30), and the direction is weak (section 11.31).
+- The time of the answer. The inputs of this model exist at the first detection, and the answer comes at 30 minutes
+  (section 11.38). The owner decides between one answer at 30 minutes with more inputs, two answers (this model at
+  the first detection and a model with more inputs at 30 minutes), and this model at the first detection only.
+- A measure in plain words beside the AUC: of the fires that came to a building, the share in the top tenth of the
+  model and in the top tenth of the distance.
+
 ### 11.38 The live chance to come to an asset
 
 `reach_live.py` gives each new alert the facts of section 11.37 for each group of assets and, for a group with a rank,
