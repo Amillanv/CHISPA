@@ -12,15 +12,13 @@ from pathlib import Path
 import numpy as np
 from scipy import ndimage
 
-from chispa import config, severity
+from chispa import config
 from chispa.evaluation.run import prepare
 from chispa.grid import layer_grid, pantanal_grid
-from chispa.sources import buildings, landcover, osm, protected, settlements
+from chispa.reach import KM_EAST, KM_NORTH, asset_cells, cell_km
 
 Fields = dict[str, np.ndarray]
 Cells = tuple[np.ndarray, np.ndarray]  # rows, columns
-# Kilometres in one degree of latitude, and of longitude at the equator.
-KM_NORTH, KM_EAST = 110.574, 111.32
 
 
 def reach_tables(year: int, store_path: Path, raw_dir: Path) -> dict[str, list[dict]]:
@@ -114,19 +112,6 @@ def distance_table(far_km: np.ndarray, area_ha: np.ndarray) -> list[dict]:
     return table
 
 
-def asset_cells(raw_dir: Path, year: int) -> dict[str, np.ndarray]:
-    """Return each kind of asset as the cells of the layer grid that hold it."""
-    people = settlements.read(raw_dir)
-    count = buildings.read(raw_dir)
-    areas, _ = protected.read(raw_dir)
-    cover = landcover.read_year(severity.cover_year(year), raw_dir)
-    held = {f"people_{least:g}": people >= least for least in config.REACH_PEOPLE_MIN}
-    held |= {kind: ids > 0 for kind, ids in areas.items()}
-    held |= {group: np.isin(cover, config.COVER_GROUPS[group]) for group in config.REACH_COVER}
-    held |= {f"buildings_{least}": count >= least for least in config.REACH_BUILDINGS_MIN}
-    return held | osm.read(raw_dir, layer_grid())
-
-
 def reach_of(held: dict, owner: np.ndarray, fire_cells: Cells, start: Cells) -> tuple[dict, dict]:
     """Return, for each kind, which fires reached it and which fires started in it.
 
@@ -173,16 +158,12 @@ def near_table(held: dict, reached: dict, inside: dict, start: Cells) -> list[di
     fires that did not start in the kind count.
     """
     grid = layer_grid()
-    cell_km = (
-        grid.pixel_deg * KM_NORTH,
-        grid.pixel_deg * KM_EAST * np.cos(np.deg2rad(grid.lats().mean())),
-    )
     rows, cols = np.clip(start[0], 0, grid.height - 1), np.clip(start[1], 0, grid.width - 1)
     table = []
     for kind, cells in held.items():
         distance = np.full(len(rows), np.inf)
         if cells.any():
-            distance = ndimage.distance_transform_edt(~cells, sampling=cell_km)[rows, cols]
+            distance = ndimage.distance_transform_edt(~cells, sampling=cell_km())[rows, cols]
         row = {"asset": kind}
         for km in config.REACH_NEAR_KM:
             near = (distance <= km) & ~inside[kind]

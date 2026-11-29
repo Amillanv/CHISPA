@@ -1,0 +1,5 @@
+group,rows,came,before_moment,from_0_to_12_h,from_12_to_24_h,from_24_to_72_h,from_72_to_168_h,after_168_h
+buildings,2174,42,4,8,8,12,6,4
+roads,2148,22,3,3,5,4,2,5
+power_lines,2728,4,0,1,1,1,1,0
+protected,2638,10,0,1,4,0,3,2

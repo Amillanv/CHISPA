@@ -570,6 +570,41 @@ REACH_BUILDINGS_MIN = (1, 5)
 # The land cover groups that are a kind of asset.
 REACH_COVER = ("built", "farming")
 
+# --- The chance that a fire comes to an asset ---
+
+# A part with a model (`docs/method.md` section 11.37). Each group joins kinds of the table
+# `reach_assets`. An alert gets a chance for each group and each number of hours after its moment.
+REACH_GROUPS = {
+    "buildings": ("buildings_1",),
+    "roads": ("main_roads", "rural_roads"),
+    "power_lines": ("power_lines",),
+    "protected": ("protected", "indigenous"),
+}
+REACH_HOURS = (12, 24, 72, 168)
+# The zone of a group is its cells and this number of cells around them: the position of a VIIRS
+# pixel has an error of some hundreds of metres.
+REACH_ZONE_CELLS = 1
+# The cells of a group near an alert are in a square with this side in layer cells (about 10 km).
+REACH_COUNT_CELLS = 33
+# A question gets a chance only with this number of rows with the answer yes or more in the
+# development years. The model of each question: the owner chose one model for all questions on
+# 2026-11-28, after the comparison of the development years. The recalibration has the settings
+# of the growth risk (RISK_RECALIBRATION_*), and a percentage its conditions (RISK_LEVEL_*).
+REACH_MIN_YES = 100
+REACH_MODEL = "trees"
+# The baseline of the growth risk is its chance of this many hectares. The chosen candidate must
+# have the higher AUC in this many development years or more (hypothesis 1).
+REACH_BASELINE_HA = 100.0
+REACH_MIN_YEARS = 5
+# Hypothesis 2 counts the answers that came more than this number of hours after the moment:
+# the bands of the table `reach_arrivals` have the same limit.
+REACH_LATER_H = 24
+# The live answer (section 11.38), from the result of 2019 to 2024 with the rules of 2026-11-28:
+# the groups with trees, and the questions of those groups with hypothesis 1 false. Such a
+# question has trees for rule 9, and no rank. No question has a percentage: each gives a rank.
+REACH_CHANCE_GROUPS = ("buildings", "roads")
+REACH_NO_CHANCE = (("roads", 12),)
+
 # === The values above this line can change a result. The configuration hash covers them. ===
 # The values below this line change no number in a result table.
 
@@ -607,6 +642,13 @@ RISK_LIVE_DIR = DATA_DIR / "risks"
 RISK_LIVE_DAYS = 30
 # `chispa update` asks one time in this many hours if the Monitor map has a new month.
 RISK_MAP_CHECK_HOURS = 24
+
+# What a live alert needs for its chance to come to an asset: the trees and the values that give a
+# rank. `chispa update` makes the file when it is absent or of other settings. A new map of the
+# assets does not make it again: the live inputs then read the new map, and the trees the old one.
+REACH_MODELS_PATH = DATA_DIR / "reach_models.pkl"
+# One file for each alert at its first moment, with the facts and the chances as we gave them.
+REACH_LIVE_DIR = DATA_DIR / "reaches"
 
 # The model of the chance of a front, for an alert that only GOES started. The command
 # `chispa forecast --front-chance` makes the file. Run it again when the first part of this file

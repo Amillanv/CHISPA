@@ -1,4 +1,4 @@
-"""The commands that check a part of a stage: burn, images, visibility, growth and severity.
+"""The commands that check a part of a stage: burn, images, visibility, growth, severity, reach.
 
 Each command makes its result tables and the summary again. They are not in `cli.py`,
 which has the commands that get data, make the store and make the events.
@@ -8,7 +8,7 @@ which has the commands that get data, make the store and make the events.
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from chispa import config, front_chance, risk_live
+from chispa import config, front_chance, reach_live, reach_save, risk_live
 from chispa.evaluation import (
     advance,
     burn,
@@ -26,6 +26,7 @@ from chispa.evaluation.confidence import confidence_tables
 from chispa.evaluation.confidence_curve import curve_tables
 from chispa.evaluation.events import events_with_a_match
 from chispa.evaluation.growth import step_rows
+from chispa.evaluation.reach_choice import chance_tables
 from chispa.evaluation.report import write_summary, write_tables
 from chispa.evaluation.risk_run import risk_tables
 from chispa.evaluation.risk_save import refresh
@@ -68,14 +69,15 @@ def run_table(name: str, year: int) -> None:
     print(f"{year}: see results/SUMMARY.md, tables {', '.join(tables)}.")
 
 
-def run_risk(test_run: bool) -> None:
-    """Make the growth risk tables of each year with mapped fires, in one run.
+def run_years(name: str, test_run: bool) -> None:
+    """Make the tables of the growth risk or of the chance to reach an asset, in one run.
 
     The numbers of a year come from models of the other years. Thus one run makes all years:
     each table then has the same rows, the same code and the same configuration.
-    A test run also makes the tables of the test year, with fires from the Monitor map.
+    A test run also makes the tables of the test year of the part.
     """
-    tables = risk_tables(config.STORE_PATH, config.RAW_DIR, test_run)
+    make = risk_tables if name == "risk" else chance_tables
+    tables = make(config.STORE_PATH, config.RAW_DIR, test_run)
     for year, of_year in tables.items():
         write_tables(of_year, year, config.RESULTS_DIR)
     write_summary(config.RESULTS_DIR)
@@ -100,6 +102,16 @@ def update_front_chance() -> str:
     This is a step of `chispa update`, after the growth risk: it reads the files of that step.
     """
     return front_chance.update(lambda: datetime.now(UTC))
+
+
+def update_reach() -> str:
+    """Make the chance to come to an asset of each alert with a new first moment, and return one
+    line. This is a step of `chispa update`, after the growth risk: it reads the files of that
+    step. It first makes the saved trees if they are absent or of other settings.
+    """
+    return reach_live.update(
+        config.STORE_PATH, config.RAW_DIR, datetime.now(UTC), reach_save.refresh
+    )
 
 
 def run_burn(year: int, project: Callable[[], str]) -> None:

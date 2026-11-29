@@ -255,6 +255,7 @@ def event_record(store: sqlite3.Connection, event_id: int, as_of: datetime, raw_
         forecast = front_chance.of_event(config.FRONT_CHANCE_LIVE_DIR, found, root, as_of)
     record["forecast"] = forecast
     record["growth_risk"] = risk_files.of_event(config.RISK_LIVE_DIR, found, root, as_of)
+    record["reach"] = risk_files.of_event(config.REACH_LIVE_DIR, found, root, as_of)
     record |= {"severity": None, "confidence": None}
     return _with_layers(store, record, found, as_of, raw_dir)
 
