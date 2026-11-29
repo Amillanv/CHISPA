@@ -3649,8 +3649,7 @@ The rules:
 
 `PLAN.md` has a check of the first files against the files of the growth risk, outside the repository.
 
-- An answer has no score yet: the files are data that no model has read. Not built: the command that scores
-  them against the map (`PLAN.md`).
+- The files are data that no model has read. `chispa score` scores them against the map (section 11.45).
 - The first files were made late, in one pass: `made_at` says how late. Their inputs are those of the moment.
 
 ### 11.44 One pass of the engine
@@ -3683,6 +3682,48 @@ The rules:
   pass does a failed step again.
 - A pass with no new detection: 8 seconds with the look for a month of the map, and 710 MB (2026-11-29, one run).
   A pass with a new alert reads the layers of its place: 2.2 GB in the one run with 3 new moments.
+
+### 11.45 The scores of the live answers
+
+`chispa score` scores the answer files of section 11.43 against what came (section 7.4, rule 12). No model
+has read those answers. `evaluation/live_scores.py` has the code.
+
+The rules:
+
+1. The outcome of an alert comes from the Monitor map, as in the pool. When the map has a new month,
+   `chispa update` makes the rows after 1 September 2026 again (section 11.44, step 6). A row has its outcome
+   when the map has the 60 days after its moment.
+2. An answer and a row are of one alert if they have the same first detection and the same moment. An id of
+   the store is not in this rule: it can go to a different alert.
+3. Each model scores its answers for the rows of its question, as in the table `scores`. The confidence reads
+   the mark of the detections ("near an earlier alert"), as a live alert does. The size and the reach are for
+   the alerts with a new fire.
+4. A chance and a rank are scored apart: an answer can have a rank and no chance. A chance has the AUC and its
+   level: the alerts that it expected, those that came divided by them, and the Brier skill score. A rank has
+   the AUC, and each baseline of its part for the same alerts.
+5. An answer that we made more than 1 hour after its moment is a late answer (`config.ANSWERS_LATE`): a
+   person did not have it at the moment. Its rows have the role "live answers, late". The value is from
+   2026-11-29, before an outcome existed. It waits for the answer of the owner.
+6. The answers of a saved part are apart by its mark: a change of a part starts new rows. The Brier skill
+   score needs the base rate of the fit: only the answers of the saved part of now have it.
+7. The table `scores_live` of a year has the measures of the table `scores`, and the mark. A year with no
+   known outcome has no table.
+
+What we expect, written on 2026-11-29 before an outcome exists. It waits for the answer of the owner:
+
+- Each rank has a higher AUC than each baseline of its part.
+- Each percentage keeps the range of one year: the alerts that came, divided by the expected alerts, are from
+  0.5 to 2.0 (`config.RISK_LEVEL_YEAR`), and its Brier skill score is above 0.
+
+The result on 2026-11-29: 257 answers of 2026 have a row, each of the 257 is late, and 0 have a known outcome.
+Thus no table exists.
+
+- Each answer is late because a person starts each pass on this computer. An answer is in time only when the
+  timer of the engine starts the passes (section 11.44).
+- The first answer file is of 2026-10-30. The alerts of 2 September to 29 October 2026 have no file: their test
+  needs the rows of the pool after 1 September, with the hypothesis first (section 7.4, rule 2). Not built.
+- The outcomes are for 2026 only (`config.RISK_TEST_YEAR`): an alert of 2027 gets no outcome yet.
+- The label has the errors of the map (section 11.5). The parts have satellite sources only.
 
 ## 12. Agent and MCP rules
 

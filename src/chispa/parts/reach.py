@@ -171,3 +171,11 @@ def _hours(fitted: dict, row: dict, key: tuple[str, int], facts: dict) -> dict:
         value = float(values(fitted, [row], key)[0])
         found["rank_if_fire"] = models.rank(fitted["models"][name_of(key)], value)
     return found
+
+
+def saved_values(found: dict, key: tuple[str, int]) -> dict[str, float]:
+    """Return the values of one question in a saved answer of this part, by kind: its rank, or
+    nothing for a question with no rank."""
+    group = next(one for one in found["groups"] if one["group"] == key[0])
+    hours = next(one for one in group["hours"] if one["hours"] == key[1])
+    return models.kinds(None, hours["rank_if_fire"])

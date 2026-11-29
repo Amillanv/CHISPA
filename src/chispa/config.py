@@ -569,6 +569,12 @@ REACH_COUNT_CELLS = 33
 REACH_MIN_YES = 100
 REACH_MIN_YEARS = 5
 
+# --- The scores of the live answers ---
+
+# An answer that we made more than this time after its moment is a late answer: a person did not
+# have it at the moment. A score takes the late answers apart (`docs/method.md` section 11.45).
+ANSWERS_LATE = timedelta(hours=1)
+
 # === The values above this line can change a result. The configuration hash covers them. ===
 # The values below this line change no number in a result table.
 

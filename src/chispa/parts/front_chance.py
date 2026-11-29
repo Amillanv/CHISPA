@@ -108,3 +108,8 @@ def answer(fitted: dict, row: dict) -> dict | None:
     found |= {"rank": models.rank(model, value)}
     # The text of a time has the form of the store: UTC, to the second.
     return found | {"until": datetime.fromtimestamp(until, UTC).isoformat(timespec="seconds")}
+
+
+def saved_values(found: dict, key: str) -> dict[str, float]:
+    """Return the values of the model in a saved answer of this part, by kind."""
+    return models.kinds(found["chance"], found["rank"])

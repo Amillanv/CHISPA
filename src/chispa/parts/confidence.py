@@ -168,6 +168,11 @@ def answer(fitted: dict, row: dict, older: dict[str, dict]) -> dict:
     return found | {"largest_effects": effects(model, row)}
 
 
+def saved_values(found: dict, moment: str) -> dict[str, float]:
+    """Return the values of the model of one moment in a saved answer of this part, by kind."""
+    return models.kinds(found["chance"], found["rank"])
+
+
 def effects(model: dict, row: dict) -> list[dict]:
     """Return the three inputs of a row with the largest effect on its value: the weight of an
     input, times its distance from the mean of the rows of the fit."""

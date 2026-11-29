@@ -20,7 +20,7 @@ from chispa import (
     watch,
 )
 from chispa.build import build_store
-from chispa.evaluation import scores
+from chispa.evaluation import live_scores, scores
 from chispa.evaluation.report import write_summary, write_tables
 from chispa.evaluation.run import evaluate
 from chispa.grid import layer_grid, pantanal_grid
@@ -90,6 +90,7 @@ def main(arguments: list[str] | None = None) -> None:
             check.add_argument("--look", type=int, choices=(1, 2), default=1, help=look)
     for name, text in scores.COMMANDS.items():
         commands.add_parser(name, help=text)
+    commands.add_parser("score", help="Score the saved live answers against what came.")
     forecast = commands.add_parser("forecast", help="Make the growth forecast of the fronts.")
     forecast.add_argument("--test-run", action="store_true", help="Also score the test years.")
     runs = forecast.add_mutually_exclusive_group()
@@ -129,6 +130,8 @@ def main(arguments: list[str] | None = None) -> None:
         checks.run_table(chosen.command, chosen.year)
     elif chosen.command in scores.COMMANDS:
         print(scores.run(chosen.command))
+    elif chosen.command == "score":
+        print(live_scores.run(config.ANSWERS_DIR, config.POOL_DIR, config.RESULTS_DIR))
     elif chosen.command == "forecast":
         forecast_checks.run(chosen.action, chosen.test_run)
     elif chosen.command == "images":

@@ -28,6 +28,13 @@ PERCENTAGE, RANK = "a percentage", "a rank"
 DIGITS = 6
 
 
+def kinds(chance: float | None, rank: float | None) -> dict[str, float]:
+    """Return the values that a saved answer has for one model, by their kind. A score reads
+    the chances and the ranks apart: an answer can have a rank and no chance."""
+    found = {PERCENTAGE: chance, RANK: rank}
+    return {kind: value for kind, value in found.items() if value is not None}
+
+
 def table(rows: list[dict], names: tuple[str, ...]) -> np.ndarray:
     """Return the inputs of some rows as an array: one row for each, one column for each name.
 

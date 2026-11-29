@@ -39,8 +39,6 @@ BEFORE = {"yes_before_moment": None}
 DETECTIONS = {"number of detections": "detections_log"}
 # The persistence rule: a fire with no measured advance in the newest step does not grow.
 ADVANCE = {"advance of the newest step": "advance_m"}
-
-
 DISTANCE = "distance to the zone"
 # The two values of the confidence after its recalibration: for the alerts that are not on a
 # known fire by the map, and for the alerts that a live alert can be (`confidence.asked_live`).
@@ -58,6 +56,14 @@ def baselines(part: object, key: object) -> dict:
     if part is reach:
         return {DISTANCE: lambda fitted, rows: reach.distance_values(key[0], rows)}
     return DETECTIONS | (ADVANCE if key[0] == list(models.MOMENT_NAMES)[-1] else {})
+
+
+def baseline_values(field: object, fitted: dict, rows: list[dict]) -> np.ndarray:
+    """Return the values of one baseline for some rows: a field of each row, or what its
+    function gives. A row with no value of a field gets the lowest place."""
+    if callable(field):
+        return field(fitted, rows)
+    return np.array([row[field] or 0.0 for row in rows], dtype=float)
 
 
 def read_pool(folder: Path) -> dict[int, list[dict]]:
@@ -120,11 +126,12 @@ def measures(values: np.ndarray, yes: np.ndarray) -> dict:
     return count | {"auc": full_auc(values, yes)}
 
 
-def level(chance: np.ndarray, yes: np.ndarray, constant: float) -> dict:
+def level(chance: np.ndarray, yes: np.ndarray, constant: float | None) -> dict:
     """Return the level of some probabilities: the units with the outcome that they expected,
     those that came divided by that number, and the Brier skill score. The score is 1 minus the
-    mean square error divided by that of one constant: the base rate of the training rows."""
-    error = float(((constant - yes) ** 2).mean())
+    mean square error divided by that of one constant: the base rate of the training rows.
+    With no constant, the score is absent."""
+    error = 0.0 if constant is None else float(((constant - yes) ** 2).mean())
     skill = round(1 - float(((chance - yes) ** 2).mean()) / error, 4) if error else None
     expected = round(float(chance.sum()), 1)
     return {
@@ -189,10 +196,7 @@ def model_rows(part: object, rows_of: dict[int, list[dict]], fitted: dict, key: 
             found = measures(chance, kept) | level(chance, kept, one["constant"])
             table.append(head | {"value": group} | found)
         for name, field in baselines(part, key).items():
-            if callable(field):
-                other = field(one["fitted"], one["rows"])
-            else:  # A row with no value of a baseline gets the lowest place.
-                other = np.array([row[field] or 0.0 for row in one["rows"]], dtype=float)
+            other = baseline_values(field, one["fitted"], one["rows"])
             table.append(head | {"value": name} | measures(other, yes) | NO_LEVEL)
     return [BEFORE | row | TOGETHER for row in table]
 

@@ -95,3 +95,10 @@ def answer(fitted: dict, row: dict) -> dict:
         limits.append({"limit_ha": key[1], "chance_if_fire": chance})
         limits[-1] |= {"rank_if_fire": models.rank(model, value)}
     return {"condition": CONDITION, "limits": limits}
+
+
+def saved_values(found: dict, key: tuple[str, float]) -> dict[str, float]:
+    """Return the values of the model of one moment and one limit in a saved answer of this
+    part, by kind."""
+    one = next(one for one in found["limits"] if one["limit_ha"] == key[1])
+    return models.kinds(one["chance_if_fire"], one["rank_if_fire"])
