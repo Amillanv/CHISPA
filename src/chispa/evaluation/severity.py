@@ -11,11 +11,12 @@ from pathlib import Path
 import numpy as np
 from scipy import stats
 
-from chispa import config, growth, severity
+from chispa import config, severity
 from chispa.evaluation.match import Fields, Pairs
 from chispa.evaluation.moments import at_moments, load_merges
 from chispa.evaluation.report import percentile, share
 from chispa.evaluation.run import prepare
+from chispa.inputs import alert_detections, alert_inputs, alert_layers
 
 INPUTS = {"max_frp_mw": "fire power, MW", "extent_km": "extent, km", "advance_m": "advance, m"}
 BASELINES = ("severity", "detections", "max_frp_mw", "extent_km")
@@ -30,19 +31,8 @@ def outcomes(detections: Fields, pairs: Pairs, fires: Fields) -> dict[int, float
     return dict(zip(events.tolist(), areas.tolist(), strict=True))
 
 
-def newest_advance(detections: Fields, chosen: np.ndarray) -> float | None:
-    """Return the advance of the newest VIIRS step of an event, or None for no measured advance."""
-    viirs = chosen[detections["family"][chosen] == growth.SENSOR_FAMILY]
-    if len(viirs) < 2:
-        return None
-    observed = detections["observed"][viirs].astype(float)
-    numbers = growth.passes(detections["platform"][viirs], observed)
-    steps = growth.steps(detections["lat"][viirs], detections["lon"][viirs], numbers, observed)
-    return steps[-1]["advance_m"] if steps and steps[-1]["new_pixels"] else None
-
-
 def alert_rows(
-    detections: Fields, merges: list, areas: dict, layers: severity.Layers
+    detections: Fields, merges: list, areas: dict, layers: alert_layers.Places
 ) -> list[dict]:
     """Return the facts, the severity and the outcome of each alert, at the evaluation time.
 
@@ -57,9 +47,7 @@ def alert_rows(
         last_s[event] = max(observed, last_s.get(event, observed))
     rows = []
     for _, _, own, chosen in at_moments(detections, merges, {"24": limit_s}):
-        lat, lon = detections["lat"][chosen], detections["lon"][chosen]
-        advance_m = newest_advance(detections, chosen)
-        found = severity.facts(lat, lon, detections["frp_mw"][chosen], advance_m, layers)
+        found = alert_inputs.alert_facts(alert_detections.of_alert(detections, chosen), layers)
         event = int(detections["event"][own[0]])
         found["severity"] = severity.score(found)[0]
         found["area_ha"] = areas.get(event, 0.0)
@@ -158,7 +146,7 @@ def severity_tables(year: int, store_path: Path, raw_dir: Path) -> dict[str, lis
     """Return the tables of the severity for one fused year."""
     detections, pairs, fires, _ = prepare(year, store_path, raw_dir)
     # The newest land cover that exists at the time of an alert is the map of the year before.
-    layers = severity.load_layers(raw_dir, severity.cover_year(year))
+    layers = alert_layers.load_places(raw_dir, alert_layers.cover_year(year))
     merges = load_merges(sqlite3.connect(store_path), year)
     rows = alert_rows(detections, merges, outcomes(detections, pairs, fires), layers)
     if year == config.DEVELOPMENT_YEAR and config.SEVERITY_POWER_STEPS_MW is None:

@@ -14,13 +14,14 @@ from chispa.evaluation.confidence import as_table
 from chispa.evaluation.reach_rows import FIRST
 from chispa.evaluation.risk import model_names
 from chispa.forecast_model import fit_trees
-from chispa.risk import BURNED, WEATHER_LATE
+from chispa.inputs import alert_inputs
+from chispa.inputs.alert_layers import BURNED, WEATHER_LATE
 
 MODEL = "if_fire"  # The name of the model in the tables: the chance if the alert is a fire.
 BASELINES = ("distance", "growth_risk")
 Question = tuple[str, int]  # A group of assets and a number of hours.
 # The inputs of the model (rule 5): what a place and a time have before a detection.
-PLACE = (*(f"on_{cover}" for cover in confidence.COVERS), "people_log", "protected_km_log")
+PLACE = (*(f"on_{cover}" for cover in alert_inputs.COVERS), "people_log", "protected_km_log")
 PLACE += ("indigenous_km_log", "season_sin", "season_cos", "hour_sin", "hour_cos")
 PLACE += (*WEATHER_LATE, *BURNED)
 

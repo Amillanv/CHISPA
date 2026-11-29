@@ -8,7 +8,6 @@ as it was at that time (`issued.py`). A part that we cannot give is None, with a
 """
 
 import sqlite3
-from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -26,6 +25,7 @@ from chispa import (
     view,
 )
 from chispa.fusion import LEVELS
+from chispa.inputs import alert_detections, alert_inputs, alert_layers
 from chispa.issued import Replay
 from chispa.sources import border
 from chispa.store import to_text
@@ -42,10 +42,6 @@ SELECT d.lat, d.lon, d.frp_mw, d.sensor_family, d.platform, d.source, d.source_c
        m.level, m.issued_id
 FROM detections d JOIN memberships m ON m.detection_id = d.id
 WHERE m.issued_id IN ({marks}) AND d.available_at <= ? ORDER BY d.available_at, d.id
-"""
-NEAR = """
-SELECT lat, lon FROM detections
-WHERE available_at >= ? AND available_at < ? AND lat >= ? AND lat < ? AND lon >= ? AND lon < ?
 """
 
 
@@ -163,42 +159,6 @@ def growth_steps(found: dict) -> list[dict]:
     ]
 
 
-def near_before(store: sqlite3.Connection, found: dict, event_id: int, inside: Callable) -> int:
-    """Return the detections near the first detection of the event, in the days before its day.
-
-    This is the input "activity near the event" of the confidence model: the same days,
-    the same cells and only detections in the biome. `inside` says which positions are in the
-    biome: it gets the latitudes and the longitudes.
-    """
-    own = np.nonzero(found["issued"] == event_id)[0]
-    first = own[0] if len(own) else 0
-    west, south, _, _ = config.PANTANAL_BOX
-    side, day_s = config.CONFIDENCE_NEAR_CELL_DEG, 86_400
-    day = int(found["available"][first] // day_s)
-    row, col = int((found["lat"][first] - south) / side), int((found["lon"][first] - west) / side)
-    times = [_text((day - config.CONFIDENCE_NEAR_DAYS) * day_s), _text(day * day_s)]
-    box = (
-        south + (row - 1) * side,
-        south + (row + 2) * side,
-        west + (col - 1) * side,
-        west + (col + 2) * side,
-    )
-    places = np.array(store.execute(NEAR, (*times, *box)).fetchall()).reshape(-1, 2)
-    return int(inside(places[:, 0], places[:, 1]).sum())
-
-
-def seen(found: dict, near: int) -> dict:
-    """Return what the detections of an event say, for the inputs of `confidence.inputs`."""
-    first = int(found["observed"].argmin())
-    return {
-        "families": set(found["family"].tolist()),
-        "has_high": bool(found["high"].any()),
-        "day": datetime.fromtimestamp(int(found["observed"][first]), UTC).timetuple().tm_yday,
-        "local_hour": (found["observed"][first] / 3600 + found["lon"][first] / 15) % 24,
-        "near": near,
-    }
-
-
 def rank(found: dict, facts: dict, near: int, as_of: datetime) -> dict:
     """Return the rank of the confidence of an event, with the inputs that had the largest effect.
 
@@ -209,7 +169,7 @@ def rank(found: dict, facts: dict, near: int, as_of: datetime) -> dict:
     moment = "0" if hours < config.SEVERITY_EVAL_HOURS else "24"
     path = config.CONFIDENCE_MODEL_PATH
     model = confidence.load(path)[moment]
-    values = confidence.inputs(facts, seen(found, near))
+    values = alert_inputs.facts_values(facts, alert_detections.seen(found, near))
     row = np.array([[values[name] for name in model["inputs"]]])
     value = float(confidence.probability(model, row)[0])
     effects = (
@@ -267,12 +227,12 @@ def _with_layers(
     root = record["event_id"]
     first_year = datetime.fromtimestamp(int(found["observed"].min()), UTC).year
     try:
-        layers = severity.load_layers(raw_dir, severity.cover_year(first_year))
+        layers = alert_layers.load_places(raw_dir, alert_layers.cover_year(first_year))
     except RuntimeError as error:
         record["notes"].append(f"No severity and no confidence rank: {error}")
         return record
     advance_m = record["growth"]["advance_m"] if record["growth"] else None
-    facts = severity.facts(found["lat"], found["lon"], found["frp_mw"], advance_m, layers)
+    facts = alert_inputs.facts(found["lat"], found["lon"], found["frp_mw"], advance_m, layers)
     value, parts = severity.score(facts)
     record["severity"] = {
         "value": round(value, 1),
@@ -287,7 +247,7 @@ def _with_layers(
             "the land cover and the track record of the level have no check for this place."
         )
     try:
-        near = near_before(
+        near = alert_detections.near_before(
             store, found, root, lambda lat, lon: in_biome[layers.grid.rows_cols(lat, lon)]
         )
         record["confidence"] = rank(found, facts, near, as_of)

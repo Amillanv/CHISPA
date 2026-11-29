@@ -2,8 +2,9 @@
 
 The level rule counts passes and sensor families. At the first detection it is almost always
 LOW. This module gives a probability from more facts: what the sensors saw, when, on what
-ground and near what. The model is a logistic regression: one weight for each input,
-thus a person can read why a probability is high or low.
+ground and near what. `inputs/alert_inputs.py` makes those inputs. The model is a logistic
+regression: one weight for each input, thus a person can read why a probability is high
+or low.
 """
 
 import json
@@ -13,9 +14,8 @@ import numpy as np
 from scipy import optimize
 
 from chispa import config
+from chispa.inputs.alert_inputs import COVERS, FAMILIES
 
-FAMILIES = ("abi", "viirs", "modis", "avhrr")
-COVERS = ("forest", "savanna", "wetland", "grassland", "pasture", "farming")
 INPUTS = (
     "detections_log",
     "families",
@@ -43,38 +43,6 @@ def moment_seconds() -> dict[str, float]:
     pass are complete then.
     """
     return {"0": config.PASS_GAP.total_seconds(), "24": config.SEVERITY_EVAL_HOURS * 3600}
-
-
-def inputs(found: dict, seen: dict) -> dict[str, float]:
-    """Return the inputs of the model for one event at one moment.
-
-    `found` has the facts of `severity.facts`. `seen` has what the detections say:
-    the set of sensor families, if a source gave a high confidence, the day of the year,
-    the hour at the place of the first detection, and the number of detections near that
-    place in the days before.
-    """
-    angle = 2 * np.pi * seen["day"] / 365.25
-    power = found["max_frp_mw"]
-    dusk, dawn = config.NIGHT_HOURS
-    values = {
-        "detections_log": np.log1p(found["detections"]),
-        "families": len(seen["families"]),
-        "has_high": float(seen["has_high"]),
-        "power_log": np.log1p(power) if power is not None else 0.0,
-        "no_power": float(power is None),
-        "season_sin": np.sin(angle),
-        "season_cos": np.cos(angle),
-        "night": float(seen["local_hour"] >= dusk or seen["local_hour"] < dawn),
-        "people_log": np.log1p(found["people_near"]),
-        "protected_km_log": np.log1p(found["protected_km"]),
-        "indigenous_km_log": np.log1p(found["indigenous_km"]),
-        "near_log": np.log1p(seen["near"]),
-        "extent_km_log": np.log1p(found["extent_km"]),
-        "has_advance": float(found["advance_m"] is not None),
-    }
-    values |= {f"has_{family}": float(family in seen["families"]) for family in FAMILIES}
-    values |= {f"on_{cover}": float(found["cover"] == cover) for cover in COVERS}
-    return {name: float(value) for name, value in values.items()}
 
 
 def fit(table: np.ndarray, matched: np.ndarray, names: tuple[str, ...]) -> dict:

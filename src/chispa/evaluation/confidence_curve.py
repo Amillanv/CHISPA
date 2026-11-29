@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import confidence, config, severity
+from chispa import confidence, config
 from chispa.evaluation.confidence import (
     MOMENTS,
     as_table,
@@ -23,6 +23,7 @@ from chispa.evaluation.confidence import (
 )
 from chispa.evaluation.moments import load_merges
 from chispa.evaluation.run import biome_detections, prepare
+from chispa.inputs import alert_layers
 
 
 def curve_table(rows: dict[str, list], models: dict[str, dict], outcome_of: tuple) -> list[dict]:
@@ -75,7 +76,7 @@ def curve_tables(year: int, store_path: Path, raw_dir: Path, burned: dict) -> di
         detections = biome_detections(year, store_path, raw_dir)
         nothing = np.zeros(len(detections["event"]) + 1, dtype=int), np.array([], dtype=int)
         links = ({}, nothing)
-    layers = severity.load_layers(raw_dir, severity.cover_year(year))
+    layers = alert_layers.load_places(raw_dir, alert_layers.cover_year(year))
     merges = load_merges(sqlite3.connect(store_path), year)
     rows = moment_rows(detections, merges, links, layers)
     path = config.CONFIDENCE_MODEL_PATH

@@ -1,0 +1,159 @@
+"""The layers that the inputs of an alert read: the place, the burned ground and the weather.
+
+`alert_inputs.py` makes the inputs of an alert. This module reads what does not come from the
+detections: the land cover, the people and the protected land of a place, the ground that
+burned in the years before, and the weather of the days before. It imports no model: a model
+reads the inputs, and not the other way. `docs/method.md` sections 11.14 and 11.22 give the
+rules of the layers.
+"""
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+from scipy import ndimage
+
+from chispa import config
+from chispa.grid import Grid, layer_grid, pantanal_grid
+from chispa.sources import burned, landcover, monitor, protected, settlements
+
+RAIN = tuple(f"rain_{days}d_log" for days in config.RISK_RAIN_DAYS)
+WEATHER_BEFORE = (*RAIN, "no_rain_days_log", "wind_before_kmh", "vpd_before_kpa")
+WEATHER_LATE = tuple(f"{name}_late" for name in WEATHER_BEFORE)
+BURNED_NEAR = tuple(f"burned_near_{years}y" for years in config.RISK_BURNED_NEAR_YEARS)
+BURNED = ("burned_years_log", "burned_times", *BURNED_NEAR)
+
+
+@dataclass(frozen=True)
+class Places:
+    """The ground layers on the layer grid: one value for each cell."""
+
+    grid: Grid
+    cover: np.ndarray  # The land cover class.
+    people_near: np.ndarray  # The people in the square around the cell.
+    distance_km: dict[str, np.ndarray]  # For each kind of land: the distance to the nearest area.
+    nearest: dict[str, np.ndarray]  # For each kind of land: the identifier of that area.
+    names: dict[int, str]
+
+
+def load_places(raw_dir: Path, cover_year: int) -> Places:
+    """Read the layers and make the values that the facts need."""
+    grid = layer_grid()
+    side = config.SEVERITY_PEOPLE_CELLS
+    people = settlements.read(raw_dir).astype(float)
+    # The filter gives a very small negative number where there are no people.
+    people_near = np.clip(
+        ndimage.uniform_filter(people, size=side, mode="constant") * side**2, 0, None
+    )
+    cell_km = (
+        grid.pixel_deg * 110.574,
+        grid.pixel_deg * 111.32 * np.cos(np.deg2rad(grid.lats().mean())),
+    )
+    areas, names = protected.read(raw_dir)
+    distance_km, nearest = {}, {}
+    for kind, ids in areas.items():
+        distance, (rows, cols) = ndimage.distance_transform_edt(
+            ids == 0, sampling=cell_km, return_indices=True
+        )
+        distance_km[kind] = distance if ids.any() else np.full(ids.shape, np.inf)
+        nearest[kind] = ids[rows, cols]
+    cover = landcover.read_year(cover_year, raw_dir)
+    return Places(grid, cover, people_near, distance_km, nearest, names)
+
+
+def cover_year(event_year: int) -> int:
+    """Return the land cover year for an event: the year before it, if the map has that year."""
+    return min(event_year - 1, config.LANDCOVER_LAST_YEAR)
+
+
+def cover_groups(classes: np.ndarray) -> np.ndarray:
+    """Return the group name of each land cover class in an array."""
+    names = np.full(256, "other", dtype="U9")
+    for name, members in config.COVER_GROUPS.items():
+        names[list(members)] = name
+    return names[classes]
+
+
+def weather_before(series: dict[str, np.ndarray], today: int) -> dict[str, float]:
+    """Return the weather inputs from the days before one day.
+
+    `series` has each measure of each day at the place of the alert, and `today` is the
+    position of that day. The day itself and the later days are not read.
+    """
+    rain, longest = series["rain_mm"], max(config.RISK_RAIN_DAYS)
+    wet = np.flatnonzero(rain[today - longest : today] >= config.RISK_RAIN_DAY_MM)
+    before = slice(today - config.RISK_WEATHER_DAYS, today)
+    found = {
+        name: float(np.log1p(rain[today - days : today].sum()))
+        for name, days in zip(RAIN, config.RISK_RAIN_DAYS, strict=True)
+    }
+    return found | {
+        # The days from the last day with rain: 0 if the day before the moment had rain.
+        "no_rain_days_log": float(np.log1p(longest - 1 - wet[-1] if len(wet) else longest)),
+        "wind_before_kmh": float(series["wind_kmh"][before].mean()),
+        "vpd_before_kpa": float(series["vpd_kpa"][before].mean()),
+    }
+
+
+def late_weather_inputs(series: dict[str, np.ndarray], today: int) -> dict[str, float]:
+    """Return the weather inputs that an alert can have at its time.
+
+    The weather product is some days late (`config.py`). Thus these inputs are those of
+    `weather_before` for the day that is that number of days before the day of the moment.
+    """
+    late_day = today - config.RISK_WEATHER_LATE_DAYS
+    if late_day < max(config.RISK_RAIN_DAYS):
+        raise ValueError("The weather series starts too late for this alert. Read more days.")
+    return {f"{name}_late": value for name, value in weather_before(series, late_day).items()}
+
+
+def burned_layers(shares: list[np.ndarray]) -> dict[str, np.ndarray]:
+    """Return the inputs of the ground that burned before, for each cell of the layer grid.
+
+    `shares` has the burned share of each cell for each of the years before the year of the
+    alerts: the oldest year first, and the year before the alerts last. A cell burned in a year
+    if the share is the minimum of `config.py` or more. A cell with no burn in those years gets
+    one year more than their number. The share near a cell, for more than one year, uses the
+    largest share of one year for each cell: the shares of the years do not give their union.
+    """
+    burned = np.stack(shares) >= config.RISK_BURNED_CELL_SHARE
+    # From the newest year to the oldest, the first year with a burn: 1 is the year before.
+    years = np.where(burned.any(axis=0), burned[::-1].argmax(axis=0) + 1, len(shares) + 1)
+    layers = {"burned_years_log": np.log(years), "burned_times": burned.sum(axis=0).astype(float)}
+    side = config.RISK_BURNED_NEAR_CELLS
+    for name, count in zip(BURNED_NEAR, config.RISK_BURNED_NEAR_YEARS, strict=True):
+        largest = np.max(shares[-count:], axis=0).astype(float)
+        # The filter can give a very small negative number where no ground burned.
+        layers[name] = np.clip(ndimage.uniform_filter(largest, size=side, mode="constant"), 0, 1)
+    return layers
+
+
+def burned_share(raw_dir: Path, year: int, monitor_map: bool) -> np.ndarray:
+    """Return the burned share of each cell of the layer grid for one year, from 0 to 1.
+
+    The share is that of the annual map. `monitor_map`: if the annual map of the year is not
+    on disk, the share comes from the Monitor map of that year, with the months that it has.
+    As in the file of the annual map, a share is a whole number of percent.
+    """
+    if (raw_dir / "burned" / f"{year}.npz").exists() or not monitor_map:
+        return burned.read_year(year, raw_dir)
+    months, _ = monitor.read_year(year, raw_dir, pantanal_grid())
+    grid, cells = layer_grid(), config.LAYER_CELLS
+    # The last row and the last column of the layer grid go past the scar grid: no burn there.
+    pixels = np.zeros((grid.height * cells, grid.width * cells), dtype=bool)
+    pixels[: months.shape[0], : months.shape[1]] = months > 0
+    share = pixels.reshape(grid.height, cells, grid.width, cells).mean(axis=(1, 3))
+    return (np.round(share * 100) / 100).astype(np.float32)
+
+
+def ground_before(raw_dir: Path, year: int) -> dict[str, np.ndarray]:
+    """Return the inputs of the ground that burned before, for the alerts of one year.
+
+    They read the maps of the years before that year. The annual map of a year comes in the
+    next year. Thus, for a year after the test year, the map of the year before can be the
+    Monitor map: `docs/method.md` section 11.35 has the check of that.
+    """
+    before = range(year - config.RISK_BURNED_YEARS, year)
+    newest = year > config.RISK_TEST_YEAR
+    shares = [burned_share(raw_dir, one, newest and one == year - 1) for one in before]
+    return burned_layers(shares)

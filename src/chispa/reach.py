@@ -17,9 +17,10 @@ import numpy as np
 import sklearn
 from scipy import ndimage
 
-from chispa import config, severity
+from chispa import config
 from chispa.config_hash import config_hash
 from chispa.grid import layer_grid
+from chispa.inputs import alert_layers
 from chispa.sources import buildings, landcover, osm, protected, settlements
 
 # Kilometres in one degree of latitude, and of longitude at the equator.
@@ -39,7 +40,7 @@ def asset_cells(raw_dir: Path, year: int) -> dict[str, np.ndarray]:
     people = settlements.read(raw_dir)
     count = buildings.read(raw_dir)
     areas, _ = protected.read(raw_dir)
-    cover = landcover.read_year(severity.cover_year(year), raw_dir)
+    cover = landcover.read_year(alert_layers.cover_year(year), raw_dir)
     held = {f"people_{least:g}": people >= least for least in config.REACH_PEOPLE_MIN}
     held |= {kind: ids > 0 for kind, ids in areas.items()}
     held |= {group: np.isin(cover, config.COVER_GROUPS[group]) for group in config.REACH_COVER}

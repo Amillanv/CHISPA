@@ -12,53 +12,20 @@ from pathlib import Path
 import numpy as np
 from scipy import stats
 
-from chispa import confidence, config, severity
+from chispa import confidence, config
 from chispa.evaluation.match import Fields, Pairs
 from chispa.evaluation.moments import at_moments, load_merges
 from chispa.evaluation.report import share
 from chispa.evaluation.run import prepare
-from chispa.evaluation.severity import newest_advance
 from chispa.fusion import LEVELS
+from chispa.inputs import alert_detections, alert_inputs, alert_layers
 
 MOMENTS = confidence.MOMENTS
 FIFTHS = 5
 TOP_SHARE = 0.1  # The part of the events with the largest values that a brigade can go to first.
-DAY_S = 86_400
 
 
-def activity(detections: Fields) -> tuple[np.ndarray, tuple]:
-    """Return the number of detections in each day and each cell, and how to find a cell.
-
-    The count is by the day when a detection became available. Thus the count of the days
-    before a day uses only data that existed on that day.
-    """
-    west, south, east, north = config.PANTANAL_BOX
-    side = config.CONFIDENCE_NEAR_CELL_DEG
-    days = (detections["available"] // DAY_S).astype(int)
-    rows = ((detections["lat"] - south) / side).astype(int) + 1  # One free cell at each edge.
-    cols = ((detections["lon"] - west) / side).astype(int) + 1
-    shape = (
-        days.max() - days.min() + 1,
-        int((north - south) / side) + 3,
-        int((east - west) / side) + 3,
-    )
-    counts = np.zeros(shape, dtype=np.int32)
-    np.add.at(counts, (days - days.min(), rows, cols), 1)
-    return counts, (int(days.min()), south, west, side)
-
-
-def near_count(counts: np.ndarray, place: tuple, time_s: float, lat: float, lon: float) -> int:
-    """Return the detections of the days before a time, in the cell of a position and around it."""
-    first_day, south, west, side = place
-    day = int(time_s // DAY_S) - first_day
-    row, col = int((lat - south) / side) + 1, int((lon - west) / side) + 1
-    before = counts[
-        max(day - config.CONFIDENCE_NEAR_DAYS, 0) : day, row - 1 : row + 2, col - 1 : col + 2
-    ]
-    return int(before.sum())
-
-
-def moment_rows(detections: Fields, merges: list, links: tuple, layers: severity.Layers):
+def moment_rows(detections: Fields, merges: list, links: tuple, layers: alert_layers.Places):
     """Return, for each moment, one row for each alert: its inputs, its level and its label.
 
     An alert is the event as it was at the moment (`moments.py`). `links` has the counted fires
@@ -68,12 +35,12 @@ def moment_rows(detections: Fields, merges: list, links: tuple, layers: severity
     """
     fires_of, (first_link, link_fire) = links
     limits = confidence.moment_seconds()
-    counts, place = activity(detections)
+    counts, place = alert_detections.activity(detections)
     rows = {moment: [] for moment in MOMENTS}
     for moment, alert, own, chosen in at_moments(detections, merges, limits):
         first = own[detections["available"][own].argmin()]
         position = (detections["lat"][first], detections["lon"][first])
-        near = near_count(counts, place, detections["available"][first], *position)
+        near = alert_detections.near_count(counts, place, detections["available"][first], *position)
         row = _alert_row(detections, chosen, layers, near)
         row["alert"], row["positions"] = alert, chosen
         row["at"] = float(detections["available"][first]) + limits[moment]
@@ -86,21 +53,15 @@ def moment_rows(detections: Fields, merges: list, links: tuple, layers: severity
     return rows
 
 
-def _alert_row(detections: Fields, chosen: np.ndarray, layers: severity.Layers, near: int) -> dict:
-    lat, lon = detections["lat"][chosen], detections["lon"][chosen]
-    advance_m = newest_advance(detections, chosen)
-    found = severity.facts(lat, lon, detections["frp_mw"][chosen], advance_m, layers)
-    first = chosen[detections["observed"][chosen].argmin()]
-    seen = {
-        "families": set(detections["family"][chosen].tolist()),
-        "has_high": bool(detections["high"][chosen].any()),
-        "day": int(detections["day"][first]),
-        "local_hour": (detections["observed"][first] / 3600 + detections["lon"][first] / 15) % 24,
-        "near": near,
-    }
+def _alert_row(
+    detections: Fields, chosen: np.ndarray, layers: alert_layers.Places, near: int
+) -> dict:
+    found = alert_detections.of_alert(detections, chosen)
+    facts = alert_inputs.alert_facts(found, layers)
     newest = chosen[detections["available"][chosen] == detections["available"][chosen].max()]
     level = max(LEVELS.index(name) for name in detections["level"][newest])
-    return {"inputs": confidence.inputs(found, seen), "level": level, "advance_m": advance_m}
+    inputs = alert_inputs.values(found, facts, near)
+    return {"inputs": inputs, "level": level, "advance_m": facts["advance_m"]}
 
 
 def names_of(moment: str) -> tuple[str, ...]:
@@ -249,7 +210,7 @@ def year_rows(
     the store: a year with no annual map.
     """
     detections, pairs, fires = matched or prepare(year, store_path, raw_dir)[:3]
-    layers = severity.load_layers(raw_dir, severity.cover_year(year))
+    layers = alert_layers.load_places(raw_dir, alert_layers.cover_year(year))
     merges = load_merges(sqlite3.connect(store_path), year)
     links = (event_fires(detections, pairs, fires), detection_fires(detections, pairs, fires))
     return moment_rows(detections, merges, links, layers), (detections, pairs, fires)

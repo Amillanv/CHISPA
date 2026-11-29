@@ -32,6 +32,10 @@ Use each term only with this meaning.
 | Alert on a known fire | An alert whose detections match a counted fire that a different alert saw first (section 11.21). |
 | Alert near an earlier alert | An alert with a detection of a different, earlier alert near one of its detections. A live alert has this mark in the place of the mark of the map (section 11.35). |
 | Large alert | An alert whose fire ends with a limit of hectares or more. It is the label of the growth risk (section 11.21). |
+| Unit | What a part gives one answer for: an alert or a front (section 7.4). The fusion gives it. |
+| Moment | The time of an answer for a unit: for an alert, its first detection, 30 minutes after it or 24 hours after it (section 7.4). |
+| Outcome | What a later source says about a unit, for example a mapped fire or a new pixel. The label of a model is an outcome as yes or no. |
+| Condition | The units that a question is for, for example the alerts with a new fire (section 7.4). |
 | Unmatched share | The detections that match no fire, divided by all detections of a configuration. |
 | Fire recall | The counted fires with a minimum of one match, divided by all counted fires. |
 | Relative delay | The first match of a configuration minus the first match from all sources, for one fire. |
@@ -184,21 +188,53 @@ The event is the event as it was at that time (`issued.py`), not the event of th
   They do not decide that a fire is real: a burn can be absent from the map. `goes_view`, `growth` and the passes after
   the last detection say what the sensors see now. Do not use one for the other.
 
-### 7.4 Rules for a new part
+### 7.4 Rules for a part
 
-These rules are for each part that we add to a stage, with a trained model or without.
+These rules are for each part of an alert, with a trained model or without. Each part answers one question
+of this form:
+
+> For a unit at a moment, with the inputs that we had then, what is the chance of an outcome, if a condition is true?
+
+The owner agreed to rules 2, 3 and 8 to 12 on 2026-11-29. A part from before that day can have a different
+form: its section says which, and `PLAN.md` has the steps that bring each part to these rules.
 
 1. Write the hypothesis of the part before its result. Give the baseline: the rule that the part must be better than.
-2. Train on 2023. Tune on 2024, which we know now. Do the test one time on 2025.
-   The growth risk has a different form, which the owner agreed to on 2026-11-25: a cross-validation by year
-   on 2019 to 2025, and a test on 2026 (section 11.21).
-   The growth forecast also has its form, which the owner agreed to on 2026-11-26: the rules come from 2019 to 2024,
-   with one year left out in turn, and 2025 and 2026 score them one time (section 11.26).
-3. The burn scar map can be the label for training. It is never an input at the time of an alert.
+2. The years. A trained part learns from each year that has its outcome. Its validation is a cross-validation
+   by year. Its test is the saved live answers, which no model has read, or a year that the hypothesis names
+   before the run. Before 2026-11-29 a part had the form of its section: 2023 to train, 2024 to tune and 2025
+   to test (sections 11.14 and 11.15), a cross-validation by year on 2019 to 2025 with a test on 2026 (section
+   11.21), or the rules from 2019 to 2024 with one year left out in turn, and one test on 2025 and 2026 (section 11.26).
+3. The inputs in time. An input is permitted only as it existed at the moment, and from the source that the fit
+   read. The map of a year is an input only from the month when it comes. The weather is an input only to the
+   last day that its source had. The burn scar map can be the label for training. The map of the year of an
+   alert is never an input.
 4. The label has the errors of the map (section 11.5). Say this adjacent to each result.
 5. A person must be able to explain the output. Give the inputs that had the largest effect.
 6. A growth forecast is permitted only after a test against measured growth. Publish the test with the forecast.
 7. A negative result is a valid result. Then the rule that exists stays.
+8. The unit and the moment. The fusion gives the unit: an alert, or a front of one look (section 11.26). An alert
+   is an event from its first detection, as it was at the moment (`issued.py`). It is a possible fire, not a
+   fire. The moments of an alert are its first detection, 30 minutes after it and 24 hours after it, from the
+   time when CHISPA had that detection. The moment of a front is its look. A change of the fusion changes the
+   units: fit each model again after it.
+9. The outcome. A later source gives the outcome, never the fusion: a map of burned ground, or the later looks
+   of the satellites. In an outcome, "fire" has one meaning: an alert with a new fire (section 6). An alert on
+   a known fire gets a mark, not a different model. A better fusion makes an event nearer to one fire. A better
+   outcome needs a better reference.
+10. The condition. It says which units the question is for: all alerts, an alert with a new fire, an alert with
+    only GOES detections, a front. A model learns only from the units of its condition. A model of a later
+    question does not put "is it a fire" into its answer: the confidence has that question.
+11. The inputs from one place. One layer makes the inputs of a unit at a moment: the folder `inputs/`, between
+    the sources and the models. For an alert it has `alert_inputs.py`, with `alert_detections.py` for what the
+    detections say and `alert_layers.py` for the place, the burned ground and the weather. The inputs of a
+    front are in `front_inputs.py`, which is not in the folder yet. The layer reads the sources and the store,
+    and it imports no model: a model imports the layer. The fit, the validation and the live answer call it,
+    and a test compares the inputs that a recorded alert gets from the two paths. A model reads a part of
+    those inputs. It reads no value of a different model.
+12. The roles. Each part has its inputs (rule 11), a fit that a command runs, a validation on recorded years, a
+    live answer for one unit, and a score of the saved live answers against what came. A live answer is a file
+    that does not change, with its moment, the time when we made it and the mark of its model. It is a
+    percentage only with a test of its level, else a rank or a fact, and it says which.
 
 ## 9. Data conventions
 

@@ -8,7 +8,6 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from chispa import risk
 from chispa.evaluation import risk_inputs, risk_run
 from chispa.evaluation.risk import (
     all_alerts_table,
@@ -25,6 +24,7 @@ from chispa.evaluation.risk import (
 )
 from chispa.evaluation.risk_calibration import calibration_table, source_table
 from chispa.evaluation.risk_rule import rule_table
+from chispa.inputs import alert_detections, alert_layers
 
 SAMPLES = Path(__file__).parent / "samples"
 
@@ -346,23 +346,23 @@ def test_first_hours_count_the_scans_the_passes_and_the_time_that_the_sensors_sa
         "family": np.array(["abi", "abi", "abi", "viirs"]),
         "platform": np.array(["GOES16", "GOES16", "GOES16", "NOAA20"]),
     }
-    found = risk.first_hours_inputs(detections, np.arange(4))
+    found = alert_detections.first_hours_inputs(detections, np.arange(4))
     # The first detection is at 14:00 at the place: the angle of 14 of 24 hours.
     assert round(found["hour_sin"], 4) == round(float(np.sin(2 * np.pi * 14 / 24)), 4)
     assert round(found["abi_scans_log"], 4) == round(float(np.log(1 + 2)), 4)
     assert round(found["abi_night_scans_log"], 4) == round(float(np.log(1 + 2)), 4)
     assert round(found["polar_passes_log"], 4) == round(float(np.log(1 + 1)), 4)
     assert round(found["span_h_log"], 4) == round(float(np.log(1 + 7)), 4)
-    only_goes = risk.first_hours_inputs(detections, np.array([0]))
+    only_goes = alert_detections.first_hours_inputs(detections, np.array([0]))
     assert (only_goes["polar_passes_log"], only_goes["span_h_log"]) == (0.0, 0.0)
-    assert set(found) == set(risk.FIRST_HOURS)
+    assert set(found) == set(alert_detections.FIRST_HOURS)
     # A second GOES platform in the period of 20:00 adds no scan: the count is of periods.
     detections["platform"][1] = "GOES19"
-    again = risk.first_hours_inputs(detections, np.arange(4))
+    again = alert_detections.first_hours_inputs(detections, np.arange(4))
     assert again["abi_scans_log"] == found["abi_scans_log"]
     # The night comes from the configuration: with a night from 21:00, one scan is at night.
     monkeypatch.setattr("chispa.config.NIGHT_HOURS", (21, 6))
-    later = risk.first_hours_inputs(detections, np.arange(4))
+    later = alert_detections.first_hours_inputs(detections, np.arange(4))
     assert round(later["abi_night_scans_log"], 4) == round(float(np.log(1 + 1)), 4)
 
 
@@ -407,7 +407,7 @@ def test_weather_inputs_use_the_days_before_and_the_days_from_the_day_of_the_mom
     monkeypatch.setattr("chispa.config.RISK_RAIN_DAY_MM", 1.0)
     monkeypatch.setattr("chispa.config.RISK_WEATHER_DAYS", 2)
     monkeypatch.setattr("chispa.config.RISK_WEATHER_LATE_DAYS", 0)
-    monkeypatch.setattr(risk, "RAIN", ("rain_2d_log", "rain_4d_log"))
+    monkeypatch.setattr(alert_layers, "RAIN", ("rain_2d_log", "rain_4d_log"))
     # Six days. The day of the moment is day 4. The last day with rain before it is day 1.
     series = {
         "rain_mm": np.array([0.0, 5.0, 0.2, 0.0, 9.0, 1.0]),
@@ -437,7 +437,7 @@ def test_late_weather_inputs_stop_some_days_before_the_usual_end(monkeypatch):
     monkeypatch.setattr("chispa.config.RISK_RAIN_DAYS", (2,))
     monkeypatch.setattr("chispa.config.RISK_WEATHER_DAYS", 1)
     monkeypatch.setattr("chispa.config.RISK_WEATHER_LATE_DAYS", 3)
-    monkeypatch.setattr(risk, "RAIN", ("rain_2d_log",))
+    monkeypatch.setattr(alert_layers, "RAIN", ("rain_2d_log",))
     # Ten days. The day of the moment is day 8: the late inputs are those of day 5.
     series = {
         "rain_mm": np.array([0.0, 0.0, 0.0, 4.0, 2.0, 0.0, 0.0, 1.0, 0.0, 0.0]),
@@ -454,12 +454,12 @@ def test_ground_that_burned_before_gives_the_years_the_times_and_the_share_near(
     monkeypatch.setattr("chispa.config.RISK_BURNED_CELL_SHARE", 0.5)
     monkeypatch.setattr("chispa.config.RISK_BURNED_NEAR_CELLS", 3)
     monkeypatch.setattr("chispa.config.RISK_BURNED_NEAR_YEARS", (1, 2))
-    monkeypatch.setattr(risk, "BURNED_NEAR", ("burned_near_1y", "burned_near_2y"))
+    monkeypatch.setattr(alert_layers, "BURNED_NEAR", ("burned_near_1y", "burned_near_2y"))
     # Three years of a grid of 3 rows and 3 columns, the oldest year first.
     oldest = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]])
     middle = np.array([[0.6, 0.4, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]])
     newest = np.array([[0.0, 0.0, 0.0], [0.0, 0.9, 0.0], [0.0, 0.0, 0.0]])
-    found = risk.burned_layers([oldest, middle, newest])
+    found = alert_layers.burned_layers([oldest, middle, newest])
     # The corner cell burned in the two oldest years: its last burn is 2 years before.
     # The centre cell burned the year before. A cell with no burn gets 3 + 1 years.
     years = found["burned_years_log"]

@@ -12,6 +12,7 @@ import pytest
 from chispa import record, risk, risk_files, risk_live, risk_weather
 from chispa.fusion import fuse
 from chispa.grid import Grid
+from chispa.inputs import alert_inputs, alert_layers
 from chispa.store import add_detections, open_store, read_detections, replace_fusion, to_text
 from tests.test_fusion import KM, T0, VIIRS
 
@@ -58,11 +59,11 @@ def store_of(tmp_path, detections: list):
     return connection
 
 
-def layers(south: float = -21.0) -> risk_live.Layers:
+def layers(south: float = -21.0) -> alert_inputs.Layers:
     """Layers with a biome that is a box from lat -15 to a south edge, and lon -60 to -55."""
     grid = Grid(west=-60.0, north=-15.0, pixel_deg=1.0, width=5, height=5)
     corners = [(-60.0, -15.0), (-55.0, -15.0), (-55.0, south), (-60.0, south), (-60.0, -15.0)]
-    return risk_live.Layers(SimpleNamespace(grid=grid), [np.array(corners)], {})
+    return alert_inputs.Layers(SimpleNamespace(grid=grid), [np.array(corners)], {})
 
 
 def past(large: list[float]) -> dict:
@@ -308,7 +309,7 @@ def test_days_that_era5_land_does_not_have_come_from_open_meteo(tmp_path, monkey
 
 def test_weather_inputs_of_an_alert_stop_some_days_before_its_day(monkeypatch):
     monkeypatch.setattr("chispa.config.RISK_RAIN_DAYS", (2, 4))
-    monkeypatch.setattr(risk, "RAIN", ("rain_2d_log", "rain_4d_log"))
+    monkeypatch.setattr(alert_layers, "RAIN", ("rain_2d_log", "rain_4d_log"))
     monkeypatch.setattr("chispa.config.RISK_WEATHER_DAYS", 2)
     monkeypatch.setattr("chispa.config.RISK_WEATHER_LATE_DAYS", 6)
     # An alert of 11 May: the inputs are those of the days before 5 May, which is the day 4.
@@ -381,11 +382,14 @@ def test_failed_look_for_a_new_month_keeps_the_saved_models(tmp_path):
 def test_update_gives_each_new_alert_its_file_and_the_record_reads_it(tmp_path, monkeypatch):
     store = store_of(tmp_path, [EARLIER, VIIRS])
     save_models(AVAILABLE)
-    monkeypatch.setattr(risk_live, "load_layers", lambda raw_dir, year: layers())
-    monkeypatch.setattr(risk_live, "inputs", lambda *_: {"x": 1.0})
+    monkeypatch.setattr(alert_inputs, "load_layers", lambda raw_dir, year: layers())
+    monkeypatch.setattr(alert_inputs, "alert_facts", lambda *_: {})
+    monkeypatch.setattr(alert_inputs, "values", lambda *_: {"x": 1.0})
     monkeypatch.setattr(risk_weather, "load", lambda *_: weather_days(400))
     monkeypatch.setattr(risk_weather, "series", lambda *_: ({"rain_mm": np.ones(400)}, 400))
-    monkeypatch.setattr("chispa.risk.late_weather_inputs", lambda series, today: {"rain": 0.0})
+    monkeypatch.setattr(
+        "chispa.inputs.alert_layers.late_weather_inputs", lambda series, today: {"rain": 0.0}
+    )
     saved = json.loads(_models_path().read_text())
     saved["past"] = {name: {"time": [], "value": [], "large": []} for name in saved["models"]}
     _models_path().write_text(json.dumps(saved))
@@ -420,8 +424,8 @@ def test_update_gives_each_new_alert_its_file_and_the_record_reads_it(tmp_path, 
 
 def test_ground_of_the_year_before_can_come_from_the_monitor_map(tmp_path, monkeypatch):
     grid = Grid(west=-60.0, north=-15.0, pixel_deg=0.1, width=20, height=20)
-    monkeypatch.setattr(risk, "pantanal_grid", lambda: grid)
-    monkeypatch.setattr(risk, "layer_grid", lambda: Grid(-60.0, -15.0, 1.0, 2, 2))
+    monkeypatch.setattr(alert_layers, "pantanal_grid", lambda: grid)
+    monkeypatch.setattr(alert_layers, "layer_grid", lambda: Grid(-60.0, -15.0, 1.0, 2, 2))
     monkeypatch.setattr("chispa.config.LAYER_CELLS", 10)
     monkeypatch.setattr("chispa.config.RISK_BURNED_YEARS", 2)
     monkeypatch.setattr("chispa.config.RISK_TEST_YEAR", 2026)
@@ -433,14 +437,14 @@ def test_ground_of_the_year_before_can_come_from_the_monitor_map(tmp_path, monke
     annual = np.array([[20, 0], [0, 100]], dtype=np.uint8)
     np.savez_compressed(tmp_path / "burned" / "2025.npz", percent=annual)
     # 2026 has no annual map. An alert of 2027 gets the share of 2026 from the Monitor map.
-    share = risk.burned_share(tmp_path, 2026, monitor_map=True)
+    share = alert_layers.burned_share(tmp_path, 2026, monitor_map=True)
     assert share.tolist() == [[0.5, 0.0], [0.0, 0.0]]
     # A year with its annual map on disk keeps that map.
-    with_annual = risk.burned_share(tmp_path, 2025, monitor_map=True)
+    with_annual = alert_layers.burned_share(tmp_path, 2025, monitor_map=True)
     assert np.allclose(with_annual, [[0.2, 0.0], [0.0, 1.0]])
-    ground = risk.ground_before(tmp_path, 2027)
+    ground = alert_layers.ground_before(tmp_path, 2027)
     # The north-west cell burned in the year before: 1 year. The south-east cell: 2 years.
     assert np.exp(ground["burned_years_log"]).round().tolist() == [[1.0, 3.0], [3.0, 2.0]]
     # A year to the test year must have each annual map: the test read those maps.
     with pytest.raises(RuntimeError, match="fetch burned --year 2024"):
-        risk.ground_before(tmp_path, 2026)
+        alert_layers.ground_before(tmp_path, 2026)

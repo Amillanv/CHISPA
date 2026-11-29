@@ -15,15 +15,14 @@ from chispa import config
 from chispa.evaluation.match import Fields
 from chispa.evaluation.risk_mark import near_earlier
 from chispa.grid import layer_grid
-from chispa.risk import (
+from chispa.inputs import alert_detections, alert_inputs
+from chispa.inputs.alert_detections import FIRST_HOURS, only_inpe_goes
+from chispa.inputs.alert_layers import (
     BURNED,
-    FIRST_HOURS,
     WEATHER_BEFORE,
     WEATHER_LATE,
-    first_hours_inputs,
     ground_before,
     late_weather_inputs,
-    only_inpe_goes,
     weather_before,
 )
 from chispa.sources import inpe, weather
@@ -84,7 +83,8 @@ def dryness_inputs(dryness: np.ndarray, positions: np.ndarray) -> dict[str, floa
     """Return the dryness inputs of one alert, from the detections that it has at the moment.
 
     Each value is the median over its detections with a value. An alert with no such detection
-    gets 0 for the value and a mark, as an alert with no fire power does (`confidence.inputs`).
+    gets 0 for the value and a mark, as an alert with no fire power does
+    (`alert_inputs.facts_values`).
     """
     days, rain, risk = (column[~np.isnan(column)] for column in dryness[positions].T)
     return {
@@ -101,9 +101,10 @@ def add_model_inputs(
 ) -> None:
     """Give each row of one year the inputs of the models that the confidence does not have.
 
-    They are the first hours, the weather and the ground that burned before. A row also gets
-    the mark of an alert with only GOES rows of INPE, and that of an alert near an earlier
-    alert. `last` is the last day of the weather that the rows need.
+    They are the weather and the ground that burned before: a row has the first hours from
+    `alert_inputs.values`. A row also gets the mark of an alert with only GOES rows of INPE,
+    and that of an alert near an earlier alert. `last` is the last day of the weather that
+    the rows need.
     """
     # The weather inputs need more than 90 days before an alert and some days after its moment.
     start, grid = date(year - 1, 9, 1), weather.weather_grid()
@@ -113,14 +114,13 @@ def add_model_inputs(
     for row, mark in zip(rows, near_earlier(rows, detections), strict=True):
         positions = row["positions"]
         row["only_inpe_goes"], row["near_earlier"] = only_inpe_goes(detections, positions), mark
-        row["inputs"] |= first_hours_inputs(detections, positions)
         place = detections["lat"][positions].mean(), detections["lon"][positions].mean()
         cell = tuple(int(index) for index in grid.rows_cols(*place))
         day = datetime.fromtimestamp(row["at"], UTC).date()
         series = {name: layers[:, cell[0], cell[1]] for name, layers in days.items()}
         row["inputs"] |= weather_inputs(series, (day - start).days)
-        spot = tuple(int(index) for index in cells.rows_cols(*place))
-        row["inputs"] |= {name: float(layer[spot]) for name, layer in ground.items()}
+        found = alert_detections.of_alert(detections, positions)
+        row["inputs"] |= alert_inputs.ground_values(found, ground, cells)
 
 
 def weather_inputs(series: dict[str, np.ndarray], today: int) -> dict[str, float]:

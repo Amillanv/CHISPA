@@ -6,16 +6,16 @@ import numpy as np
 
 from chispa import confidence, record
 from chispa.evaluation.confidence import (
-    activity,
     as_table,
     detection_fires,
     event_fires,
     level_rates,
-    near_count,
     result_tables,
     separation,
     weight_table,
 )
+from chispa.inputs import alert_inputs
+from chispa.inputs.alert_detections import activity, near_count
 
 
 def found(**changes):
@@ -43,7 +43,7 @@ def seen(**changes):
 
 
 def test_inputs_come_from_the_facts_and_from_what_the_detections_say():
-    values = confidence.inputs(found(), seen())
+    values = alert_inputs.facts_values(found(), seen())
     assert set(values) == set(confidence.INPUTS + confidence.LATER_INPUTS)
     assert (values["has_viirs"], values["has_abi"], values["families"]) == (1.0, 0.0, 1.0)
     assert (values["on_forest"], values["on_pasture"]) == (1.0, 0.0)
@@ -52,7 +52,7 @@ def test_inputs_come_from_the_facts_and_from_what_the_detections_say():
 
 
 def test_inputs_for_a_night_detection_with_fire_power_and_an_advance():
-    values = confidence.inputs(
+    values = alert_inputs.facts_values(
         found(max_frp_mw=9.0, advance_m=1500.0, cover=None),
         seen(local_hour=22.0, has_high=True, near=9),
     )

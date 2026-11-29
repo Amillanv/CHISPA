@@ -1,7 +1,8 @@
 """The growth risk of the alerts of now, from the saved models.
 
 The evaluation scores the growth risk on recorded years. This module makes the growth risk of
-each new alert at its two moments: the same inputs and the same models, with no answer yet.
+each new alert at its two moments: the same inputs (`inputs/alert_inputs.py`) and the same
+models, with no answer yet.
 It loads the saved models and the known outcomes (`risk_files.py`), and it imports no module of
 the evaluation. It gets the weather that is absent (`risk_weather.py`). The answer of an alert
 at a moment is one JSON object in a file that does not change, and the event record reads it.
@@ -9,16 +10,21 @@ at a moment is one JSON object in a file that does not change, and the event rec
 """
 
 import sqlite3
-from collections.abc import Callable
-from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
 
-from chispa import confidence, config, record, risk, risk_files, risk_weather, severity
-from chispa.grid import pantanal_grid
-from chispa.sources import border, weather
+from chispa import (
+    confidence,
+    config,
+    record,
+    risk,
+    risk_files,
+    risk_weather,
+)
+from chispa.inputs import alert_detections, alert_inputs, alert_layers
+from chispa.sources import weather
 from chispa.store import to_text
 
 ALERTS = """
@@ -41,31 +47,6 @@ AND d.lat >= ? AND d.lat < ? AND d.lon >= ? AND d.lon < ?
 NOT_FIRST = "the first detection is not in the Pantanal biome of Brazil"
 ONLY_GOES = "only GOES rows of INPE"
 NEAR_EARLIER = "near an earlier alert"
-Biome = Callable[[np.ndarray, np.ndarray], np.ndarray]  # True for each position in the biome.
-
-
-@dataclass(frozen=True)
-class Layers:
-    """What the inputs of the alerts of one year read: the layers of the place, the border of
-    the biome, and the inputs of the ground that burned in the years before."""
-
-    places: severity.Layers
-    rings: list[np.ndarray]
-    ground: dict[str, np.ndarray]
-
-    def in_biome(self, lat: np.ndarray, lon: np.ndarray) -> np.ndarray:
-        """Return True for each position in the biome, by the rule of the evaluation: the
-        pixel of the scar grid that holds the position has its centre in the border."""
-        return border.contains(self.rings, pantanal_grid(), lat, lon)
-
-
-def load_layers(raw_dir: Path, year: int) -> Layers:
-    """Return the layers for the alerts of one year: the year of their first detection, also
-    for a moment in January of the next year. The evaluation gives an alert the layers of the
-    year of the alert."""
-    places = severity.load_layers(raw_dir, severity.cover_year(year))
-    rings = border.read_rings(raw_dir / "border" / "pantanal.geojson")
-    return Layers(places, rings, risk.ground_before(raw_dir, year))
 
 
 def due(store: sqlite3.Connection, now: datetime, folder: Path) -> list[tuple]:
@@ -92,10 +73,12 @@ def due(store: sqlite3.Connection, now: datetime, folder: Path) -> list[tuple]:
     return sorted(found, key=lambda one: (one[2][0], one[0], one[1]))
 
 
-def event_at(store: sqlite3.Connection, alert: int, at: datetime, in_biome: Biome) -> dict | str:
+def event_at(
+    store: sqlite3.Connection, alert: int, at: datetime, in_biome: alert_detections.Biome
+) -> dict | str:
     """Return the detections in the biome of the event of an alert at a time, or why it has no
     answer: the alert is a part of an older event at that time, or it did not start in the biome.
-    `in_biome` is the test of `Layers.in_biome`.
+    `in_biome` is the test of `alert_inputs.Layers.in_biome`.
     """
     replay = record.replay_at(store, at)
     if replay.root(alert) != alert:
@@ -111,7 +94,9 @@ def event_at(store: sqlite3.Connection, alert: int, at: datetime, in_biome: Biom
     return {name: values[keep] for name, values in found.items()}
 
 
-def near_earlier(store: sqlite3.Connection, found: dict, alert: int, layers: Layers) -> dict | None:
+def near_earlier(
+    store: sqlite3.Connection, found: dict, alert: int, layers: alert_inputs.Layers
+) -> dict | None:
     """Return the nearest detection of an earlier alert near this alert, or None.
 
     A detection counts if it is in the biome, if it was available before the first detection of
@@ -130,7 +115,7 @@ def near_earlier(store: sqlite3.Connection, found: dict, alert: int, layers: Lay
     if not rows:
         return None
     lat, lon, available, family, issued = (np.array(column) for column in zip(*rows, strict=True))
-    distance = risk.distance_m((found["lat"], found["lon"]), (lat, lon))
+    distance = alert_detections.distance_m((found["lat"], found["lon"]), (lat, lon))
     near = (distance <= config.RISK_NEAR_EARLIER_M) & layers.in_biome(lat, lon)
     if not near.any():
         return None
@@ -145,19 +130,6 @@ def near_earlier(store: sqlite3.Connection, found: dict, alert: int, layers: Lay
         "sensor_families": sorted(set(family[of_nearest].tolist())),
         "earlier_alerts": len(set(issued[near].tolist())),
     }
-
-
-def inputs(store: sqlite3.Connection, found: dict, alert: int, layers: Layers) -> dict[str, float]:
-    """Return the inputs of an alert that do not need the weather: those of the confidence,
-    the first hours, and the ground that burned before."""
-    steps = record.growth_steps(found)
-    advance_m = steps[-1]["advance_m"] if steps else None
-    facts = severity.facts(found["lat"], found["lon"], found["frp_mw"], advance_m, layers.places)
-    near = record.near_before(store, found, alert, layers.in_biome)
-    values = confidence.inputs(facts, record.seen(found, near))
-    values |= risk.first_hours_inputs(found, np.arange(len(found["lat"])))
-    spot = layers.places.grid.rows_cols(found["lat"].mean(), found["lon"].mean())
-    return values | {name: float(layer[spot]) for name, layer in layers.ground.items()}
 
 
 def answer(one: dict, saved: dict) -> dict:
@@ -175,7 +147,7 @@ def answer(one: dict, saved: dict) -> dict:
     return one | {"limits": found, "inputs": inputs} | made
 
 
-def read_alert(store: sqlite3.Connection, waiting: tuple, layers: Layers) -> dict:
+def read_alert(store: sqlite3.Connection, waiting: tuple, layers: alert_inputs.Layers) -> dict:
     """Return what one alert has at one moment, with no weather: its times, its place, its
     marks and its inputs. An alert with no answer has the reason, and no inputs."""
     alert, moment, first = waiting
@@ -189,8 +161,11 @@ def read_alert(store: sqlite3.Connection, waiting: tuple, layers: Layers) -> dic
     if isinstance(found, str):
         return one | {"no_answer": found}
     earlier = near_earlier(store, found, alert, layers)
-    only_goes = risk.only_inpe_goes(found, np.arange(len(found["lat"])))
+    only_goes = alert_detections.only_inpe_goes(found, np.arange(len(found["lat"])))
     place = float(found["lat"].mean()), float(found["lon"].mean())
+    near = alert_detections.near_before(store, found, alert, layers.in_biome)
+    values = alert_inputs.values(found, alert_inputs.alert_facts(found, layers.places), near)
+    values |= alert_inputs.ground_values(found, layers.ground, layers.places.grid)
     return one | {
         # The weather cell of the place, and the day of the moment: `add_weather` reads them.
         "cell": tuple(int(index) for index in weather.weather_grid().rows_cols(*place)),
@@ -200,7 +175,7 @@ def read_alert(store: sqlite3.Connection, waiting: tuple, layers: Layers) -> dic
         "lon": round(place[1], 5),
         "near_earlier": earlier,
         "no_percentage": ONLY_GOES if only_goes else NEAR_EARLIER if earlier else None,
-        "values": inputs(store, found, alert, layers),
+        "values": values,
         "at_s": at_s,
     }
 
@@ -216,7 +191,7 @@ def late_weather(one: dict, days: risk_weather.Days) -> dict[str, float] | None:
         raise RuntimeError("The weather does not have each day before this alert. Try again.")
     # Only the days that the inputs read: the longest input is the rain of some days.
     one["weather_open_meteo_days"] = min(max(late_day - era5, 0), max(config.RISK_RAIN_DAYS))
-    late = risk.late_weather_inputs(series, late_day + config.RISK_WEATHER_LATE_DAYS)
+    late = alert_layers.late_weather_inputs(series, late_day + config.RISK_WEATHER_LATE_DAYS)
     return None if np.isnan(list(late.values())).any() else late
 
 
@@ -248,12 +223,12 @@ def read_all(
 ) -> list[dict]:
     """Return each waiting alert at its moment with each of its inputs, or with the reason for
     no answer. `waiting` has (alert, moment, its first detection)."""
-    layers: dict[int, Layers] = {}
+    layers: dict[int, alert_inputs.Layers] = {}
     read = []
     for one in waiting:
         year = datetime.fromtimestamp(one[2][0], UTC).year
         if year not in layers:
-            layers[year] = load_layers(raw_dir, year)
+            layers[year] = alert_inputs.load_layers(raw_dir, year)
         read.append(read_alert(store, one, layers[year]))
     return add_weather(read, raw_dir, project)
 

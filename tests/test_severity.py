@@ -5,6 +5,7 @@ import numpy as np
 from chispa import severity
 from chispa.evaluation.severity import inputs_table, outcomes, rank_table, score_table
 from chispa.grid import Grid
+from chispa.inputs import alert_inputs, alert_layers
 
 # A layer grid of 4 by 4 cells of one degree. Row 0 is the north edge at latitude 4.
 GRID = Grid(west=0.0, north=4.0, pixel_deg=1.0, width=4, height=4)
@@ -18,7 +19,9 @@ def layers():
     distance = {"indigenous": np.full((4, 4), 50.0), "protected": np.full((4, 4), 30.0)}
     distance["indigenous"][0, 0] = 0.0
     nearest = {"indigenous": np.full((4, 4), 7), "protected": np.full((4, 4), 9)}
-    return severity.Layers(GRID, cover, people_near, distance, nearest, {7: "Land A", 9: "Park B"})
+    return alert_layers.Places(
+        GRID, cover, people_near, distance, nearest, {7: "Land A", 9: "Park B"}
+    )
 
 
 def set_steps(monkeypatch):
@@ -38,7 +41,7 @@ def test_value_gets_an_equal_part_of_the_points_for_each_step():
 def test_facts_come_from_the_detections_and_the_layers():
     # Two detections in the north row: one in the cell with people and indigenous land.
     lat, lon = np.array([3.5, 3.5]), np.array([0.5, 1.5])
-    found = severity.facts(lat, lon, np.array([np.nan, 60.0]), 1500.0, layers())
+    found = alert_inputs.facts(lat, lon, np.array([np.nan, 60.0]), 1500.0, layers())
     assert (found["detections"], found["max_frp_mw"], found["advance_m"]) == (2, 60.0, 1500.0)
     assert (found["cover"], found["cover_share"], found["people_near"]) == ("forest", 1.0, 500.0)
     assert (found["indigenous_km"], found["indigenous_name"]) == (0.0, "Land A")
@@ -47,7 +50,7 @@ def test_facts_come_from_the_detections_and_the_layers():
 
 
 def test_detection_with_no_fire_power_gives_no_value():
-    found = severity.facts(np.array([1.5]), np.array([1.5]), np.array([np.nan]), None, layers())
+    found = alert_inputs.facts(np.array([1.5]), np.array([1.5]), np.array([np.nan]), None, layers())
     assert (found["max_frp_mw"], found["cover"], found["extent_km"]) == (None, "pasture", 0.0)
 
 
@@ -56,9 +59,9 @@ def test_cell_with_no_land_cover_class_does_not_count(monkeypatch):
     ground = layers()
     ground.cover[1, 1] = 0  # no class
     lat, lon = np.array([2.5, 2.5, 3.5]), np.array([1.5, 1.5, 0.5])  # Two detections on that cell.
-    found = severity.facts(lat, lon, np.array([1.0, 1.0, 1.0]), None, ground)
+    found = alert_inputs.facts(lat, lon, np.array([1.0, 1.0, 1.0]), None, ground)
     assert (found["cover"], found["cover_share"]) == ("forest", 1.0)
-    none = severity.facts(lat[:2], lon[:2], np.array([1.0, 1.0]), None, ground)
+    none = alert_inputs.facts(lat[:2], lon[:2], np.array([1.0, 1.0]), None, ground)
     assert (none["cover"], none["cover_share"], severity.score(none)[1]["cover"]) == (
         None,
         None,
@@ -69,7 +72,7 @@ def test_cell_with_no_land_cover_class_does_not_count(monkeypatch):
 def test_severity_is_the_sum_of_the_points_of_its_parts(monkeypatch):
     set_steps(monkeypatch)
     lat, lon = np.array([3.5, 3.5]), np.array([0.5, 1.5])
-    found = severity.facts(lat, lon, np.array([np.nan, 60.0]), 1500.0, layers())
+    found = alert_inputs.facts(lat, lon, np.array([np.nan, 60.0]), 1500.0, layers())
     total, parts = severity.score(found)
     # Power 60 MW: 2 of 3 steps of 20. Extent 111 km: 3 of 3 of 15. Advance 1500 m: 1 of 3 of 15.
     # Forest: 20. People 500: 2 of 3 of 15. In indigenous land: 15.
@@ -88,7 +91,7 @@ def test_severity_is_the_sum_of_the_points_of_its_parts(monkeypatch):
 def test_land_that_is_near_gets_a_part_of_the_points(monkeypatch):
     set_steps(monkeypatch)
     monkeypatch.setattr("chispa.config.SEVERITY_NEAR_KM", 5.0)
-    found = severity.facts(np.array([1.5]), np.array([1.5]), np.array([1.0]), None, layers())
+    found = alert_inputs.facts(np.array([1.5]), np.array([1.5]), np.array([1.0]), None, layers())
     assert severity.score(found)[1]["land"] == 0.0
     found["protected_km"] = 4.0
     assert severity.score(found)[1]["land"] == 8.0

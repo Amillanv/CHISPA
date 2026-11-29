@@ -12,7 +12,8 @@ import numpy as np
 from chispa import config
 from chispa.evaluation.match import Fields
 from chispa.evaluation.report import share
-from chispa.risk import DAY_S, distance_m
+from chispa.inputs.alert_detections import distance_m
+from chispa.risk import DAY_S
 
 
 def near_earlier(rows: list[dict], detections: Fields) -> list[bool]:
