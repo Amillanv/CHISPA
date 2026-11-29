@@ -932,121 +932,31 @@ The result of the test (tables `severity` and `severity_rank` of 2025, 2026-11-2
 
 ### 11.15 Confidence at two moments
 
-From 2026-11-29 the confidence of section 11.39 replaces the model of this section, and the event record has that part. No command makes the tables of this section now: commit `8621ab7` has them, with the code.
-The numbers below are those of the model of 2023, as they were.
+This section had the first model of the confidence: a logistic regression with the weights of 2023, a choice of
+the inputs on 2024 and one test on 2025. From 2026-11-29 the part of section 11.39 replaces it. Commit `8621ab7`
+has its code and its tables. Commit `8849579` has the full text of this section, with each number. The parts of
+now keep these rules:
 
-The confidence level of section 10.3 counts passes and sensor families. At the first detection it is almost always LOW.
-This part gives a probability that an event will match a mapped fire, at two moments. `confidence.py` makes it.
-The command `chispa confidence --year` makes the tables.
+- The two moments. Moment 0 is one pass gap (30 minutes, section 10.3) after the first detection of an alert. It
+  uses the detections that were available up to that time: the same pass from two sources has times that differ
+  by some minutes. An alert that merged into an older event in those minutes gives no row. Moment 24 is 24 hours
+  after the first detection (`config.py`).
+- The unit is an alert as it was at the moment (`inputs/alert_moments.py`), not the event of the end of the year.
+  A review of the first test found that: a brigade gets alerts as they are at that time.
+- The inputs of the detections and of the place. From the detections: their number, the sensor families, and if
+  a source gave a high confidence. From the time: day or night at the place. From the layers of section 11.14:
+  the land cover group, the distance to protected land and to indigenous land, and the people. From the days
+  before: the number of detections near the first detection (`config.py` gives the days and the cells). Only at
+  moment 24: the extent, and if the newest step has an advance. Section 11.22 has the other inputs.
+- The model is a logistic regression: a sum of the inputs with one weight for each, then a probability. A person
+  can read each weight (`parts/fit.py`).
+- A caution for the input "activity near the alert": an alert near a large fire can match that fire, because the
+  match rule has a reach in space and in time. Then the input and the label agree for a reason that is not the alert.
 
-- Moment 0: one pass gap (30 minutes, section 10.3) after the first detection of an alert. It uses the detections that
-  were available up to that time: the same pass from two sources has times that differ by some minutes.
-  An alert that merged into an older event in those minutes gives no row. Thus moment 0 is near the first alert, not at it.
-- Moment 24: the detections that were available 24 hours after that time (the evaluation time of section 11.14).
-
-The inputs. Each exists at its moment:
-
-- From the detections: their number, the number of passes, the sensor families, the largest fire power,
-  and if a source gave a high confidence.
-- From the time: the month, and day or night at the place.
-- From the layers of section 11.14: the land cover group, the distance to protected land and to indigenous land, and the people.
-- From the days before: the number of detections near the first detection (`config.py` gives the days and the cells).
-- Only at moment 24: the extent, and the advance of the newest step.
-
-The model is a logistic regression: a sum of the inputs with one weight for each, then a probability.
-A person can read each weight. It has no dependency: `confidence.py` contains the calculation.
-
-The label is "the event matches a mapped fire at the end of the year". It has errors (sections 11.5 and 11.10):
-an event with no match can be a real fire. Thus the probability is for a match with the map, not for a fire.
-
-The periods: the weights come from 2023. The choice of the inputs and of the penalty comes from 2024.
-Then the model is frozen, and 2025 gives the result one time.
-
-The baseline at each moment is the confidence level at that moment, as a number: LOW 0, MEDIUM 1, HIGH 2.
-
-The hypotheses, written before the first run on 2025:
-
-1. At moment 0, the match separation of the probability is larger than that of the level.
-2. At moment 24, the match separation of the probability is larger than that of the level.
-3. The probability is calibrated: in each fifth of the events by probability, the matched share is not farther
-   than 0.1 from the mean probability.
-
-If hypothesis 1 or 2 is false, the level rule stays at that moment. If hypothesis 3 is false, we give a rank and not a probability.
-
-The measures in the table `confidence`, for the probability and for the level:
-
-- Match separation: the probability that an event with a match has a larger value than an event with no match.
-- Brier value: the mean square of the probability minus the label. 0 is the best. The probability of a level
-  is the matched share of that level in the development year.
-- Brier skill: 1 minus the Brier value divided by the Brier value of one constant, the matched share of the development year.
-  More than 0 is better than that constant.
-- Top tenth: of the tenth of the alerts with the largest values, how many match. A brigade goes to these first.
-  `top_tenth_fires` is the number of different counted fires of the events that hold those alerts at the end of the year.
-  `top_tenth_own_fires` counts only the fires that the detections of each alert at the moment match.
-  Many alerts can match one large fire, thus a count of alerts alone can look better than it is.
-
-The unit is an alert as it was at the moment (`inputs/alert_moments.py`). The numbers below are for that unit.
-
-What 2023 and 2024 show. This is tuning, not the test. The weights are from 2023:
-
-- The first model had no input for the fire activity near an event. We examined the inputs on 2024, outside the repository:
-  each group of inputs alone, and the model with one group removed. No group alone was near the full model, and no
-  group was necessary. The activity of all the region did not help. These checks have no table, thus we give no number for them.
-- We made one change: the input "activity near the event". Fires come in groups in space and time, and the input
-  uses only the days before the first alert. We made no other change, and the penalty stays at its first value.
-- On 2024: the match separation is 0.8658 at moment 0 and 0.8752 at moment 24. That of the level is 0.5652 and 0.648.
-  The Brier skill is 0.3951 and 0.4025. That of the level is 0.0152 and 0.0882 (7085 alerts at moment 0, 3447 with a match).
-- Top tenth at moment 0: 667 of 708 alerts match. For the level: 355 of 708.
-- At moment 24, 1326 of 6037 alerts matched in 2023, and 2945 of 6473 in 2024. The model has the rate of 2023.
-  No data at the time of an alert gives the rate of its year: the map comes the next year. Thus we expected hypothesis 3 to be false.
-- The largest weights at moment 0: the fire power and the activity near the event (more is a match), the season,
-  and the distance to indigenous land and to protected land (near is a match).
-
-A caution for the input "activity near the event": an event near a large fire can match that fire, because the match
-rule has a reach in space and in time. Then the input and the label agree for a reason that is not the event.
-
-The table `confidence_calibration`: we put the alerts in sequence by their probability and make five equal groups.
-`probability_mean` is what the model said for a group. `matched_share` is what came. `observed_to_predicted` is the
-second divided by the first: 1 is a correct probability, and more than 1 says that the probability is too low.
-
-The history of the test on 2025, all on 2026-11-23. No run changed an input, the penalty or a hypothesis:
-
-1. The owner ran the test one time with the frozen model. Its unit was the event of the end of the year.
-   Hypotheses 1 and 2 were true. Hypothesis 3 was false at moment 0.
-2. Two more runs added a column each: `observed_to_predicted` and `top_tenth_fires`. They changed no other number.
-3. A review said that the unit was wrong: a brigade gets alerts as they are at that time. We corrected the unit in the code.
-   A check outside the repository used the frozen model of run 1 on the alerts as they were issued.
-   The probability again separated the alerts better than the level. That check has no table, thus we give no number for it.
-4. With the corrected unit, the weights came from 2023 again, and 2025 ran again. The tables have this last run.
-   It is a second analysis of 2025, not a new test: we knew the result of run 1 when we made it.
-   A new test needs a year that we did not use: 2026, when its map of burn scars exists.
-
-The result of the test (tables `confidence` and `confidence_calibration` of 2025), with the corrected unit.
-2025 has 1755 alerts at moment 0, and 354 of them match a mapped fire. At moment 24 it has 1729 and 332.
-
-- Hypothesis 1 is true. At moment 0 the match separation of the probability is 0.839. That of the level is 0.6075.
-- Hypothesis 2 is true. At moment 24 it is 0.8415 for the probability and 0.686 for the level.
-- Hypothesis 3 is false at moment 0: the fourth group had a mean probability of 0.118 and a matched share of 0.2393.
-  At moment 24 each group is in 0.1. But in 9 of the 10 groups the probability is too low: at moment 24 the matched share
-  is 1.2 to 4.6 times the probability. The limit of 0.1 was too wide for small probabilities. Thus we give a rank at the two moments.
-- The Brier skill of the probability is 0.2651 at moment 0 and 0.2827 at moment 24. That of the level is 0.0338 and 0.0911.
-- Top tenth at moment 0: 126 of 175 alerts match. For the level: 35 of 175.
-- The different counted fires of those alerts. With the fires of the event of the end of the year (`top_tenth_fires`):
-  161 for the probability and 52 for the level. A later merge can add fires to an alert. With only the fires that the
-  detections of the alert at the moment match (`top_tenth_own_fires`): 125 and 43.
-  Thus in 2025 the model does not only put many alerts of one large fire at the top.
-- This is not true in each year. At moment 0 in 2024, the detections of the top tenth matched 437 different fires for the
-  probability and 624 for the level. In 2023 they matched 192 and 179. At moment 24 the probability has more in each year.
-  Thus at moment 0 the model finds more alerts with a match, but in a year with very large fires those alerts are
-  more frequently on the same fires.
-- Thus the model puts the alerts in a better sequence than the level, at the first alert and one day later, in a year
-  that it did not see. Its number is not a correct probability.
-- 2025 is a small year. We give no range for the values: a different year can give a different result.
-
-- Limits: the label of an alert is the match of the event that holds it at the end of the year. The GOES detections of 2025 are from GOES-16
-  to 7 April and from GOES-19 from 6 April (`docs/sources.md` section 8.1). Those of 2023 and 2024 are from GOES-16. The year 2025 can have holes in its GOES record that we did not find.
-  2025 had few fires: 589 counted fires, and 4246 in 2024. Thus the test has fewer events with a match.
-  The layers have the limits of section 11.14.
+What the test on 2025 found. The model put the alerts in a better sequence than the level of the fusion at the two
+moments, in a year that it did not see. Its number was not a correct probability: the share of the alerts with a
+mapped fire changes with the year, and no input has it. Thus the event record had a rank. The label of that model
+was the match of the event with a mapped fire, not a new fire.
 
 ### 11.16 The burned ground after a time
 
@@ -1291,46 +1201,16 @@ The result (tables `burn_curve_events` and `burn_curve_map` of 2023 to 2026, 202
 
 ### 11.18 The confidence against the burn curve, and the test of 2026
 
-This test was for the model of section 11.15, which is gone (2026-11-29). No command makes the tables of this section now: commit `8621ab7` has them, with the code.
-The confidence of section 11.39 has no table against the burn curve: not built.
+This test was for the model of section 11.15. Commit `8621ab7` has its code and its table `confidence_curve`, and
+commit `8849579` has the full text of this section, with each number.
 
-Section 11.15 ended with: a new test of the confidence model needs 2026, when its map of burn scars exists.
-The burn curve (section 11.17) gives an outcome for 2026 now. The command `chispa confidence --year` makes the table
-`confidence_curve` for a year with curves of its events.
-
-1. The model is the frozen model of section 11.15: its weights are from 2023, with the match with the map as the label.
-   Nothing of it changes.
-2. The alerts are those of section 11.15, as they were at moment 0 and at moment 24.
-3. The outcome of an alert is the answer of the burn curve at day 30 for the event that holds the alert at the end of
-   the year: burned or not burned. An alert of an event with no answer of the curve is not in the table.
-4. The measure is the burn separation: the probability that an alert with a burn has a larger value than an alert with none.
-   The table gives it for the probability of the model and for the level. A year with a map also has the match separation
-   for the same alerts.
-
-The hypotheses, written on 2026-11-24 before the first run of the command:
-
-1. In 2026, at moment 0, the burn separation of the probability is larger than that of the level.
-2. In 2026, at moment 24, the burn separation of the probability is larger than that of the level.
-
-2026 gave the model no weight, no input and no setting, and it gave the dark rule no setting.
-2025 has the same table for a comparison: there the two outcomes exist for the same alerts.
-If a hypothesis is false, the rank is not better than the level for the burned ground in 2026, and we say so.
-
-The result of the test (table `confidence_curve` of 2026, 2026-11-24). The command ran one time.
-2026 has 1103 alerts at moment 0 with an answer of the curve, and 467 of them have a burn. At moment 24 it has 1078 and 444.
-
-- Hypothesis 1 is true. At moment 0 the burn separation of the probability is 0.8242. That of the level is 0.6097.
-- Hypothesis 2 is true. At moment 24 it is 0.8439 for the probability and 0.7481 for the level.
-- The top tenth at moment 0: 108 of the 110 alerts with the largest probabilities have a burn. For the level: 59 of 110.
-- The same table for 2025, where the alerts have the two outcomes: the burn separation of the probability is 0.7722 at
-  moment 0, and its match separation is 0.8339. For the level the two are 0.6161 and 0.6097.
-  Thus the model is better than the level against each outcome. It is nearer to the label that it learned.
-- Thus the model puts new alerts in a better sequence than the level in 2026 also: a year that gave it nothing,
-  against an outcome that is not the map. Its value stays a rank, not a probability (section 11.15).
-
+- The test: the frozen model of 2023 against the answer of the burn curve at day 30 (section 11.17), for the alerts
+  of 2026 to 19 October. 2026 gave the model no weight, no input and no setting. The two hypotheses were in the
+  repository before the run (2026-11-24), and the command ran one time.
+- The result: at the two moments, the model put the alerts with a burn before the others better than the level
+  did. An outcome that is not the map gave the same answer as the map.
+- The confidence of section 11.39 has no table against the burn curve: not built (`PLAN.md`).
 - Limits: the outcome is the answer of a rule, not a map and not a person. The rule does not find most small burns.
-  The model learned the match with the map: a burn is a different label. The events of 2026 are those to 19 October.
-  The detections of 2026 before the live logs are from the archive, with an estimate of `available_at`.
 
 ### 11.19 The hectares of the rule against the map
 
@@ -1424,451 +1304,191 @@ The result (table `advance_check` of 2023, 2024 and 2025, 2026-11-24).
 
 ### 11.21 The growth risk
 
-From 2026-11-29 two parts replace the six models of this section: the confidence (section 11.39) has the question of the model for 10 hectares, and the size (section 11.40) asks about 100 and 1000 hectares only if the alert has a new fire. No command makes the tables of this section now: commit `8621ab7` has them, with the code.
-The parts keep the rules of this section for the size of a fire, the groups of the alerts and the three conditions of a percentage. The numbers below are those of the six models, as they were.
-
-Question: at an alert, how probable is it that its fire becomes large?
-The severity of section 11.14 is not a forecast of the burned area. This part gives a value for that question at the
-two moments of section 11.15: 30 minutes and 24 hours after the first detection of an alert.
-`chispa risk` makes the tables of each year in one run. Sections 11.22 to 11.25 give the inputs, the percentage and
-the test. The owner agreed to each rule on the day that the rule names.
-The tables in `results/` are for the models of now. The numbers of the models before them are in the commits
-`b23ae63` (the inputs of the confidence) and `5ccd4f9` (before the ground that burned).
+This section had the six models of the growth risk: for each of the two moments, the chance that the fire of an
+alert ends with 10, 100 and 1000 hectares or more. From 2026-11-29 two parts replace them. The confidence (section
+11.39) has the question for 10 hectares. The size (section 11.40) asks about 100 and 1000 hectares only if the
+alert has a new fire. Commit `8621ab7` has the code and the tables of the six models. Commit `8849579` has the
+full text of sections 11.21 to 11.25, with each number. The parts keep the rules below.
 
 The words are the standard words of machine learning:
 
-- Large: the fire of an alert ends with the limit of hectares or more. It is the label.
-- Base rate: the share of the alerts that became large.
-- AUC: the area below the ROC curve. It is the probability that an alert that became large has a larger value than an
-  alert that did not. 0.5 is chance, and 1 is a correct sequence. Section 11.15 calls it the separation.
-- Top tenth: the tenth of the alerts of a year with the largest values.
-- Observed to expected: the large alerts that came, divided by the sum of the values. It is the level of the values:
-  1 is correct, and more than 1 says that the values are too low.
+- Base rate: the share of the units with the outcome.
+- AUC: the area below the ROC curve. It is the probability that a unit with the outcome has a larger value than a
+  unit without it. 0.5 is chance, and 1 is a correct sequence. Section 11.15 called it the separation.
+- Observed to expected: the units with the outcome that came, divided by the sum of the values. It is the level of
+  the values: 1 is correct, and more than 1 says that the values are too low.
 - Brier skill score: 1 minus the mean square error of the values, divided by that of one constant. The constant is
   the base rate of the training years. More than 0 is better than that constant.
 - Cross-validation by year: each year gets its numbers from models that the other years trained.
-- Split in time sequence: each year gets its numbers from models that only the years before it trained.
 
 The size and the alerts:
 
 1. The size of a fire is its area in the store (section 11.3). It is the final area in the map, and not the area at
    the time of the alert. The map has each burn that it sees: a wildfire and a planned burn are the same to it.
-2. The limits are 10, 100 and 1000 hectares (`config.RISK_CLASS_LIMITS_HA`). A fire of 10 hectares is the smallest
-   counted fire: that model asks if the alert has a new fire. The tables of this section and the rule of section
-   11.22 have the limits 100 and 1000 hectares. A limit of 10 000 hectares has no model: a year has 2 to 27 such fires.
+2. A fire of 10 hectares is the smallest counted fire (`config.EVAL_MIN_FIRE_HA`): the confidence asks if the alert
+   has a new fire of that size or more. The size has the limits 100 and 1000 hectares (`config.SIZE_LIMITS_HA`).
+   A limit of 10 000 hectares has no model.
 3. An alert is the event as it was at the moment (`inputs/alert_moments.py`). It is in one of three groups.
    New fire: the alert had the first detection that matches a counted fire, and its size is the largest such fire.
    No mapped fire: its size is 0. Known fire: its detections match a counted fire that a different alert saw first.
 4. An alert on a known fire is left out: the question has no meaning for it. Thus one fire gives its area to a
-   maximum of one alert. The table `risk_alerts` counts each group.
-
-The model is the logistic regression of section 11.15: one model for each moment and each limit, thus six models.
-Section 11.22 gives the inputs. The baselines are the probability of the confidence model, the number of detections,
-and at 24 hours the persistence rule: the advance of the newest step (section 11.13).
-
-The years:
-
-- The cross-validation by year chooses the inputs, by the AUC. The split in time sequence measures the level: it is
-  the form of the live use. The owner decided this on 2026-11-25.
-- The unit of a split is a year. The alerts of one season are not independent, and a random split is too good.
-- These numbers choose inputs and rules. Thus they are validation numbers. The test year is 2026 (section 11.25).
-
-The tables: `risk` (each value against the label), `risk_alerts`, `risk_weights`, `risk_all_alerts` (all alerts, with
-no group left out: which fires the top tenth reaches), `risk_calibration` and, with the split in time sequence,
-`risk_earlier`, `risk_calibration_earlier` and `risk_level_sources`.
-
-The hypotheses for the test year, written on 2026-11-24 and 2026-11-25 before the first runs, for 100 and 1000 hectares:
-
-1. At 30 minutes, the AUC of the growth risk is larger than that of the confidence and that of the number of detections.
-2. At 24 hours, the AUC of the growth risk is larger than that of each of the three baselines.
-3. For the alerts with a new fire only, the AUC of the growth risk is larger than that of each baseline.
-4. With all alerts in the sequence, the top tenth of the growth risk reaches more different fires of the limit or
-   more than that of each baseline.
-
-If hypothesis 1 or 2 is false for a limit at a moment, we give no growth risk as a sequence there.
-If hypothesis 3 is false, the growth risk finds the alerts with a fire and does not put the sizes in a sequence.
-If hypothesis 4 is false, the gain is only for an alert with a new fire. We say each of these.
-A model with less than 30 large alerts in the test year has no answer: too few (owner, 2026-11-25).
+   maximum of one alert.
+5. The unit of a split is a year. The alerts of one season are not independent, and a random split is too good.
 
 The percentage. A percentage in an alert is correct only if the values are calibrated. A model can give one if
-these three conditions are true, with the split in time sequence (owner, 2026-11-25):
+these three conditions are true (owner, 2026-11-25), for the years of the cross-validation (section 7.4, rule 2):
 
 1. The Brier skill score is more than 0 in each scored year.
 2. For the scored years together, observed to expected is from 0.8 to 1.25.
 3. In each scored year, observed to expected is from 0.5 to 2.
 
-A year is scored if its models have two training years or more: 2021 to 2025 (owner, 2026-11-26, after the first
-results). The values get a recalibration first (section 11.24). If a condition is false, an alert gets a rank.
+If a condition is false, an alert gets a rank. `evaluation/scores.py` has the conditions as code, and the table
+`scores` has the answer of each model in its rows of the years together.
 
-The result with the cross-validation by year (tables `risk` and `risk_all_alerts` of 2019 to 2025, 2026-11-26):
+What the six models found, in words:
 
-| Model | Alerts | Large alerts | AUC, growth risk | AUC, confidence | AUC, number of detections | Large alerts in the top tenth |
-|---|---|---|---|---|---|---|
-| 30 minutes, 100 hectares | 30 879 | 1286 | 0.8237 | 0.6975 | 0.6293 | 536 of 1286 |
-| 30 minutes, 1000 hectares | 30 879 | 388 | 0.8594 | 0.7157 | 0.6306 | 190 of 388 |
-| 24 hours, 100 hectares | 28 772 | 1059 | 0.9020 | 0.8287 | 0.8170 | 674 of 1059 |
-| 24 hours, 1000 hectares | 28 772 | 311 | 0.9192 | 0.8662 | 0.8436 | 210 of 311 |
-
-- An AUC is the mean of the seven years. The AUC of the growth risk is larger than that of each baseline in each of
-  the 7 years, for each model. The persistence rule has 0.5697 and 0.5839 at 24 hours.
-- For the alerts with a new fire only, the mean AUC of the growth risk is 0.6424, 0.6948, 0.7411 and 0.7661.
-  The sequence of the sizes is the weak part of each value.
-- All alerts, with no group left out. The different fires that the top tenth reaches, for the growth risk and for
-  the number of detections: 1304 and 1267 of 2588, 437 and 439 of 660, 1945 and 1954 of 2642, and 587 and 589 of 659.
-  Thus with these numbers hypothesis 4 is false: the gain of the growth risk is for a fire with no alert before it.
+- The AUC of each model was larger than that of each baseline in each year of the cross-validation.
+- For the alerts with a new fire only, the sequence of the sizes was the weak part of each value.
+- Take all alerts in one sequence. The top tenth of a model did not reach more different fires than that of the
+  number of detections. The gain was for a fire with no alert before it.
 
 - Limits: the label is the final size of a fire, and we have no area at the time of an alert (section 11.12).
   The value is not a growth forecast (section 7.4, rule 6). The label has the errors of the map (section 11.5).
   The burn day of a fire is uncertain by some days: an alert that started a fire can have no match at its time.
-  A GOES detection matches each counted fire near it. The top tenth is that of all the year: a brigade decides with
-  the alerts of one day. The years before August 2022 have no GOES row from FIRMS. The detections before the live
-  logs have an estimate of `available_at`. The confidence baseline has the weights of 2023.
+  A GOES detection matches each counted fire near it. The years before August 2022 have no GOES row from FIRMS.
+  The detections before the live logs have an estimate of `available_at`.
 
 ### 11.22 The inputs of the growth risk
 
-The parts of sections 11.39 to 11.42 keep the inputs that this section adopted: the first hours, the late weather and the ground that burned before (`inputs/`). No command makes the tables of this section now: commit `8621ab7` has them, with the code.
-The candidate inputs that the rule refused (the dryness fields, the river level, the weather after the moment) have no code now.
+The parts of sections 11.39 to 11.42 read the inputs that this section chose for the growth risk. The folder
+`inputs/` makes them (section 7.4, rule 11). Commit `8621ab7` has the code and the tables of the choice
+(`risk_inputs` and `risk_input_rule`), and commit `8849579` has the full text of this section, with each number.
 
-`evaluation/risk_inputs.py` makes the inputs. The table `risk_inputs` of each year compares sets of inputs, and the
-table `risk_input_rule`, with the tables of the newest year, gives the rule for each set and each model.
+The inputs. Each uses what an alert has at the moment:
 
-The rule. We add or remove inputs in groups: a group has one reason, and its hypothesis comes before its run.
-For each of the four models with 100 and 1000 hectares, a group passes if these three conditions are true:
-
-1. The mean AUC of the seven years is larger with the group, with the cross-validation by year.
-2. The AUC is larger with the group in 5 or more of the 7 years.
-3. The level is not worse after the recalibration, for the scored years. For those years together, observed to
-   expected is not farther from 1 by more than a margin of 0.05, and not more years are out of the range from 0.5 to 2.
-
-A group stays if it passes for 3 or 4 of the 4 models. To remove a group, the rule is the same in the other
-sequence. Each choice makes the validation numbers a little too good: the test of 2026 has no part in a choice.
-The owner changed condition 3 two times after results, and we say so: the margin on 2026-11-25, and the level
-after the recalibration in the place of the level before it on 2026-11-26.
-
-The inputs of the models. Each uses what an alert has at the moment, with one exception. The ground that burned
-reads the map of the year before. An alert of the first months of a year does not have that map (the limits below).
-
-- The inputs of the confidence (section 11.15), without the calendar and without the fire power and its mark.
+- The inputs of the detections and of the place (section 11.15).
 - The first hours, six inputs: the hour of the first detection as the two inputs of a circle, the number of GOES
   scans of 10 minutes with a detection, the same for the scans from 18:00 to 06:00, the number of passes of the
   polar-orbit satellites, and the hours from the first detection to the last. The counts and the hours are logarithms.
 - The weather, six inputs from ERA5-Land (`docs/sources.md` section 8.21), at the mean position of the detections:
   the rain of 7, 30 and 90 days, the days from the last day with 1 mm of rain, and the mean of the largest wind
   speed and of the largest dryness of the air of 3 days. A day is in the product approximately 6 days after it.
-  Thus each input ends 7 days before the day of the moment: an alert can have it.
-- The ground that burned before, four inputs from the maps of the 10 years before the year of the alert
+  Thus each input ends 7 days before the day of the moment: an alert can have it. A live alert can need a day
+  that ERA5-Land does not have yet. The fetch step gets that day from Open-Meteo, with the model IFS, for the
+  weather cell of the alert (`weather_fetch.py`). The answer of the alert has the number of such days.
+- The ground that burned before, four inputs from the ten newest annual maps that existed on the day of the row
   (`chispa fetch burned`): the years from the last burn of the cell of the alert, the number of those years with a
-  burn, and the burned share of the square of approximately 10 km around the cell, in the year before and in the
-  3 years before. A cell burned in a year if half of its pixels or more burned. For the 3 years, a cell counts
-  with its largest share of one year. Our files have a share for each year: they cannot give the union.
+  burn, and the burned share of the square of approximately 10 km around the cell, in the newest year and in the
+  3 newest years. A cell burned in a year if half of its pixels or more burned. For the 3 years, a cell counts
+  with its largest share of one year. Before 1 July, the newest map is that of two years before (section 7.4, rule 3).
 
-- Limits: the map of a year comes in April to July of the next year (`docs/sources.md` section 8.5). Each
-  alert reads the map of the year before it. Thus an alert before that day has inputs that it cannot have at its
-  time. A check outside the repository gave the alerts before 1 July no map of the year before. The mean AUC
-  stays above that of the models without the group, and the same five models have the three conditions
-  (`PLAN.md` has the numbers). A live alert needs the Monitor map for that year: not built. The map covers Brazil only. The weather grid is coarse, and its newest day is
+How the inputs were chosen (owner, 2026-11-25 and 2026-11-26). We added or removed inputs in groups: a group has
+one reason, and its hypothesis came before its run. A group passed for a model with three conditions: a larger mean
+AUC with the group in the cross-validation by year, a larger AUC in 5 or more of the 7 years, and a level that was
+not worse after the recalibration. A group stayed if it passed for 3 or 4 of the 4 models with 100 and 1000
+hectares. No command makes that comparison now. A new group of inputs needs its hypothesis and its rule before
+its run (section 7.4, rule 1).
+
+What the choice found, in words:
+
+- These groups passed, and the parts have them: the first hours, the weather, the people with the protected land,
+  and the ground that burned before.
+- These groups did not pass, and they have no code now: the day of the year, the fire power, the dryness fields
+  that INPE adds to its archive rows, and the river level at Ladário (`docs/sources.md` section 8.22).
+- The fire power does not say the same thing in each year: no GOES row of INPE has a fire power in 2019 to 2021,
+  and each GOES row has one from 2023 (`docs/sources.md` section 8.3).
+- The weather to 1 day before an alert, and the weather of the 3 days after it, gave a small gain or none. An
+  alert cannot have them from ERA5-Land. The weights of the weather are in the rain of 30 and 90 days, which
+  changes little in 6 days.
+
+Where the level changes with the year (table `scores` of 2019 to 2024, the base rate of the rows `model`):
+
+- The share of the alerts with a new fire is not the same in each year. At 30 minutes it is 237 of 5568 alerts in
+  2023 (4.3 percent), and 1023 of 5989 in 2019 (17.1 percent). No input of an alert has the size of its fire season.
+- Of the alerts with a new fire, the share that became large for 100 hectares is almost the same in each year:
+  from 80 of 237 in 2023 (33.8 percent) to 176 of 398 in 2024 (44.2 percent).
+- Thus the level of a year is wrong in the question "does this alert have a new fire". It is not wrong in the
+  question "how large, if it is a fire". The confidence has a recalibration for that (section 11.24), and the
+  size has none.
+- 2023 also has a cause in a source. From October 2023 to February 2024, INPE has many more GOES rows for each
+  GOES row of FIRMS than in other months (`docs/sources.md` section 8.3). We do not know what those rows are.
+  An alert of that group with no mapped fire is an unmatched alert, not a false alarm (section 11.5).
+
+- Limits: the maps of the burned ground cover Brazil only. The weather grid is coarse, and its newest day is
   7 days old: it is the weather of the season.
-
-Each group against the models of now (table `risk_input_rule`, 2026-11-26). The four numbers of a mean AUC are for
-30 minutes with 100 and with 1000 hectares, then for 24 hours with 100 and with 1000 hectares.
-With the models of now the mean AUC is 0.8237, 0.8594, 0.902 and 0.9192.
-
-| Group | Models passed | Mean AUC without it, or with it | In the models |
-|---|---|---|---|
-| First hours | 4 of 4 | without: 0.8167, 0.8539, 0.8959 and 0.9149 | yes |
-| Weather | 3 of 4 | without: 0.7998, 0.8153, 0.8956 and 0.905 | yes |
-| People and protected land | 4 of 4 | without: 0.8095, 0.8438, 0.8948 and 0.9116 | yes |
-| Ground that burned before | 3 of 4 | without: 0.801, 0.8443, 0.8833 and 0.9068 | yes, from 2026-11-26 |
-| Weather to 1 day before, in the place of 7 days | 3 of 4 | with: 0.8267, 0.8613, 0.9023 and 0.9173 | no: an alert cannot have it |
-| Weather of the 3 days after an alert | 2 of 4 | with: 0.8263, 0.8631, 0.9018 and 0.9186 | no: an alert cannot have it |
-| Calendar: the day of the year | 0 of 4 | with: 0.8238, 0.8615, 0.9018 and 0.9187 | no |
-| Fire power and its mark | 0 of 4 | with: 0.8307, 0.8623, 0.903 and 0.9194 | no |
-| Dryness fields of INPE | 0 of 4 | with: 0.8199, 0.8578, 0.9006 and 0.9176 | no |
-| River level at Ladário | 0 of 4 | with: 0.8285, 0.8692, 0.9032 and 0.9241 | no |
-
-- The weather to 1 day before passes the rule with the models of now, by a small amount. ERA5-Land does not have
-  those days at the time of an alert. Open-Meteo has them from a different weather model, with a different level
-  of the rain and of the wind (`docs/sources.md` section 8.4). A check outside the repository used the test
-  alerts of 2026 (`PLAN.md`). The weather to 1 day before gave no larger AUC, from the one source or from the other.
-  The weights of the weather are in the rain of 30 and 90 days, which changes little in 6 days. Not built.
-- The weather after an alert is the rain, the largest wind speed and the largest dryness of the air of 3 days, from
-  the record of the weather: a forecast of those three values with no error. It does not pass. This is a result for
-  those daily values on a grid of 11 km only. It says nothing about a forecast with the wind direction or with hours.
-- The fire power: no GOES row of INPE has a fire power in 2019 to 2021, and each GOES row has one from 2023
-  (`docs/sources.md` section 8.3). Thus the input does not say the same thing in each year, and the level is
-  0.86 to 0.94 with it.
-- The dryness fields are the days with no rain, the rain and the fire risk that INPE adds to its archive rows.
-  The river level is that of the Paraguay River from ANA (`docs/sources.md` section 8.22): one value for all alerts
-  of a day. With it the level is 0.82 to 0.89.
-
-The hypotheses of the groups, each written before its run:
-
-| Date | Hypothesis | Result |
-|---|---|---|
-| 2026-11-25 | The dryness fields pass | False: 0 of 4 |
-| 2026-11-25 | The first hours pass | False with no margin (1 of 4), true with the margin |
-| 2026-11-25 | The people and the land pass | False with no margin, true with the margin |
-| 2026-11-25 | The weather to 1 day before passes | True: 3 of 4 |
-| 2026-11-25 | The weather after is better than the weather before, for each model | False: for 2 of 4 |
-| 2026-11-25 | The weather to 1 day before does not pass against the weather to 7 days before | True then (2 of 4). False with the models of now (3 of 4) |
-| 2026-11-25 | The fire power and its mark pass | False: 0 of 4 |
-| 2026-11-25 | The ground that burned before passes | False with the level before the recalibration (0 of 4) |
-| 2026-11-25 | Its part "last burn" passes, and its part "burn frequency" does not | False (0 of 4), and true (2 of 4) |
-| 2026-11-25 | The river level does not pass | True |
-| 2026-11-26 | With the level after the recalibration, the ground that burned before passes | True: 3 of 4. Not a hypothesis in the sense of section 7.4: a check outside the repository came first |
-| 2026-11-26 | With that rule, the three groups in the models pass, and no other set passes | True for the three groups. False for the two parts of the ground that burned before: they pass |
-
-Where the level changes with the year (tables `risk_alerts` and `risk_level_sources`, 2026-11-26):
-
-- Of the alerts with a new fire at 30 minutes, the share that became large for 100 hectares is almost the same in
-  each year: from 34.6 percent (362 of 1047 in 2019) to 44.8 percent (187 of 417 in 2024).
-- The share of the alerts that have a new fire is not the same: 1047 of 6074 in 2019 (17.2 percent), and 245 of 5630
-  in 2023 (4.4 percent). Thus the level of a year is wrong in the question "does this alert have a mapped fire".
-- 2023 has two causes. The first is a source. From October 2023 to February 2024, INPE has 0.47 to 1.22 GOES rows
-  for each GOES row of FIRMS. In each other month of the comparison it has 0.03 to 0.46 (`docs/sources.md` section
-  8.3). 2765 alerts of 2023 have only GOES rows of INPE at 30 minutes. For 100 hectares the models of the earlier
-  years expected 167.7 large alerts from them, and 14 came: 153.7 too many.
-- The second cause is the size of the fire season. For each other alert of 2023 the models expected 174.3, and 72
-  came: 102.3 too many. Thus the alerts with only GOES rows of INPE have approximately 6 of 10 parts of the
-  excess, and the other alerts 4. These are totals of two groups of alerts, not of two causes: the season is in
-  the two groups.
-- We do not know what those GOES rows of INPE are. 14 of the 2765 alerts became large for 100 hectares: those
-  have a mapped fire. An alert of the group with no mapped fire is an unmatched alert, not a false alarm (section 11.5).
 
 ### 11.23 The alerts with a new fire only
 
-From 2026-11-29 this question is the part of section 11.40, with the rows and the years of the pool. No command makes the tables of this section now: commit `8621ab7` has them, with the code.
-
-Question: if an alert has a new fire, how probable is it that this fire becomes large?
-This is the second question of section 11.22, where the level does not change with the year. The owner chose this
-form on 2026-11-25, and said after its result that one model has little value for a brigade. It stays a result.
-
-- The models have the form and the inputs of the growth risk. They get their weights from the alerts with a new
-  fire only, and the tables measure them on those alerts: `risk_fire` (cross-validation by year) and
-  `risk_fire_calibration` (split in time sequence, 2020 to 2025, with no recalibration).
-- The value is a conditional probability. Its condition is: the alert is the first alert on a mapped fire of
-  10 hectares or more. A later alert on that fire has no part in the models or in the tables.
-- This part has no hypothesis in the sense of section 7.4: a check outside the repository gave its result before we
-  wrote what we expected. Thus it is an exploratory result, and the years of its numbers cannot test it.
-- With the models of now (2026-11-26), the three conditions are true for the two models at 24 hours. For 100
-  hectares: 773 large alerts for 784.6 expected, 0.711 to 1.2977 in each year, and a mean AUC of 0.7513.
-  For 1000 hectares: 238 for 261.0, 0.5271 to 1.1055, and 0.7719. At 30 minutes the Brier skill score is less
-  than 0 in 2020 or in 2023: -0.032 and -0.0566 for 100 hectares, and -0.0154 for 1000 hectares.
-- No alert gives this value: the percentage of an alert is that of section 11.24. It has no test on new alerts:
-  such a test needs a hypothesis and a baseline first.
+From 2026-11-29 this question is the part of section 11.40, with the rows and the years of the pool: that section
+has its rules and its numbers. The owner chose the form on 2026-11-25: if an alert has a new fire, how probable is
+it that this fire becomes large? The value is a conditional probability. Its condition is: the alert is the first
+alert on a mapped fire of 10 hectares or more. The first result was exploratory: a check outside the repository
+gave it before we wrote what we expected. Commit `8621ab7` has the code and the tables of that result
+(`risk_fire`), and commit `8849579` has the full text of this section.
 
 ### 11.24 The recalibration and the percentage
 
-The confidence of section 11.39 keeps the recalibration of this section (rules 1, 3 and 4) for its one model. Rule 2 changed: the years are those of the pool (section 7.4, rule 2). Rule 5, the classes of an alert, is gone with the models for 100 and 1000 hectares. No command makes the tables of this section now: commit `8621ab7` has them, with the code.
-
-The share of the alerts with a mapped fire changes with the size of the fire season (section 11.22), and no input
+The share of the alerts with a new fire changes with the size of the fire season (section 11.22), and no input
 has it. A recalibration corrects the level of the values with the outcomes that are known at the time of an alert.
-It does not change the models. Two alerts with the same factor keep their sequence. The factor changes with the
+It does not change a model. Two alerts with the same factor keep their sequence. The factor changes with the
 time of an alert, thus the sequence of the alerts of a year can change. The owner agreed to it on 2026-11-25.
-`evaluation/risk_recalibration.py` makes it, in the run of `chispa risk`.
+The confidence of section 11.39 has it (`parts/confidence.py`), and no other part. Commit `8621ab7` has the code
+and the tables of the six models of section 11.21, and commit `8849579` has the full text of this section.
 
 The rule:
 
-1. The alerts are those of section 11.21, without the alerts with only GOES rows of INPE at the moment.
-   Such an alert gets a rank and no percentage (owner, 2026-11-25). When a row of a different source or sensor
-   family joins the alert, it gets a percentage at the next moment.
-2. The value of an alert comes from the models of the earlier years: the split in time sequence.
-3. At the time T of the moment of an alert, an outcome is known if its alert had its moment 60 days or more before T.
-   The known outcomes of the 365 days before T count. The factor is the large alerts that came plus 10, divided by
-   the large alerts that the values expected plus 10. The values are those of that time, with no recalibration.
-4. The odds of the value are multiplied by the factor. Each model has its own factor.
-5. The classes of an alert come from its three values: no fire of 10 hectares, 10 to 100, 100 to 1000, and 1000
-   hectares or more. If a value for a larger limit is larger than the value for the limit before it, the alert has
-   a wrong sequence: it gets the smaller of the two, and the class between gets 0.
+1. An alert with only GOES rows of INPE at the moment gets a rank and no percentage (owner, 2026-11-25). When a
+   row of a different source or sensor family joins the alert, it gets a percentage at the next moment.
+2. At the time T of the moment of an alert, an outcome is known if its alert had its moment 60 days or more
+   before T. The known outcomes of the 365 days before T count. The factor is the alerts with a new fire that
+   came plus 10, divided by those that the values expected plus 10. The values are those of that time, with no
+   recalibration (`config.py` has the three numbers).
+3. The odds of the value are multiplied by the factor.
+4. The rank of an alert comes from the value before the recalibration: that value is the better value for a
+   sequence. The value after it is the percentage.
 
-The tables, for each scored year: `risk_recalibrated` (the level, the Brier skill score and the AUC after and before the
-recalibration, for all alerts and for each tenth, with the factor and the alerts with a rank only), `risk_classes`,
-and `risk_percentage` with the newest year: the three conditions of each model, as code.
+What the six models found, in words. Before the recalibration no model had the three conditions of section 11.21:
+the values were too high in a year with a small fire season. After it, five of the six models had them. The
+recalibration made the sequence of a year a little worse.
 
-- Limits: the outcome of an alert is its label of the annual map, as if a map gave it 60 days after the alert.
+- Limits: the outcome of an alert is its label of the map, as if a map gave it 60 days after the alert.
   That label is the final size. A fire can burn, or join a different fire, after those 60 days: then the factor
   has an outcome that no person had at that time. We did not measure how frequently this occurs.
-  A live alert needs the Monitor map for this: section 11.25 has a replay of the test year with the maps of the
-  time. The scored years have no replay: the first day of a Monitor month before October 2025 is not known.
-  The models of a year start on 1 January with the map of the year before it, which comes in April to July.
-  A check outside the repository gave the alerts before 1 July the weights of the years to 2 years before.
-  The same five models have the three conditions for 2022 to 2025 (`PLAN.md`).
   The group of an alert comes from the map of the year: new fire, no mapped fire or known fire. A live alert does
-  not have that map. It has the mark of an alert near an earlier alert, from the detections: section 11.35 has
-  the rule and its test.
-  The 60 days, the 365 days and the 10 came from a check outside the repository, which gave the same
-  result for 12 settings (30 to 120 days, and 5 to 20). The recalibration, the scored years and the rank for the
-  alerts with only GOES rows of INPE came after results: the numbers are validation numbers.
-
-What we wrote before each first run. Two statements of 2026-11-25 came after a check outside the repository: the
-three conditions are true for 100 hectares at 30 minutes and for the two models at 24 hours, and condition 1 is false
-for 1000 hectares at 30 minutes. They are not hypotheses in the sense of section 7.4: only the test of section 11.25
-can confirm them. Three hypotheses had no check before them. On 2026-11-25: at 24 hours the class from 100 to 1000
-hectares is in the range of one year, and less than 1 of 100 alerts has a wrong sequence. On 2026-11-26: the three
-conditions are true for 10 hectares at the two moments, and the class from 10 to 100 hectares is in the range of one
-year. Each statement was true for the models of its day, and each is true for the models of now.
-
-The result for the scored years, 2021 to 2025 (tables `risk_percentage` and `risk_recalibrated`, 2026-11-26):
-
-| Model | Large alerts, and expected | Observed to expected, all years | In one year | Smallest Brier skill score | Percentage |
-|---|---|---|---|---|---|
-| 30 minutes, 10 hectares | 1239 for 1309.3 | 0.9463 | 0.7344 to 1.2991 | 0.0548 | yes |
-| 30 minutes, 100 hectares | 445 for 464.3 | 0.9584 | 0.6328 to 1.4383 | 0.0192 | yes |
-| 30 minutes, 1000 hectares | 151 for 156.4 | 0.9655 | 0.6651 to 1.3691 | -0.0148 | no: a rank |
-| 24 hours, 10 hectares | 1231 for 1334.2 | 0.9227 | 0.7714 to 1.2633 | 0.1749 | yes |
-| 24 hours, 100 hectares | 463 for 516.1 | 0.8971 | 0.679 to 1.4355 | 0.1354 | yes |
-| 24 hours, 1000 hectares | 154 for 158.4 | 0.9722 | 0.5807 to 1.4929 | 0.0911 | yes |
-
-- Before the recalibration no model has the three conditions: observed to expected is 0.6358 to 0.7481 for the
-  five years together, and 0.3765 to 0.5379 in the year with the smallest value.
-- The factor of 2023 has a median of 0.4527 to 0.6084. In 2024 it is 0.5619 to 0.6566: the small season of 2023 is
-  in the known outcomes of 2024. Thus the values of 2024 are too low (1.2633 to 1.4929), and in the range.
-- The tenth of the alerts with the largest values, for the five years together: 198 of 1323 alerts became large for
-  100 hectares at 30 minutes (15.0 percent), 314 of 1319 at 24 hours (23.8 percent), and 109 of 1319 for 1000
-  hectares at 24 hours (8.3 percent). The values expected 217.3, 354.0 and 118.0.
-- The classes between two limits are in the range of one year at each moment: 0.6187 to 1.4899.
-  19 of 13 259 alerts have a wrong sequence at 30 minutes, and 69 of 13 207 at 24 hours.
-- The alerts with a rank only, at 30 minutes: 644, 372, 2765, 943 and 22.
-- The recalibration makes the sequence of a year a little worse (columns `auc_before` and `auc`). The mean AUC of
-  the five years, before and after: 0.7918 and 0.789, 0.8384 and 0.8306, and 0.8864 and 0.8694 at 30 minutes for
-  10, 100 and 1000 hectares; 0.8497 and 0.8492, 0.9097 and 0.9083, and 0.9423 and 0.9357 at 24 hours.
-  The largest change of one year is -0.0428 (1000 hectares at 30 minutes, 2021). Thus the value before the
-  recalibration is the better value for a sequence, and the value after it is the percentage.
+  not have that map. It has the mark of an alert near an earlier alert, from the detections (section 11.35).
+  The 60 days, the 365 days and the 10 came from a check outside the repository. The recalibration and the
+  rank for the alerts with only GOES rows of INPE came after results: their numbers are validation numbers.
 
 ### 11.25 The test of the growth risk on 2026
 
-This test was for the six models of section 11.21, which are gone (2026-11-29). No command makes the tables of this section now: commit `8621ab7` has them, with the code.
-The pool keeps its rules for the fires of a year with no annual map (rules 2 to 4): `evaluation/monitor_fires.py`. The replay is not built for the parts.
+This test was for the six models of section 11.21. Commit `8621ab7` has its code and its tables. Commit `8849579`
+has the full text of this section, with each number and each limit. The pool keeps its rules for the fires of a
+year with no annual map (`evaluation/monitor_fires.py`):
 
-`chispa risk --test-run` makes the tables of the test year, in `results/2026`. With no `--test-run`, the command reads
-no outcome of 2026. `evaluation/risk_test.py` makes the fires and the rows of the test year.
-We wrote the rules on 2026-11-26, before the first run on 2026.
+1. The fires of 2026 come from the Monitor map (`docs/sources.md` section 8.18): `chispa fetch monitor --year`
+   saves the first month with a burn of each pixel. The rule for a fire is that of the annual map (section 11.3),
+   with the burn days of the months that the burn day product has. The match rule has the year (section 11.4).
+2. Only an alert with a known outcome has a row: its moment is 60 days or more before the end of the last month
+   of the map.
+3. The first runs of the test read the alerts with a moment at or before 2026-09-02 00:00 UTC: the map had the
+   months to October 2026. `config.POOL_SEEN_UNTIL` has that time. The pool has the alerts of 2026 to that time,
+   with the map as it was when October came: a later month changes no outcome of those rows. The alerts after
+   that time are the test (section 7.4, rule 2).
 
-The rules:
+What the test found, in words. The alerts of 1 January to 1 September 2026 had three looks: a first run, a second
+run after a change of the inputs, and a replay with the maps of the time. In each look the percentage for 10 and
+for 100 hectares held at the two moments: more alerts became large than the values expected, and the level stayed
+in the range of one year. For 1000 hectares the test had too few large alerts for an answer. Two hypotheses
+were false at 24 hours in the first run. For 100 hectares, the number of detections had a larger AUC than the
+model: for all alerts, and for the alerts with a new fire only.
 
-1. The models are the six models of section 11.24. They get their weights from each year with an annual map: 2019
-   to 2025. No rule and no input changes for the test.
-2. The fires of 2026 come from the Monitor map (`docs/sources.md` section 8.18): `chispa fetch monitor --year` saves
-   the first month with a burn of each pixel. The rule for a fire is that of the annual map (section 11.3), with the
-   burn days of the months that the burn day product has.
-3. The match rule has the year (section 11.4).
-4. Only an alert with a known outcome is in the test: its moment is 60 days or more before the end of the last month
-   of the map. The map had the months to October 2026. Thus the test has the alerts with a moment at or before
-   2026-09-02 00:00 UTC: 1 January to 1 September, and not the months with the most fires. No alert has its
-   moment at that time. The next test has the alerts with a moment after it.
-   From 2026-11-27 `config.POOL_SEEN_UNTIL` has that time, and a run reads no later alert: `chispa update` gets
-   each new month of the map (section 11.35), and a later month must not add alerts to a run by accident.
-   A run reads the map as it was when October came: the folder of that month, with the burn days of the months
-   before it. Thus a later month changes no outcome of the test. The tables of that day did not change.
-5. The groups of the alerts, the alerts with a rank only and the recalibration are those of sections 11.21 and
-   11.24. The known outcomes of 2025 are those of the annual map, and those of 2026 are those of the Monitor map.
-
-The answer of a model (table `risk_test`). A model holds its percentage in the test if it has 30 large alerts or more,
-a Brier skill score of more than 0, and an observed to expected from 0.5 to 2. With less than 30 large alerts it has
-no answer. The table `risk` of the test year has the baselines, for hypotheses 1 to 3 of section 11.21.
-Hypothesis 4 has no table for the test year: not built.
-
-The runs. The owner decided on 2026-11-26 to run the test on that day, for a part of the year.
-
-- A rehearsal came first, with no outcome of 2026: the same code with 2025 as the test year and its fires from the
-  Monitor map. 2025 has the two maps. The percentage held for 10 and 100 hectares. A check outside the repository.
-- The first run scored the models before the ground that burned. Its tables are in the commit `5ccd4f9`.
-  The percentage held for 10 and 100 hectares at the two moments. Hypothesis 2 was false for 100 hectares at
-  24 hours: an AUC of 0.9116, against 0.9144 for the number of detections.
-- The inputs then changed by the rule of section 11.22, which uses 2019 to 2025 only. The second run scored the
-  models of now one time, on the same alerts. Thus these alerts have two looks, and the numbers below are the second.
-  The second run is a second analysis, not a test of the models of now. Hypothesis 2 was false in the first run:
-  a result on alerts that we saw cannot change that. The alerts from 2 September are the test.
-
-The result of the second run (tables `risk_test`, `risk_recalibrated`, `risk_classes` and `risk` of 2026, 2026-11-26).
-The test has satellite sources only. It has 763 alerts at 30 minutes and 746 at 24 hours, without the alerts on a
-known fire and without the 7 and the 2 alerts with a rank only.
-
-| Model | Large alerts, and expected | Observed to expected | Brier skill score | AUC | Answer |
-|---|---|---|---|---|---|
-| 30 minutes, 10 hectares | 108 for 79.3 | 1.362 | 0.1969 | 0.8449 | the percentage holds |
-| 30 minutes, 100 hectares | 43 for 29.2 | 1.4709 | 0.1287 | 0.8723 | the percentage holds |
-| 30 minutes, 1000 hectares | 14 for 9.3 | 1.5121 | 0.0672 | 0.9231 | no answer: too few |
-| 24 hours, 10 hectares | 96 for 78.1 | 1.2295 | 0.368 | 0.9014 | the percentage holds |
-| 24 hours, 100 hectares | 38 for 31.0 | 1.2244 | 0.4244 | 0.9326 | the percentage holds |
-| 24 hours, 1000 hectares | 13 for 10.0 | 1.3026 | 0.4022 | 0.9702 | no answer: too few |
-
-- In each model more alerts became large than the values expected: the values are too low, and in the range.
-- The recalibration made the level worse in this test. Before it, observed to expected of the four models with an
-  answer was 1.1921, 1.2333, 1.1111 and 1.1048, and the Brier skill score 0.213, 0.1475, 0.3804 and 0.4404.
-  The median factor was 0.7826 to 0.8372. The values with no recalibration also hold in this test.
-- The classes between two limits: 1.2984 and 1.4519 at 30 minutes, and 1.2329 and 1.1875 at 24 hours.
-- The hypotheses, for 100 hectares. The first run is their test (the tables of the commit `5ccd4f9`). The numbers
-  of the second run are a second analysis of the same alerts: an exploratory result.
-- Hypothesis 1 is true in the test. At 30 minutes the AUC of the growth risk was 0.8519, that of the confidence
-  0.8326 and that of the number of detections 0.714. In the second run it is 0.8807, and the top tenth has 23 of
-  the 45 large alerts, against 18 and 15.
-- Hypothesis 2 is false in the test. At 24 hours the AUC of the growth risk was 0.9116, against 0.9144 for the
-  number of detections. In the second run it is 0.9338, against 0.9095, 0.9144 and 0.61 for the confidence, the
-  number of detections and the persistence rule. The alerts from 2 September decide.
-- Hypothesis 3 is true at 30 minutes and false at 24 hours, in the two runs. In the test: 0.6212 against 0.564 and
-  0.6133, and 0.7777 against 0.8085 for the number of detections. In the second run: 0.6633 and 0.7917.
-  At 24 hours the growth risk does not put the sizes in a better sequence.
-- For 1000 hectares the test has 15 and 13 large alerts: no answer. The growth risk has the largest AUC at
-  30 minutes (0.9317), and the number of detections at 24 hours (0.9754 against 0.9718).
-
-The decisions of the owner after the first run (2026-11-26). An alert gives the percentage for 100 hectares at
-24 hours, as for the other models with an answer: the rule of section 11.21 gave no growth risk as a sequence there,
-and this is a change after a result. For 1000 hectares an alert gives a rank at 30 minutes, and at 24 hours the
-percentage with the mark "not tested". The field of the event record was parked on that day. The owner agreed
-to it on 2026-11-27 (section 11.35).
-
-The replay with the maps of the time (table `risk_replay`, asked by the owner on 2026-11-26 after a review).
-In the runs above, the factor of a test alert reads the outcomes of the older alerts from the map to October 2026.
-For the alerts of 2025 it reads the annual map. No person had those maps at the time of the alert.
-The replay changes only this:
-
-1. `chispa fetch monitor` saves the time of the last change of each month image (`docs/sources.md` section 8.18).
-   For a month from October 2025, that time is 9 to 15 days after the end of the month. An image can have an older
-   version that was different. The replay has each image as it is now, from the time of its last change.
-2. T is the time of a test alert. The outcome and the group of each older alert of 2025 and of 2026 come from
-   the Monitor map as it was at T: only the months that it had. Its burn days are those of the months before the
-   last month.
-3. The models, the values, the 60 days, the 365 days and the scored alerts with their outcomes do not change.
-
-The hypothesis, written on 2026-11-26 before the run: a fire is not complete in the map of the time T. Thus fewer
-older alerts are large, and the factor is smaller. Observed to expected is larger than in the second run for each
-of the four models with an answer. The percentage holds for those four models.
-
-The result of the replay (table `risk_replay` of 2026, 2026-11-26). The hypothesis is true.
-
-| Model | Large alerts, and expected | Observed to expected | In the second run | Brier skill score | Answer |
-|---|---|---|---|---|---|
-| 30 minutes, 10 hectares | 108 for 74.4 | 1.4517 | 1.362 | 0.1868 | the percentage holds |
-| 30 minutes, 100 hectares | 43 for 28.0 | 1.5378 | 1.4709 | 0.1238 | the percentage holds |
-| 30 minutes, 1000 hectares | 14 for 10.2 | 1.3736 | 1.5121 | 0.0704 | no answer: too few |
-| 24 hours, 10 hectares | 96 for 74.5 | 1.2888 | 1.2295 | 0.3606 | the percentage holds |
-| 24 hours, 100 hectares | 38 for 29.9 | 1.2705 | 1.2244 | 0.4178 | the percentage holds |
-| 24 hours, 1000 hectares | 13 for 10.8 | 1.2078 | 1.3026 | 0.4102 | no answer: too few |
-
-- With the maps of the time, the four models with an answer expected 3.5 to 6.2 percent fewer large alerts.
-  The median factor is 0.7507 to 0.7961 for them, against 0.7826 to 0.8372 in the second run.
-- The replay is a third look at the same alerts.
-
-The rule for the next run. The owner decided it on 2026-11-26. That was after the replay, and before a look at an
-alert from 2 September 2026. In the run on those alerts, the answer of a model is that of the replay (table
-`risk_replay`). The conditions of the answer do not change. The table `risk_test` stays as a second number.
-
-- Limits: the fires of the test come from a different map than the fires that gave the weights. The Monitor map
-  of the Pantanal has almost no burned pixel far from a detection: more than 5.5 km from each detection of its
-  month and of the month before. In the annual map, approximately 1 of 9 burned pixels is that far
-  (`docs/sources.md` section 8.18 has the counts). The method document of the map says that the Pantanal has
-  no hotspot rule. `UNVERIFIED`: the rule that made the asset.
-  We use the map as a reference that is not independent of our sources. The ground of each alert is near a
-  hotspot, and this test scores alerts only. We do not use the map to score the fires with no detection.
-  `PLAN.md` has a comparison of the two maps on the alerts of 2025. In the replay, the weights and the ground that
-  burned read the annual map with 2025, which came in April 2026. A check outside the repository changed the two
-  for the alerts before 1 July: the four answers stayed (`PLAN.md`). The burn days of the replay are those that the
-  product has now, and the product changes its older months. A fire that burned after October 2026 has the size
-  that it had in October. The test is a part of one year, with 38 to 108 large alerts for a model with an answer:
-  we did not measure how much its numbers change by chance. The detections of 2026 before 2026-11-20 have an
-  estimate of `available_at`. The alerts from 2 September 2026 are not read: they give a clean test when the
-  Monitor map has them. The annual map of 2026 then gives a test of the full year.
+- In the replay, the factor of an alert read the Monitor map as it was at the time of the alert: only the
+  months that it had then. The answers stayed. The parts have no replay: not built (`PLAN.md`).
+- Limits: the fires of 2026 come from a different map than the fires that gave the weights. The Monitor map of
+  the Pantanal has almost no burned pixel far from a detection (`docs/sources.md` section 8.18 has the counts).
+  Thus it is a reference that is not independent of our sources. We use it to score alerts only, and not to
+  score the fires with no detection. A fire that burned after the last month of the map has the size that it
+  had in that month. The detections of 2026 before 2026-11-20 have an estimate of `available_at`.
 
 ### 11.26 Fronts and their answers
 
@@ -2781,339 +2401,102 @@ Statement 3 is false. Each cell has the value of 2025, then the value of 2026.
 
 ### 11.34 The chance of a front for an alert that only GOES started
 
-From 2026-11-29 this question is the part of section 11.41, and the answer file of an alert has its live answer (section 11.43). No command makes the tables of this section now: commit `8621ab7` has them, with the code.
-The rules of the question and its limits stay. The rules of the live chance below (the model file, the file of a chance) are those of before that day.
+From 2026-11-29 this question is the part of section 11.41, and the answer file of an alert has its live answer
+(section 11.43). Commit `8621ab7` has the code and the tables of the first model, and commit `8849579` has the
+full text of this section, with each number. The part keeps the rules and the limits below.
 
 A growth forecast is for a front of VIIRS pixels (section 11.26). An alert that only GOES started has no VIIRS
-pixel: it has no front and no forecast. In 2025, 264 of 699 such first alerts had a front 24 hours later, and in
-2026, 257 of 512 (table `front_alerts`). The owner asked on 2026-11-27 for the chance that such an alert gets a
-front. `chispa forecast --front-chance` makes the tables `front_chance`, `front_chance_bands` and
-`front_chance_weights` (`evaluation/front_chance.py`) of 2019 to 2024. With `--test-run` it also makes those of
-2025 and 2026. The owner agreed on 2026-11-28 to the years of the test and to the chance in the event record:
-"The live chance" below has its rules.
+pixel: it has no front and no forecast. The owner asked on 2026-11-27 for the chance that such an alert gets a
+front.
 
 1. A row is an alert in the biome at moment 0: one pass gap after its first detection was available
-   (section 11.15). The alert is the event as it was then (`inputs/alert_moments.py`). It is a row if each detection of
-   its event at that moment is a GOES detection.
+   (section 11.15). The alert is the event as it was then (`inputs/alert_moments.py`). It is a row if each
+   detection of its event at that moment is a GOES detection.
 2. The answer of a row is yes if its event has a front at moment 24: 24 hours after its first detection was
    available (`config.py`). A front is a VIIRS pixel of FIRMS that was available then (section 11.26, rule 10).
    An event keeps its alerts and their pixels (`issued.py`). Thus an event that got a front at a time before
    moment 24 has a front at moment 24: the two say the same.
-3. The inputs are those of the growth risk at moment 0 (section 11.22), without the ground that burned
-   before: an alert before 1 July does not have the map of the year before (section 11.31). There are 30:
-   the inputs of the confidence without the calendar and the fire power, the first hours, and the late weather.
-4. The model is a logistic regression (`confidence.py`), as for the growth risk. A development year (2019 to
-   2024) gets the model of the five other years. 2025 and 2026 get the model of the six years, one time.
-5. The baselines are the confidence at moment 0 (section 11.15) and the number of detections.
-   The model of the confidence comes from 2023: in 2023 this baseline has the rows that it learned from.
-   The Brier skill score compares the chance with one number: the share of the training rows with a front.
-   A third baseline came after the review of pull request 48, and after the test: a regression with only
-   the hour of the first detection. It is not a part of the hypothesis.
-6. Moment 0 must be 24 hours or more before the end of the year, and before the end of a year in progress
-   (section 11.26, rule 9). This is stricter than moment 24 by one pass gap.
-   The day of moment 0 must have its weather on disk. For 2026 the weather files are complete to
-   October: its rows end on 2026-10-31.
+3. The inputs are those of section 11.22 at moment 0, without the ground that burned before. There are 30:
+   the inputs of the detections and of the place, the first hours, and the weather.
+4. The model is a logistic regression (`parts/fit.py`). The Brier skill score compares its chance with one
+   number: the share of the training rows with a front.
+5. Moment 24 must be in the year of the alert: the pixels of the next year are not read.
 
-The result of the development years (table `front_chance` of 2019 to 2024, 2026-11-27). "Expected" is the sum
-of the stated chances.
+What the first test found, in words. The four statements of the test were in the repository before its run on
+2025 and 2026 (commit `0564882`), and each was true. In each of the two years the model had a higher AUC than
+the confidence of section 11.15 and than the number of detections. More alerts had a front than the chances
+expected, by approximately one part in ten. The owner decided on 2026-11-28: the event record has the chance,
+for an event with no front (section 7.3).
 
-| Year | Alerts | With a front | Expected | AUC of the model | AUC of the confidence | AUC of the detections | AUC of the hour | Brier skill |
-|---|---|---|---|---|---|---|---|---|
-| 2019 | 707 | 412 | 328.4 | 0.8348 | 0.6619 | 0.5930 | 0.7363 | 0.4562 |
-| 2020 | 2328 | 624 | 724.4 | 0.8627 | 0.6186 | 0.5691 | 0.8209 | 0.4091 |
-| 2021 | 1046 | 463 | 404.5 | 0.8667 | 0.6128 | 0.6129 | 0.7804 | 0.4345 |
-| 2022 | 971 | 418 | 380.5 | 0.7316 | 0.4903 | 0.6133 | 0.6269 | 0.1642 |
-| 2023 | 4709 | 895 | 1191.2 | 0.7965 | 0.6067 | 0.5803 | 0.6033 | 0.3176 |
-| 2024 | 3513 | 1064 | 1016.2 | 0.8380 | 0.6789 | 0.6246 | 0.6493 | 0.3334 |
-
-By stated chance, for the six years together (table `front_chance_bands`):
-
-| Stated chance | Alerts | With a front |
-|---|---|---|
-| Below 0.05 | 636 | 26 |
-| 0.05 to 0.1 | 2341 | 162 |
-| 0.1 to 0.2 | 3624 | 421 |
-| 0.2 to 0.35 | 2572 | 614 |
-| 0.35 to 0.5 | 1304 | 563 |
-| 0.5 to 0.7 | 1138 | 752 |
-| 0.7 or more | 1659 | 1338 |
-
-- The model has a higher AUC than the two baselines in 6 of 6 years. The mean AUC of the six years is 0.8217,
-  against 0.6115 for the confidence and 0.5989 for the number of detections.
-- From after the test (rule 5): the hour alone has a mean AUC of 0.7029, and the model is above it in 6 of
-  6 years. In 2019 to 2021 the hour gives most of the sequence: 0.7363, 0.8209 and 0.7804. In 2022 to 2024 it
-  gives less: 0.6033 to 0.6493.
-- The share of the alerts with a front changes with the year: 895 of 4709 in 2023, and 412 of 707 in 2019.
-  The stated chances follow that only in part: observed to expected for one year is 0.75 to 1.25. For the six
-  years together it is 3876 to 4045.2.
-- The inputs with the largest weights are the hour of the first detection, the rain of the 30 days before, the
-  dryness of the air, and the detections near the place in the days before (table `front_chance_weights`).
-  The hour says how near the next VIIRS pass is. A weight is not a cause: the weather inputs go together.
-
-The hypothesis, written on 2026-11-27 before the run on 2025 and 2026. The numbers above were known, and the
-counts of the table `front_alerts` of the two years. The column of the hour was not known: it came after the
-test (rule 5). The test years get the model of 2019 to 2024, one time.
-
-1. In each test year, the model has a higher AUC than the confidence and than the number of detections.
-2. The mean AUC of the model of the two years is 0.75 or more. No two development years have a lower mean
-   than 0.7641.
-3. With the two years together, observed to expected is from 0.8 to 1.25.
-4. In each test year, the Brier skill score of the model is more than 0.
-
-What follows from the result, written before it. If the statements 1 and 2 are true, the chance puts the alerts
-in a useful sequence. A percentage for a person also needs statement 3. The owner decides if the event record
-gets a field. A negative result is a valid result.
-
-- The limit of 0.75 in statement 2 is a choice from the development years.
-- The years of this part are those of the growth forecast (section 7.4, rule 2): the rules from 2019 to 2024,
-  and one score on 2025 and 2026. The owner asked for this part on 2026-11-27 and was not there for the choice
-  of the years. The years and the four statements were in the repository before the run: the commit `0564882`
-  has them, and no table of 2025 or 2026. The owner agreed to the years on 2026-11-28, after the result.
+- A baseline from after that test is a regression with only the hour of the first detection. The hour says how
+  near the next VIIRS pass is. It is not the real opportunity of a VIIRS view: the pass times, the swath and the
+  cloud are not in that baseline. Thus we do not know how much of the sequence is the fire and how much is the view.
 - The event of an alert can get its VIIRS pixel by a merge with a fire near it: the answer is for the event,
   not for the place of the first GOES detection. We did not count how many answers come from a merge.
 - A front at moment 24 says that VIIRS saw the fire of the event in 24 hours. It does not say that the
   fire is large, and no front does not say that the fire stopped: cloud hides a fire from VIIRS.
+- The chance is that of the 30-minute moment, and the record gives it with no change to the time `until`.
+  Hours with no front are evidence that it does not have. A chance for a later time has no model.
+- The check of the level was for the sum of the chances, not for each band of a chance. A percentage for a
+  person needs a test for each band, written first.
 - The time when a VIIRS pixel was available is an estimate for the years from the archive (`config.py`).
-- The land cover is that of the year before, as for the confidence. An alert of the first months of a year
-  did not have that map: section 11.31 uses two years before. Thus this test has a land cover that is newer
-  than some alerts had. A run with the calendar of section 11.31 is not made: it is a second analysis.
-- The rows are fewer than the alerts of the table `front_alerts`. An alert that merged with an older event
-  before moment 0 is not a row, and an alert that got a detection of a different sensor in that time is not one.
-- The number of the alerts that only GOES started changes with the year: 1002 in 2022 and 5824 in 2023 (table
-  `front_alerts`). `UNVERIFIED`: we did not examine the cause, or why 2023 has the lowest share with a front.
-- The result has satellite sources only.
-
-The result of the test (the same tables of 2025 and 2026, 2026-11-27): the four statements are true.
-
-| Year | Alerts | With a front | Expected | AUC of the model | AUC of the confidence | AUC of the detections | AUC of the hour | Brier skill |
-|---|---|---|---|---|---|---|---|---|
-| 2025 | 693 | 263 | 231.4 | 0.8254 | 0.6418 | 0.7186 | 0.6240 | 0.3124 |
-| 2026 | 440 | 223 | 201.7 | 0.7661 | 0.6394 | 0.6837 | 0.5590 | 0.2930 |
-
-| Stated chance | Alerts of the two years | With a front |
-|---|---|---|
-| Below 0.05 | 64 | 4 |
-| 0.05 to 0.1 | 178 | 23 |
-| 0.1 to 0.2 | 230 | 52 |
-| 0.2 to 0.35 | 162 | 65 |
-| 0.35 to 0.5 | 108 | 54 |
-| 0.5 to 0.7 | 142 | 88 |
-| 0.7 or more | 249 | 200 |
-
-- Statement 1: the model has the highest AUC in each year. The number of detections is a better baseline than
-  in the development years: 0.7186 and 0.6837, against a mean of 0.5989.
-- The hour alone has 0.6240 and 0.5590: the model is above a regression with only the hour. The hour is not
-  the real opportunity of a VIIRS view: the pass times, the swath and the cloud are not in that baseline, and
-  a baseline with them is not made. Thus we do not know how much of the sequence is the fire and how much is
-  the view. This baseline came after the test (rule 5). The run for it read the two years a second time, and
-  each other number of the tables stayed the same.
-- Statement 2: the mean AUC of the two years is 0.79575.
-- Statement 3: 486 alerts had a front, and the chances expected 433.1: 1.12. For one year: 1.14 and 1.11.
-  The stated chances are too low by approximately one part in ten.
-- Statement 4: the Brier skill score is 0.3124 and 0.2930.
-- 200 of the 249 alerts with a chance of 0.7 or more had a front, and 27 of the 242 alerts below 0.1.
-  In 2026, 4 of the 17 alerts below 0.05 had a front: the lowest band has few alerts.
-- Statement 3 is for the sum of the chances, not for each band. In the band from 0.1 to 0.2, 52 of 230 alerts
-  had a front: more than the band says. A percentage for a person needs a test for each band, written first.
-- 2026 has the alerts to 2026-10-31 (rule 6): 440 rows.
-- This is one test on two years, with the limits above. The owner decided on 2026-11-28: the event record
-  has the chance, for an event with no front.
-- The result has satellite sources only.
-
-The live chance (`front_chance.py`, built on 2026-11-28). `chispa update` makes it after the growth risk, and the
-event record has it below `forecast` (section 7.3). The module imports no module of the evaluation: a test does
-a check of that.
-
-1. The model is that of the test: the regression of the rows of 2019 to 2024. Each run of
-   `chispa forecast --front-chance` fits it again and saves it in `data/front_chance_model.json`, with a mark:
-   a hash of its values. An update uses the file only if it has the configuration of now. If not, it makes no
-   chance, and it says which command to run. The run of 2026-11-28 that saved it gave the tables of 2019 to
-   2024 again with no change: only their stamps are new. The test years did not run again.
-2. The inputs of an alert are those in the file of its growth risk at 30 minutes (section 11.35, rule 7): the
-   two parts have the same inputs at that moment. An alert gets a chance if those inputs say one sensor
-   family, and that family is GOES. An alert with no answer of the growth risk gets no chance: it is not a
-   unit (section 7.4, rule 8), or it is a part of an older event, or its place has no weather.
-3. Each chance is one file in `data/front_chances`, with the name of the file of the growth risk of its alert.
-   A file does not change. It has the chance, the mark of the model and the time of the file of the inputs.
-   It has the time when the update made it (`made_at`), and the time `until`: 24 hours after CHISPA had the
-   first detection.
-4. An update makes a chance only before `until`: `made_at` is the time of that rule, for each file. After
-   `until` the store has the answer: a chance from then is not a forecast.
-5. The field `forecast` of the event record has `front_chance` for the alert that started the event, from
-   `made_at` to `until`. A forecast of a front of the event replaces it (section 11.29, rule 7). It also goes
-   when the event has a VIIRS pixel of FIRMS: the event has a front then, and the question has its answer.
-
-- A live chance has no score yet. The files of rule 3 are data that no model has read. Not built: the command
-  that scores them against the VIIRS pixels that came.
-- The chance is that of the 30-minute moment, and the record gives it with no change to `until`. Hours with
-  no front are evidence that it does not have. In 2025 and 2026, only GOES started 1211 first alerts (table
-  `front_alerts`). 521 of them had a front at 24 hours, and 487 of those had it at 12 hours. Thus 34 of the
-  724 with no front at 12 hours got one in the next 12 hours. A chance for a later time has no model.
-  The table counts each delay apart. The subtraction is correct because an event keeps its pixels (rule 2
-  of the test). `PLAN.md` has a check of the same alerts at the two delays.
-- A file can be later than the moment of its alert, and later than the first VIIRS pixel of its event:
-  `made_at` says how late. Its inputs are those of the moment. A score must take the late files apart.
-- The inputs of a live alert come from the function that makes the rows of the pool (section 7.4, rule 11).
-  The model of this chance learned from the rows of the evaluation, not from the pool yet (`PLAN.md`).
-- The evaluation has the detections of one year. A live alert of the first days of January also has the
-  detections of December in its count of detections near it (section 11.35). No row of the model had them.
-- In the test the stated chances were too low by approximately one part in ten. The band from 0.1 to 0.2 had
-  more fronts than it says. A text for a person needs the test for each band first.
-- The land cover is that of the last year of the map (`config.py`), as in the test years. For an alert of
-  a later year the map is older.
-- The weather with days of IFS has no test for this model (section 11.35, rule 3). A file says how many such
-  days it has.
-- The files come from the computer that has the store and runs `chispa update`. The dashboard does not show
-  the field, and no text goes to a person with it. Rule 6 of section 12.2 has no sentence for this chance.
-- The chance has satellite sources only, with the weather and the layers of its inputs.
+- The number of the alerts that only GOES started changes with the year. `UNVERIFIED`: we did not examine the cause.
+- The weather with days of IFS has no test for this model (section 11.22). An answer says how many such days
+  it has. The result has satellite sources only.
 
 ### 11.35 The live growth risk
 
-From 2026-11-29 the answer file of section 11.43 replaces the files of this section, and the update fits no model. No command makes the tables of this section now: commit `8621ab7` has them, with the code.
-The answer file keeps rule 4 (the mark of an alert near an earlier alert) and rule 7 (the name of a file, and a file that does not change). The folders `data/risks`, `data/reaches` and `data/front_chances` keep the older files: no code reads them.
-
-`risk_live.py` makes the growth risk of sections 11.21 to 11.24 for the alerts of now. `chispa update` makes it for
-each alert with a new moment, and the event record has it (section 7.3). The owner asked for this path and agreed
-to the field on 2026-11-27. The modules of the path (`risk.py`, `risk_files.py`, `weather_fetch.py` and
-`risk_live.py`) import no module of the evaluation: a test does a check of that. `risk.py` has the factor and
-the sequence of the limits, and the evaluation uses the same functions. The row of an alert comes from
-`inputs/alert_inputs.py`: the function that makes the rows of the pool (section 7.4, rule 11).
-
-The rules:
+This section had the live path of the six models of section 11.21: one file for each alert and moment in
+`data/risks`. From 2026-11-29 the answer file of section 11.43 replaces it, and `chispa update` fits no model.
+Commit `8621ab7` has the code and the tables, and commit `8849579` has the full text of this section, with each
+number. The folders `data/risks`, `data/reaches` and `data/front_chances` keep the older files: no code reads
+them. The answer file keeps these rules:
 
 1. An alert gets an answer at each of its two moments: 30 minutes and 24 hours after the time when CHISPA had its
    first detection. The answer uses the event of the alert as it was at the moment (`issued.py`), with the
    detections in the biome that were available then. An alert that is a part of an older event at the moment
    gets no answer: its file has the reason. An alert whose first detection is not in the biome is not a unit
-   (section 7.4, rule 8), and it gets no file. Before 2026-11-29 such an alert got a file with the reason.
-2. The saved file `data/risk_models.json` has the six models of section 11.24, with the weights of each year with
-   an annual map. It has the values of the alerts that gave the weights: the rank of a new value comes from them.
-   It has the known outcomes of the older alerts of each year that the window of an answer can read. An outcome comes from the
-   Monitor map with the months that it has now, by the rules of the replay (section 11.25). The value of an older
-   alert comes from the models of the years with an annual map before its year. An alert after the last month
-   of the map is not an older alert with an outcome: with a map that is late, it must not count as "no fire".
-3. The inputs are those of the row of the alert, with the maps as they existed on the day of the moment
-   (section 7.4, rule 3). The weather is ERA5-Land to its last day on disk. If an alert needs a
-   later day, the fetch step of the update gets the files of ERA5-Land again (`weather_fetch.py`). A day that
-   ERA5-Land does not have yet comes from Open-Meteo, with the model IFS, for the weather cell of the alert.
-   A saved answer of Open-Meteo that has the days stays: the step makes no new request. The rows read files
-   only. The answer has the number of the days of Open-Meteo.
-4. An alert is near an earlier alert if a detection of a different alert is not farther than 1 km from one of its
+   (section 7.4, rule 8), and it gets no file.
+2. An alert is near an earlier alert if a detection of a different alert is not farther than 1 km from one of its
    detections. That detection was available before the first detection of the alert, and not more than 14 days
    before it. It is in the biome, and it is not in the event of the alert at the moment. Such an alert gets a rank
    and no percentage, as an alert with only GOES rows of INPE. The answer names the nearest earlier alert, with
    the distance, the hours, and the detections and sensor families of that alert near it. It also has the
-   number of earlier alerts that are near.
-5. The factor of an alert is that of section 11.24, rule 3, at the time of its moment. The older alerts are those
-   that can get a percentage by rule 4: the factor is for the same group of alerts as a live alert.
-6. For each limit of hectares an answer has the chance, the rank, the factor and the mark "not tested". The chance
-   is the value after the recalibration, with no value above that of a smaller limit (section 11.24, rule 5).
-   The rank is the share of the alerts that gave the weights with a smaller value before the recalibration.
-   For 1000 hectares an alert has a rank only at 30 minutes, and a chance with the mark "not tested" at 24 hours
-   (section 11.25).
-7. Each answer is one file in `data/risks`, for one alert and one moment. A file does not change: if two updates
-   make one answer at one time, the file of the first stays. Its name has
-   the first detection of the alert, and the moment: the time when CHISPA had that detection, its observation
-   time and its place. It does not have the id of the alert: an id can go to a different alert when the store
-   gets older rows. Two alerts of one poll have the same first time, and they can be at one place on different
-   days. The first detection is the detection of the alert with the first time when CHISPA had it. Of two
-   with that time, it is the first by the observation time, the latitude and the longitude.
-   A file has the time when it was complete (`made_at`), the inputs, the months of the Monitor map and the time
-   of the saved file (`models_made_at`). The update makes each answer of the last 30 days that has no file. Thus
-   an answer can be later than its moment. Its detections are those of the moment. Its weather days are those
-   that the files had at `made_at`. The window of its factor is from its moment (rule 5), and the outcomes in
-   that window are those of the saved file.
-8. `chispa update` makes the saved file again if it is absent or of other settings. One time in 24 hours it asks
-   Earth Engine for a new month of the Monitor map and of the burn days. With a new month it gets the files and
-   makes the saved file again: approximately 6 minutes. It gets the newest files of ERA5-Land first: the older
-   alerts stop at the complete weather on disk. If that fails, the saved file stays. The saved file
-   names the maps that made it: the last month of the Monitor map and the months of the burn days, for each
-   year. It is current only if the maps on disk are those maps. The fires of a map are made again when the
-   burn days of one more month come. A folder of the map is a map only when its download is complete, and a
-   month of the burn days can be absent only for 60 days after its end (`config.py`): a download that stopped
-   does not give a map with fewer fires.
-9. The field `growth_risk` of the event record has the answers of the alert that started the event: those with a
-   file that was complete at or before the as-of time. The record finds the files by the first detection of
-   that alert (rule 7). Thus an alert keeps its answers when its id changes, and an alert that gets an old id
-   gets its own answers.
+   number of earlier alerts that are near. The older alerts of the factor are those that can get a percentage by
+   this rule: the factor is for the same group of alerts as a live alert.
+3. Each answer is one file, for one alert and one moment. A file does not change: if two updates make one answer
+   at one time, the file of the first stays. Its name has the first detection of the alert, and the moment: the
+   time when CHISPA had that detection, its observation time and its place. It does not have the id of the
+   alert: an id can go to a different alert when the store gets older rows. Two alerts of one poll have the same
+   first time, and they can be at one place on different days. The first detection is the detection of the
+   alert with the first time when CHISPA had it. Of two with that time, it is the first by the observation time,
+   the latitude and the longitude. The event record finds the files by the first detection of the alert that
+   started the event. Thus an alert keeps its answers when its id changes.
 
-The mark of rule 4. The owner proposed it on 2026-11-27: a live alert has no map, and it has each detection.
-We wrote this before the result. 2023 sets the distance (1 to 15 km) and the days (1 to 90): the pair with the
-largest F1 against the mark of the map at 30 minutes. Hypothesis A: in each other year and at each moment, the
-recall and the precision of the mark against the mark of the map are 0.7 or more. Hypothesis B: with the mark in
-the place of the mark of the map, for the scored alerts and for the older alerts of the factor, the percentage for
-10 and 100 hectares keeps its three conditions on 2021 to 2025, and it holds in the replay of 2026. The replay is
-a fourth look at those alerts: an exploratory result.
+The mark of rule 2. The owner proposed it on 2026-11-27: a live alert has no map, and it has each detection.
+2023 set the distance and the days: the pair with the largest F1 against the mark of the map at 30 minutes, in a
+check outside the repository (`PLAN.md`). Two hypotheses came before the result. Hypothesis A: in each other
+year, the recall and the precision of the mark against the mark of the map are 0.7 or more. It was false: many
+alerts are near an earlier alert that the map does not put on the same fire. Hypothesis B: with the mark in the
+place of the mark of the map, the percentage keeps its three conditions. It was true for the recorded alerts.
+Section 11.39 has that measure for the part of now: the value `percentage, mark of the detections`.
 
-The result (tables `risk_mark` of each year, `risk_percentage_mark` and `risk_percentage_no_mark` of 2025, and
-`risk_replay_mark` of 2026). 2023 gave 1 km and 14 days. That search was a check outside the repository:
-`PLAN.md` has its values, and the tables have the pair of `config.py` only. The first run was in the evening of
-2026-11-27 at the place of the owner. The stamp of a table has the day in UTC: 2026-11-28, and the day of a
-later run.
-
-- Hypothesis A is false. The recall is 0.6594 to 0.8645: the smallest is 2091 of 3171 alerts on a known fire, in
-  2019 at 30 minutes. The precision is 0.2675 to 0.7197: the smallest is 291 of 1088 alerts with the mark, in 2022
-  at 24 hours. Many alerts are near an earlier alert that the map does not put on the same fire.
-- Hypothesis B is true for the recorded alerts. It is not a result for the answers of the live path: they have
-  no score yet, and their test is a score of the saved files. With no mark, the percentage for 100 hectares
-  does not keep condition 1: the smallest Brier skill score is -0.0091 at 30 minutes and -0.0224 at 24 hours
-  (table `risk_percentage_no_mark`).
-
-| Model | Observed to expected, 2021 to 2025 | In one year | Smallest Brier skill score | Replay of 2026 |
-|---|---|---|---|---|
-| 30 minutes, 10 hectares | 1.0206 | 0.8023 to 1.3609 | 0.074 | 118 for 85.5: 1.3802 |
-| 30 minutes, 100 hectares | 0.9874 | 0.7339 to 1.2927 | 0.0302 | 48 for 31.3: 1.5326 |
-| 24 hours, 10 hectares | 1.0206 | 0.8237 to 1.3422 | 0.2047 | 111 for 85.1: 1.304 |
-| 24 hours, 100 hectares | 0.9398 | 0.7859 to 1.2321 | 0.1763 | 46 for 35.1: 1.3108 |
-
-- For 1000 hectares the answer is that of section 11.24: no percentage at 30 minutes (a smallest Brier skill score
-  of -0.0733), and the three conditions at 24 hours (0.9953, 0.5128 to 1.2589, 0.0487). The replay has 15 large
-  alerts: no answer.
-- The cost of the mark, for the large alerts of the main tables that can get a percentage: not on a known fire,
-  and not with only GOES rows of INPE. A large alert with the mark gets no percentage from the live path. For 100
-  hectares at 30 minutes that was 19 of 153 large alerts in 2024, 10 of 72 in 2023, 2 of 49 in 2025 and 0 of 43
-  in the test of 2026. The largest share of a year is that of 2023. The table of the first run also counted
-  the alerts on a known fire that saw a different fire first: a review found that, and the counts were larger.
-
-One path for the rows (2026-11-29). Before that day the live step had its own reader of the store, and the table
-`risk_live_inputs` compared its inputs with those of the evaluation: commit `803d183` has that table. Now the
-pool and the live step call one function, and the table is not made.
-
-- The saved models learned from the rows of `evaluation/risk_inputs.py`, not from the pool yet. Those rows
-  give each alert of a year the land cover and the burned ground of the year before. A row of the one function
-  has the maps as they existed on its day. For an alert from 1 July to 31 December 2026, the two rules give
-  the same maps. `PLAN.md` has the step that moves the models to the pool.
 - The level of a percentage is for the alerts that get a percentage, together. A live alert does not have the
-  group of the map. Some of those alerts are on a known fire by the map: in 2019 at 30 minutes, 1080 of the 3171
-  alerts on a known fire have no mark (table `risk_mark`). The percentage is for a new fire: for the group of
-  those alerts, the percentages expect more large alerts than can come. Not measured: the level of each of the
-  two groups. The level of all alerts together says nothing about one alert.
-- If the map is late, the newest alerts of its last month count in the factor with fewer days after them than
-  in the replay: there the map had 15 days or more after each alert that counted. A limit of 60 days after
-  each alert is a different rule from that of the replay: the owner decides it after the next test.
-- An answer has no score yet. The files of rule 7 are data that no model has read. Not built: the command that
-  scores them against the Monitor map.
-- An answer that is later than its moment has the outcomes of a later day in its factor. `made_at` and
-  `moment_at` say how late. A score of the files must take the late answers apart: they are not answers of
-  their moment.
-- IFS is not ERA5-Land: its rain is larger (`docs/sources.md` section 8.4). The models have the weights of
-  ERA5-Land. `PLAN.md` has a check outside the repository of the sequence with each weather input from IFS.
-  The level with IFS days is not measured: an answer says how many it has.
+  group of the map, and some of those alerts are on a known fire by the map. The percentage is for a new fire:
+  for the group of those alerts, the percentages expect more alerts with a fire than can come. Not measured:
+  the level of each of the two groups. The level of all alerts together says nothing about one alert.
+- The cost of the mark: an alert with a new fire that has the mark gets no percentage.
+- A row after 1 September 2026 has its outcome only when the Monitor map has the 60 days after its moment. If
+  the map is late, the factor of a new alert reads older outcomes.
+- An answer that is later than its moment has the outcomes of a later day in its factor. A score takes the late
+  answers apart (section 11.45).
+- IFS is not ERA5-Land: its rain is larger (`docs/sources.md` section 8.4). The parts have the weights of
+  ERA5-Land. The level with IFS days is not measured: an answer says how many it has.
 - The burn day product is later than the map (`docs/sources.md` section 8.9). For some days, the fires of a new
-  month of the map have no burn day for the month before its last month. The replay had the burn days of now.
-- The evaluation has the detections of one year. A live alert of January also has the detections of December:
-  its count of detections near it, and its mark, can be different from those of the evaluation.
-- From 1 January, the ground that burned before needs the annual map of the year before. That map comes in
-  April or later. Until it is on disk, the share of the year before comes from the Monitor map, with the months
-  that it has. This is only for a year after the test year. A check outside the repository gave the alerts of
-  2026 the share of 2025 from the Monitor map (`PLAN.md` has its numbers). The check read no outcome: it is not
-  a test.
-- The weights are those of the last year with an annual map. A new annual map needs `chispa fetch`, `chispa
-  build` and a new fit: no command does this without a person.
-- The files come from the computer that has the store and runs `chispa update`. The server only records the
-  logs. The dashboard does not show the field, and no text goes to a person with it.
-- The detections of the growth risk are from satellites only: no camera, and no report of a person. Its other
-  inputs are the weather, the maps and the layers of section 11.22.
+  month of the map have no burn day for the month before its last month.
+- The weights are those of the years of the fit. A new annual map needs `chispa fetch`, `chispa build`,
+  `chispa pool` and `chispa fit`: no command does this without a person.
+- The detections are from satellites only: no camera, and no report of a person.
 
 ### 11.36 What the fires reached
 
@@ -3218,200 +2601,100 @@ Limits:
 
 ### 11.37 The chance that a fire comes to an asset
 
-From 2026-11-29 this question is the part of section 11.42, with the rows of the pool. No command makes the tables of this section now: commit `8621ab7` has them, with the code.
-The rules of the question, of the groups and of a rank stay.
+From 2026-11-29 this question is the part of section 11.42, with the rows of the pool. Commit `8621ab7` has the
+code and the tables of the first models, and commit `8849579` has the full text of this section, with each
+number. The part keeps the rules and the limits below.
 
 Question: if an alert is a fire, how probable is it that the fire comes to a building, a road, a power line or
-protected land, and in how many hours? Section 11.36 says that a fire frequently comes to an asset some days after its
-first detection. The confidence says if an alert is a fire (section 11.15). This part only adds "and it comes to the
-group". The owner asked for the part on 2026-11-28, and chose this form on 2026-11-29: one model, easy to explain,
-that a person reads beside the confidence. `evaluation/reach_rows.py` makes the rows, `evaluation/reach_chance.py` the
-model and its baselines, and `evaluation/reach_run.py` the scores and the table of the ranks. The command
-`chispa reach-chance` makes the tables of 2019 to 2024. `inputs/alert_assets.py` has the facts of a place, which
-the live answer and the row of an alert also use (section 11.38).
-A row of the pool has the two inputs of each group with the names `<group>_zone_km_log` and
-`<group>_cells_near_log`, and a mark for an alert at a group. No model reads them yet.
+protected land, and in how many hours? Section 11.36 says that a fire frequently comes to an asset some days after
+its first detection. The confidence says if an alert is a fire (section 11.39). This part only adds "and it comes
+to the group". The owner asked for the part on 2026-11-28, and chose this form on 2026-11-29: one model, easy to
+explain, that a person reads beside the confidence. `inputs/alert_assets.py` has the facts of a place.
 
 The rules:
 
-1. A row is an alert at the first moment (30 minutes), not on a known fire, as for the growth risk (section 11.21).
-   An alert with no mapped fire is a row with the answer no for each group. That is an assumption, not a fact: a
-   fire of less than 10 hectares, or a fire that the map does not have, can come to a group and counts as a no.
-   Thus the answer is a recorded arrival of a mapped fire, not each arrival of a fire. In 2019 to 2024, 2775 of
-   the 22 869 alerts for buildings had a mapped fire, and 2794 of the 22 620 for roads (tables `reach_chance` and
-   `reach_arrivals`): the other 88 of 100 are a no by this rule. In a year with an annual map, an alert with
-   a moment in the last 168 hours of the year is not a row: the evaluation has the detections of one year, and
-   the pixels of January are absent. The review of pull request 53 found this. In 2019 to 2024, 948 such alerts
-   for buildings had no answer yes in 168 hours (a check outside the repository, `PLAN.md`).
+1. A row is an alert at the first moment (30 minutes) with a new fire, as for the size (section 11.21). An alert
+   with a moment in the last 168 hours of a year has no outcome: the pixels of the next year are not read.
 2. The groups: buildings (a cell with one building centre or more), roads (main and rural roads), power lines, and
    protected land (protected and indigenous areas). The zone of a group is its cells and the cells next to them:
    the position of a VIIRS pixel has an error of some hundreds of metres.
-3. The answer of a row for a group: the hours from the moment of the alert to the first VIIRS pixel of its fire in the
-   zone. The pixel matches the fire (section 11.4). A pixel before the moment gives a number less than zero: the fire
-   was there at the moment, and CHISPA did not have that pixel yet. The code does not use the time when CHISPA had
-   the pixel: a check outside the repository found such a pixel available at the moment for 0 of the 95 buildings
-   answers before the moment in 2019 to 2024 (second review of pull request 53). The place of an alert is the mean of its
-   detections at the moment. An alert with its place, or one of its detections at the moment, in the zone of a
-   group is not a row for that group: the alert gives that as a fact. The owner chose this rule on 2026-11-28,
-   after the review of pull request 53. The first rule had only the place: then 107 of the 202 answers before the
-   moment for buildings in 2019 to 2024 had a detection of the alert in the zone (a check outside the repository).
-4. The questions: for each group and for 12, 24, 72 and 168 hours, did the answer come in that number of hours?
-5. The model: gradient-boosted trees (section 11.28) for each group and number of hours. They learn only from the
-   training rows with a mapped fire that are not at the group. Their inputs are those that a place and a time have
-   before a detection: the distance from the place of the alert to the zone, the cells of the group in a square of
-   approximately 10 km, the land cover, the people, the protected and the indigenous land, the season, the hour of
-   the first detection, the weather before and the ground that burned before. No input describes the detections.
-   Thus the model can be known at the first detection. Its value is the chance that the fire comes to the group in
-   that number of hours, if the alert is a fire.
-6. The baselines: the distance alone, with a smaller distance as a larger value, and the growth risk of 100
-   hectares: the logistic regression of section 11.21 that learns from the training rows.
-7. The years: a cross-validation by year on 2019 to 2024. Each year gets the model of the five other years.
-8. A question gets a rank if it has 100 or more rows with the answer yes in the six years, and the hypothesis is
-   true. A decision reads each AUC with its full precision, and a table has it with 4 decimals.
-9. A chance for fewer hours cannot be larger: a value is the largest value of its hours and of the fewer hours.
-10. The answer is a rank among the past alerts with a mapped fire, not a percentage. The confidence beside it says
-    if the alert is a fire.
-11. The next test: the alerts of 2026 after 2 September, with their fires from the Monitor map, and the model and the
-    rules of the commit of the result. Its hypothesis comes before its run.
+3. The outcome of a row for a group: the hours from the moment of the alert to the first VIIRS pixel of its fire in
+   the zone. The pixel matches the fire (section 11.4). A pixel before the moment gives a number less than zero:
+   the fire was there at the moment, and CHISPA did not have that pixel yet. The place of an alert is the mean of
+   its detections at the moment. An alert with its place, or one of its detections at the moment, in the zone of
+   a group is not a row for that group: the alert gives that as a fact (owner, 2026-11-28).
+4. The questions: for each group and for 12, 24, 72 and 168 hours, did the pixel come in that number of hours?
+5. The model: gradient-boosted trees (section 11.28) for each group and number of hours. Their inputs are those
+   that a place and a time have before a detection: the distance from the place of the alert to the zone, the
+   cells of the group in a square of approximately 10 km, the land cover, the people, the protected and the
+   indigenous land, the season, the hour of the first detection, the weather before and the ground that burned
+   before. No input describes the detections. Thus the model can be known at the first detection.
+6. The baseline is the distance alone, with a smaller distance as a larger value.
+7. A question gets a rank only with 100 or more rows with the answer yes in the years of the fit. The answers
+   before the moment count in that number. The hypothesis must also be true: of the rows with no answer before
+   the moment, the model has a higher mean AUC than the distance alone, and a higher AUC in 5 or more of the
+   6 years. A decision reads each AUC with its full precision, and a table has it with 4 decimals.
+8. A chance for fewer hours cannot be larger: a value is the largest value of its hours and of the fewer hours.
+9. The answer is a rank among the past alerts with a new fire, not a percentage. The confidence beside it says
+   if the alert is a fire. The model does not read the confidence, and it does not multiply it.
 
-The hypothesis, written on 2026-11-29 before its run (as hypothesis 5 of the two parts below). The AUC of the trees of
-the alerts with a mapped fire was known then, thus the numbers of 2019 to 2024 are validation numbers.
-
-For each question with 100 or more answers yes, of the rows with a mapped fire and no answer before the moment, the
-model has a higher mean AUC than the distance alone, and a higher AUC in 5 or more of the 6 years.
-
-The result (tables `reach_chance`, `reach_arrivals` and `reach_rank` of 2019 to 2024, made by `chispa reach-chance`
-on 2026-11-29). Each AUC is the mean of the six years. "Fire" has the rows with a mapped fire and no answer before the
-moment: 2680 alerts for buildings and 2736 for roads. "All" has each row.
-
-| Group | Hours | Answers yes, all | Answers yes, fire | Model, fire | Distance, fire | Growth risk, fire | Years above the distance | Hypothesis | Model, all |
-|---|---|---|---|---|---|---|---|---|---|
-| Buildings | 12 | 180 | 85 | 0.8054 | 0.7677 | 0.6244 | 5 | true | 0.7970 |
-| Buildings | 24 | 251 | 156 | 0.7748 | 0.7480 | 0.5796 | 5 | true | 0.7749 |
-| Buildings | 72 | 390 | 295 | 0.7607 | 0.7215 | 0.5601 | 6 | true | 0.7465 |
-| Buildings | 168 | 494 | 399 | 0.7396 | 0.7055 | 0.5439 | 6 | true | 0.7229 |
-| Roads | 12 | 102 | 44 | 0.8415 | 0.8642 | 0.4607 | 2 | false | 0.7633 |
-| Roads | 24 | 151 | 93 | 0.8368 | 0.8516 | 0.5042 | 2 | false | 0.7682 |
-| Roads | 72 | 222 | 164 | 0.8314 | 0.8277 | 0.5032 | 3 | false | 0.7658 |
-| Roads | 168 | 300 | 242 | 0.8205 | 0.8162 | 0.4690 | 3 | false | 0.7446 |
-
-- Buildings get a rank: of the fires of the alerts, the model puts those that come to a building first better than
-  the distance alone, by 0.0268 to 0.0392.
-- Roads get no rank: the distance alone puts the fires that come to a road in a sequence as well as the model.
-- Power lines (11 to 32 answers yes) and protected land (17 to 71) get no rank: fewer than 100.
-- The size of the fire does not put these fires in a sequence: the growth risk has 0.4607 to 0.6244.
-- "All" is a description: the model does not know if an alert is a fire, and 88 of 100 rows have no mapped fire.
-- Of the 684 alerts whose fire came to the zone of a building, 95 came before the moment, 156 in 24 hours, 243 from
-  24 to 168 hours and 190 later (table `reach_arrivals`). The 95 are a yes for each number of hours.
-
-The earlier forms, in sequence. Their code is not in the repository now.
-
-- 2026-11-28, trees for all alerts (pull request 53: commit caf70c3 has the code and the tables). Trees with the
-  inputs of the growth risk at 30 minutes learned "is it a fire" and "does it come to the group" at one time. Mean
-  AUC of all alerts 0.8365 to 0.8950. Of the alerts with a mapped fire 0.7298 to 0.8274 for buildings, and below the
-  distance for roads (0.7832 to 0.8474 against 0.8162 to 0.8642). A composed form (the growth risk of each size
-  class times the share of past arrivals by distance band) and a logistic regression were lower for buildings. The
-  recalibration of section 11.24 gave no question a percentage: 2023 had a Brier skill score below 0. The test on
-  2025 and 2026 (commit 34bfad4) had 5 to 25 answers yes of the 30 that it needed: no answer.
-- 2026-11-29, two parts (not in a commit; `PLAN.md` has the numbers): the confidence times this model. With a new
-  logistic regression as the confidence, 0.8248 to 0.8836 of all alerts for buildings. With the live confidence,
-  0.7352 to 0.7984, and of the alerts with a mapped fire 0.0575 to 0.1204 below this model alone. Of the alerts that
-  are not on a known fire, the live confidence separates those with a mapped fire with an AUC of 0.6425 (2019) and
-  0.7026 (2024). Thus the owner chose this model alone, beside the confidence. The confidence for new fires is a
-  step of the confidence (C4).
+What the first models found, in words. Buildings got a rank for each number of hours. For roads the distance
+alone did as well as the model. Power lines and protected land had fewer than 100 answers yes. The size of the
+fire did not put these fires in a sequence. Two earlier forms are not in the repository now. The first was
+trees for all alerts: they learned "is it a fire" and "does it come to the group" at one time (pull request 53,
+commit `caf70c3`). The second was the confidence times this model. For buildings, of the alerts with a mapped
+fire, the first form was above this model at 12 and 24 hours, and below it at 72 and 168 hours. The second
+form was below it. Thus the owner chose this model alone, beside the confidence.
 
 Limits:
 
 - The answer is a VIIRS pixel of the fire in the zone: approximately 300 m from a cell with a building, a road or an
   area. It does not say that the fire burned a building or crossed a road. Clouds and smoke can hide a pixel: the
   answer is then later, or none.
-- A pixel before the moment that CHISPA did not have at the moment is a yes: 95 of the 180 answers yes for buildings
-  at 12 hours. The rank for 12 hours thus also says "the fire is possibly there now".
-- The rank is for an alert that is a fire. For an alert that is not a fire it says nothing: the confidence says if
-  the alert is a fire, and the confidence of a new fire at 30 minutes is weak (above).
+- A pixel before the moment that CHISPA did not have at the moment is a yes. The model learns from such rows, and
+  no question is for them.
+- The rank is for an alert that is a fire. For an alert that is not a fire it says nothing.
 - The fire of an alert and the match of a pixel come from the map: the label has the errors of the map (section
   11.5). The detections are from satellites only. The maps of the assets have the limits of section 11.36.
-- The model learned from 2019 to 2024 for this result. The next test reads alerts that no model learned from.
-
-How the confidence relates to the model. The confidence is not an input of the model, and the model does not multiply
-it. The two share 11 inputs of the place: the land cover, the people, the protected and the indigenous land, and the
-season. The confidence also reads the detections. The model also reads the distance to the group, the cells of the
-group near, the weather of the season, the ground that burned before and the hour. The answer gives the rank beside the
-confidence of the alert, and a person reads the two.
 
 Not tested yet, written on 2026-11-29 for a later session. Each needs its hypothesis before its run.
 
-- The state of the fire: the inputs of the detections, or the value of the confidence, or the growth risk. The trees
-  of the first form had them: of the alerts with a mapped fire, they were above this model by 0.0220 and 0.0215 for
-  buildings at 12 and 24 hours (0.8274 and 0.7963), and below it at 72 and 168 hours. The growth risk alone does not
-  put these fires in a sequence (0.4607 to 0.6244). With these inputs the answer cannot come before 30 minutes.
-- The wind toward the asset: the model has no direction of the wind. Its wind is a speed of the days to 7 days before
-  the alert, because ERA5-Land has the days after that later. The wind of the block of the moment, toward the nearest
-  cell of the group, needs the wind of Open-Meteo in a live answer, as the growth forecast has (section 11.29).
-- The direction of the growth forecast toward the asset: a front of 3 pixels or more exists at 30 minutes for 242 of
-  3052 first alerts of 2025 and 2026 (section 11.30), and the direction is weak (section 11.31).
-- The time of the answer. The inputs of this model exist at the first detection, and the answer comes at 30 minutes
-  (section 11.38). The owner decides between one answer at 30 minutes with more inputs, two answers (this model at
-  the first detection and a model with more inputs at 30 minutes), and this model at the first detection only.
+- The state of the fire: the inputs of the detections, or the value of the confidence. With these inputs the answer
+  cannot come before 30 minutes.
+- The wind toward the asset: the model has no direction of the wind. The wind of the block of the moment needs
+  the wind of Open-Meteo in a live answer, as the growth forecast has (section 11.29).
+- The direction of the growth forecast toward the asset: few first alerts have a front of 3 pixels or more at
+  30 minutes (section 11.30), and the direction is weak (section 11.31).
 - A measure in plain words beside the AUC: of the fires that came to a building, the share in the top tenth of the
   model and in the top tenth of the distance.
 
 ### 11.38 The live chance to come to an asset
 
-From 2026-11-29 the answer file of section 11.43 has the live answer of the reach. No command makes the tables of this section now: commit `8621ab7` has them, with the code.
+This section had the live answer of the first models of section 11.37: one file for each alert in `data/reaches`.
+From 2026-11-29 the answer file of section 11.43 has the answer of the part of section 11.42. Commit `8621ab7` has
+the code, and commit `8849579` has the full text of this section, with each number. The answer keeps these rules:
 
-`reach_live.py` gives each new alert the facts of section 11.37 for each group of assets and, for a group with a rank,
-the rank of the chance that its fire comes to the group if the alert is a fire. `chispa update` makes it after the
-growth risk, and the event record has it in the field `reach` (section 7.3), beside the field `confidence`. The owner
-asked for this path and agreed to the field on 2026-11-28. `inputs/alert_assets.py` has the cells of the assets and the
-facts of a place. `reach.py` has the values of the trees. The evaluation uses the same functions. `reach_save.py` fits and saves the trees: it
-reads the rows of the evaluation, and `reach_live.py` gets it as a function. `reach.py` and `reach_live.py` import no
-module of the evaluation: a test does a check of that.
-
-The rules:
-
-1. An alert gets one answer, at its first moment: 30 minutes after the time when CHISPA had its first detection.
-   The answer reads the file of the growth risk of the alert at that moment (section 11.35): its inputs, its place
-   and its marks. An alert waits for that file. An alert with no growth risk has no answer, for the same reason. The
-   detections of the alert are those of its event in the biome at the moment, as for the growth risk.
-2. The saved file `data/reach_models.pkl` has, for each group with a rank, the trees of each number of hours, fitted
-   on the alerts with a mapped fire of each year with an annual map (2019 to 2025), and the values of those alerts in
-   sequence. `chispa update` makes it if it is absent, or if the configuration or the version of scikit-learn is not
-   that of the file. The cells of the groups come from the files of the assets on disk, at each update with an alert.
-3. For each group the answer has the facts: the distance from the place of the alert to the nearest cell of the zone
-   of the group in km, the direction to that cell in degrees from north, the cells of the group in the square of
-   approximately 10 km, the detections of the alert in the zone, and whether the alert is at the group.
-4. For a group with a rank that the alert is not at, `ranks_if_fire` has, for each number of hours, the rank: the
-   share of the past alerts with a mapped fire that had a smaller value. `kind` is "rank", and each rank has the mark
-   "not tested". `config.py` has the groups with a rank: buildings (section 11.37).
-5. `no_rank` says why a group has no rank: the distance alone is the answer (roads), too few answers yes (power lines
-   and protected land), or the alert is at the group.
-6. Each answer is one file in `data/reaches`, with the rules of the files of the growth risk (section 11.35, rules 7
-   and 9): the name has the first detection, a file does not change, and the record finds it by the first detection
-   of the alert that started the event.
-
-The first run with this model, on 2026-11-29 at 03:18 UTC, made the answers of the 30 days before at one time: 763
-files. The answers of the earlier form were not kept: no person read them. 132 alerts have an answer, 626 did not
-start in the biome, and 5 were a part of an older event at the moment. 1 more alert waited for its growth risk,
-which comes in a later update. Buildings: 108
-alerts have their ranks and 24 are at the group. Roads: 19 are at the group, and 113 have the facts with the reason
-"the distance alone". The answers are 6.3 to 718.6 hours later than their moment, with a median of 436.1: a score
-must take such late answers apart, as for the growth risk (section 11.35).
+1. An alert gets the answer of the reach one time, at its first moment: 30 minutes after the time when CHISPA
+   had its first detection.
+2. For each group the answer has the facts: the distance from the place of the alert to the nearest cell of the
+   zone of the group in km, the direction to that cell in degrees from north, the cells of the group in the
+   square of approximately 10 km, the detections of the alert in the zone, and whether the alert is at the group.
+3. For each number of hours, a group has the rank, or why it has none: the distance alone does as well, too few
+   answers yes, or the alert is at the group. The rank is the share of the past alerts with a new fire that had
+   a smaller value. The table `scores` gives the questions with a rank (section 11.42).
 
 Limits:
 
-- A rank is not a probability: a rank of 0.9 says that 9 of 10 past alerts with a mapped fire had a smaller value.
-- The rank is for an alert that is a fire. A person reads it with the confidence of the alert (section 11.37).
+- A rank is not a probability: a rank of 0.9 says that 9 of 10 past alerts with a new fire had a smaller value.
+- The rank is for an alert that is a fire. A person reads it with the confidence of the alert.
 - The trees learned from alerts that were not on a known fire. A live alert near an earlier alert (section 11.35,
-  rule 4) also gets a rank: it is a rank among new fires, for an alert that is possibly not on a new fire.
-- The inputs of the model exist at the first detection, but the answer comes at 30 minutes: it reads the file of the
-  growth risk. An answer at the first detection is not built.
-- A live answer has no score yet. The files are the test to come, and the command that scores them is not built.
+  rule 2) also gets a rank: it is a rank among new fires, for an alert that is possibly not on a new fire.
+- The inputs of the model exist at the first detection, but the answer comes at 30 minutes. An answer at the
+  first detection is not built.
 - After a new map of the assets (`chispa fetch`), the facts and the inputs of an alert come from the new map, and
   the trees keep what they learned from the old map. No rule asks for a new fit then.
-- The inputs of the growth risk in its file have 6 decimals.
-- A pixel of the fire that CHISPA does not have yet is not in the facts: an alert can be at a group, and the answer
-  can give it a rank.
+- A pixel of the fire that CHISPA does not have yet is not in the facts: an alert can be at a group, and the
+  answer can give it a rank.
 
 ### 11.39 The parts from the pool: the confidence
 
@@ -3439,7 +2722,8 @@ The rules:
 
 What we expected, written in `PLAN.md` on 2026-11-29 before the first run: (1) in each of the six years, the AUC
 of the model is larger than that of each baseline; (2) the mean AUC of the six years is not farther than 0.02
-from 0.7918 at 30 minutes and 0.8497 at 24 hours, the values of section 11.24; (3) the three conditions are true
+from 0.7918 at 30 minutes and 0.8497 at 24 hours, the values of the older tables `risk_recalibrated`
+(commit `8621ab7`); (3) the three conditions are true
 at the two moments; (4) in 2025 and in 2026 the Brier skill score is more than 0, and observed to expected is
 from 0.5 to 2.
 
@@ -3452,10 +2736,10 @@ The result (table `scores` of 2019 to 2026, 2026-11-29). The outcome has the err
 
 - (1) is true: the AUC of the model is larger than that of each baseline in each of the six years, at the two
   moments. The smallest difference of a year is 0.0360, at 24 hours in 2019 against the number of detections.
-- (2) is false: the mean AUC is 0.0298 below the value of section 11.24 at 30 minutes, and 0.0331 below it at
-  24 hours. The six years have 2019 and 2020, which the mean of section 11.24 did not have: 0.7313 and 0.7174 at
+- (2) is false: the mean AUC is 0.0298 below the value of the older tables at 30 minutes, and 0.0331 below it at
+  24 hours. The six years have 2019 and 2020, which that mean did not have: 0.7313 and 0.7174 at
   30 minutes. For the percentage in 2021 to 2024, the AUC of a year is not farther than 0.0100 from that of
-  section 11.24 at 30 minutes (the older tables `risk_recalibrated`, commit `8621ab7`).
+  the older tables at 30 minutes.
 - (3) is true. Before the recalibration it is false at the two moments: in 2023 observed to expected is 0.3384
   and 0.4056 (the rows with the value `model`).
 - (4) is true. At 30 minutes: 139 alerts with a new fire for 154.8 expected in 2025 (Brier skill score 0.1779),
@@ -3464,7 +2748,7 @@ The result (table `scores` of 2019 to 2026, 2026-11-29). The outcome has the err
 
 The percentage of a live alert (the value `percentage, mark of the detections` of the table). A live alert does
 not have the map, thus it does not know if it is on a known fire. It has the mark "near an earlier alert"
-(section 11.35, rule 4). This value is for the alerts that are not near an earlier alert and do not have only GOES
+(section 11.35, rule 2). This value is for the alerts that are not near an earlier alert and do not have only GOES
 rows of INPE, with the factor from the older alerts of that same group. We wrote in `PLAN.md` before the run that
 it keeps the three conditions, as hypothesis B of section 11.35 did. It does:
 
@@ -3557,7 +2841,7 @@ The result (table `scores` of 2019 to 2026, 2026-11-29). Each of the four is tru
 
 - In one year of the six, observed to expected is 0.7406 to 1.2735. The smallest difference to a baseline in
   one year is 0.0455: 2020 against the hour of the first detection.
-- The pool has 13 067 rows for the six years, and the tables of section 11.34 have 13 274: an alert whose first
+- The pool has 13 067 rows for the six years, and the older tables `front_chance` (commit `8621ab7`) have 13 274: an alert whose first
   detection is not in the biome is not a unit.
 - The limits of section 11.34 are limits of this part. The hour is not the real opportunity of a VIIRS view. In
   the two later years more alerts had a front than the chances expected: 1.13 for each year.
@@ -3635,7 +2919,7 @@ The rules:
    model with the answer "a percentage" gives a chance and a rank. A model with the answer "a rank" gives a
    rank. A question of the reach with no rank gives the reason.
 3. The confidence gives its chance only to an alert that is not near an earlier alert and does not have only
-   GOES rows of INPE (section 11.35, rule 4). The factor reads the older alerts of that group in the pool: the
+   GOES rows of INPE (section 11.35, rule 2). The factor reads the older alerts of that group in the pool: the
    rows of the year and of the year before it, and the rows after 1 September 2026 when the Monitor map has their
    outcomes (`chispa pool` makes that file). The answer names the three inputs with the largest effect.
 4. The size and the reach give their values with their condition: "if the alert has a new fire". The chance of
@@ -3643,7 +2927,7 @@ The rules:
    first moment. The file also has the severity of the alert at the moment (section 11.14): a heuristic with
    fixed rules, with no saved file.
 5. A part with no saved file of its question of now gives no answer and says so. The other parts give theirs.
-6. A file does not change, and its name has the first detection of its alert (section 11.35, rule 7). It has
+6. A file does not change, and its name has the first detection of its alert (section 11.35, rule 3). It has
    the time when it was complete (`made_at`), the mark of the saved file of each part, the facts of the row
    and its inputs. An alert that is not a unit has no file. A moment with no row has the reason.
 
