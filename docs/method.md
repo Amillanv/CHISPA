@@ -3141,7 +3141,11 @@ tables. The command `chispa reach-chance` makes them.
 The rules:
 
 1. A row is an alert at the first moment (30 minutes), not on a known fire, as for the growth risk (section 11.21).
-   An alert with no mapped fire is a row: its fire comes to no group. In a year with an annual map, an alert with
+   An alert with no mapped fire is a row with the answer no for each group. That is an assumption, not a fact: a
+   fire of less than 10 hectares, or a fire that the map does not have, can come to a group and counts as a no.
+   Thus the answer is a recorded arrival of a mapped fire, not each arrival of a fire. In 2019 to 2024, 2775 of
+   the 22 869 alerts for buildings had a mapped fire, and 2794 of the 22 620 for roads (tables `reach_chance` and
+   `reach_arrivals`): the other 88 of 100 are a no by this rule. In a year with an annual map, an alert with
    a moment in the last 168 hours of the year is not a row: the evaluation has the detections of one year, and
    the pixels of January are absent. The review of pull request 53 found this. In 2019 to 2024, 948 such alerts
    for buildings had no answer yes in 168 hours (a check outside the repository, `PLAN.md`).
@@ -3396,6 +3400,12 @@ question has the conditions of a percentage. A factor with no percentage to corr
 Limits:
 
 - A rank is not a probability: a rank of 0.9 says that 9 of 10 alerts of 2019 to 2025 had a smaller value.
+- The rank is for a recorded arrival of a mapped fire (section 11.37, rule 1). 88 of 100 alerts of the training
+  years had no mapped fire, and each is a no: thus a high rank says first that the alert is probably a fire of
+  10 hectares or more.
+- The trees learned only from alerts that were not on a known fire. A live alert near an earlier alert (section
+  11.35, rule 4) also gets a rank: it is a rank among new fires, for an alert that is possibly not on a new fire.
+  33 of the 132 answers of the first run had that mark. The growth risk gives such an alert a rank also.
 - A high rank says for a large part that the alert is probably a fire near the group. Of the alerts with a mapped
   fire, the distance alone put the fires that came to a road in a better sequence than the trees (section 11.37).
 - A live answer has no score yet. The files are the test to come, and the command that scores them is not built.
