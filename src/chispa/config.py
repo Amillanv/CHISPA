@@ -640,6 +640,8 @@ POOL_FIT_YEARS = (2019, 2020, 2021, 2022, 2023, 2024)
 POOL_COMPARE_YEARS = (2025, 2026)
 # One file for each fitted part. `chispa fit` makes the files.
 MODELS_DIR = DATA_DIR / "models"
+# One file for each alert at each moment, with the answer of each part as we gave it.
+ANSWERS_DIR = DATA_DIR / "answers"
 
 # What a live alert needs for its growth risk: the models, and the known outcomes of the older
 # alerts. `chispa update` makes the file, and it makes it again for a new month of the Monitor map.

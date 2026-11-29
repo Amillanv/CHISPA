@@ -3583,6 +3583,38 @@ the group, in the six years. The outcome has the errors of the map (section 11.5
 - The limits of section 11.37 are limits of this part. The condition needs the map: a person reads the value
   beside the confidence. The part has satellite sources only.
 
+### 11.43 The answer file of an alert
+
+`answers.py` makes one file for each alert at each of its two moments, with the answer of each part of sections
+11.39 to 11.42. `chispa update` makes it for each moment of the last 30 days that has no file. The files are in
+`data/answers`. The event record does not read them yet: it has the older fields until the older files go
+(`PLAN.md`).
+
+The rules:
+
+1. One pass makes the row of an alert one time (section 7.4, rule 11), and each part gives its answer for that
+   row from its saved file. No part reads the file of a different part.
+2. The kind of each answer comes from the table `scores`: `chispa fit` writes it in the saved file of a part. A
+   model with the answer "a percentage" gives a chance and a rank. A model with the answer "a rank" gives a
+   rank. A question of the reach with no rank gives the reason.
+3. The confidence gives its chance only to an alert that is not near an earlier alert and does not have only
+   GOES rows of INPE (section 11.35, rule 4). The factor reads the older alerts of that group in the pool: the
+   rows of the year and of the year before it, and the rows after 1 September 2026 when the Monitor map has their
+   outcomes (`chispa pool` makes that file). The answer names the three inputs with the largest effect.
+4. The size and the reach give their values with their condition: "if the alert has a new fire". The chance of
+   a front is only for the first moment of an alert with only GOES detections, and the reach only for the
+   first moment.
+5. A part with no saved file of its question of now gives no answer and says so. The other parts give theirs.
+6. A file does not change, and its name has the first detection of its alert (section 11.35, rule 7). It has
+   the time when it was complete (`made_at`), the mark of the saved file of each part, the facts of the row
+   and its inputs. An alert that is not a unit has no file. A moment with no row has the reason.
+
+`PLAN.md` has a check of the first files against the files of the growth risk, outside the repository.
+
+- An answer has no score yet: the files are data that no model has read. Not built: the command that scores
+  them against the map (`PLAN.md`).
+- The first files were made late, in one pass: `made_at` says how late. Their inputs are those of the moment.
+
 ## 12. Agent and MCP rules
 
 ### 12.1 Tools

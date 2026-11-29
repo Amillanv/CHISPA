@@ -47,6 +47,8 @@ def test_update_makes_the_chance_of_a_front_and_the_reach_after_the_growth_risk(
     monkeypatch.setattr(cli.checks, "update_risk", lambda project: "growth risk")
     monkeypatch.setattr(cli.checks, "update_front_chance", lambda: "front chance")
     monkeypatch.setattr(cli.checks, "update_reach", lambda: "reach")
+    # The last step makes the answer file of each new moment, from the saved parts.
+    monkeypatch.setattr(cli.answers, "update", lambda *arguments: "answers")
     cli.run_update()
-    found = capsys.readouterr().out.splitlines()[-4:]
-    assert found == ["forecast", "growth risk", "front chance", "reach"]
+    found = capsys.readouterr().out.splitlines()[-5:]
+    assert found == ["forecast", "growth risk", "front chance", "reach", "answers"]

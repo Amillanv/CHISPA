@@ -10,7 +10,17 @@ from functools import partial
 
 from dotenv import load_dotenv
 
-from chispa import bucket, checks, config, forecast_checks, forecast_live, live, polls, watch
+from chispa import (
+    answers,
+    bucket,
+    checks,
+    config,
+    forecast_checks,
+    forecast_live,
+    live,
+    polls,
+    watch,
+)
 from chispa.build import add_live, build_store
 from chispa.evaluation import scores
 from chispa.evaluation.report import write_summary, write_tables
@@ -299,6 +309,8 @@ def run_update() -> None:
         newest = status["complete_pass_at"] or "no pass"
         print(f"live: LATE. The newest pass with no failure: {newest}. Do a check of the poller.")
     print(forecast_live.update(config.STORE_PATH, config.RAW_DIR, datetime.now(UTC)))
-    print(checks.update_risk(os.environ.get("EE_PROJECT")))
+    project = os.environ.get("EE_PROJECT")
+    print(checks.update_risk(project))
     print(checks.update_front_chance())
     print(checks.update_reach())
+    print(answers.update(config.STORE_PATH, config.RAW_DIR, datetime.now(UTC), project))

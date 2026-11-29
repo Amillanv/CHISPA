@@ -11,7 +11,7 @@ from pathlib import Path
 SRC = Path(__file__).parent.parent / "src" / "chispa"
 LIVE = ("fronts", "forecast_model", "forecast_live", "forecast_files", "record")
 LIVE += ("config_hash", "risk", "risk_files", "risk_live", "front_chance")
-LIVE += ("reach", "reach_live", "pool", "weather_fetch")
+LIVE += ("reach", "reach_live", "answers", "pool", "weather_fetch")
 # What a module of the folder `inputs` must not import: a model, a live step, the record or
 # the evaluation. A model imports the inputs, and not the other way.
 ABOVE = ("confidence", "risk", "severity", "reach", "front_chance", "forecast", "record")
@@ -42,7 +42,7 @@ def test_the_live_paths_and_the_record_load_with_the_evaluation_blocked():
     # live path, in a new process that cannot import the evaluation, shows that.
     code = "import sys; sys.modules['chispa.evaluation'] = None; "
     code += "import chispa.forecast_live, chispa.record, chispa.risk_live, chispa.front_chance, "
-    code += "chispa.reach_live"
+    code += "chispa.reach_live, chispa.answers"
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)
     assert done.returncode == 0, done.stderr[-500:]
 
