@@ -5,16 +5,16 @@ each new alert at its two moments. The row of an alert comes from `inputs/alert_
 the function that makes the rows of the pool. An alert that does not start in the region is
 not a unit, and it gets no file.
 This module loads the saved models and the known outcomes (`risk_files.py`), and it imports no
-module of the evaluation. It gets the weather that is absent (`risk_weather.py`). The answer
-of an alert at a moment is one JSON object in a file that does not change, and the event
-record reads it. `docs/method.md` section 11.35 gives the rules.
+module of the evaluation. Before the rows are made, the update gets the weather that is absent
+(`weather_fetch.py`). The answer of an alert at a moment is one JSON object in a file that
+does not change, and the event record reads it. `docs/method.md` section 11.35 gives the rules.
 """
 
 import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from chispa import config, risk, risk_files, risk_weather
+from chispa import config, risk, risk_files, weather_fetch
 from chispa.inputs import alert_inputs, alert_layers, alert_moments
 from chispa.store import to_text
 
@@ -94,17 +94,15 @@ def answer(one: dict, saved: dict) -> dict:
     return one | {"limits": found, "inputs": inputs} | made
 
 
-def read_all(
-    span: alert_moments.Span, raw_dir: Path, waiting: list[tuple], project: str | None
-) -> list[dict]:
+def read_all(span: alert_moments.Span, raw_dir: Path, waiting: list[tuple]) -> list[dict]:
     """Return each waiting moment of an alert with its row, or with the reason for no answer.
 
-    `waiting` has (alert, moment). This first gets the weather that the rows read and that is
-    not on disk: the files of ERA5-Land, then Open-Meteo for the later days.
+    `waiting` has (alert, moment). The rows read files only: the weather that they need must
+    be on disk (`weather_fetch.for_rows`).
     """
     needs = alert_inputs.weather_needs(span, waiting)
     # With no row to make, no weather is read.
-    weather = risk_weather.load(raw_dir, needs, project) if needs else None
+    weather = alert_layers.read_weather(raw_dir, needs) if needs else None
     record = alert_inputs.Record(span, weather, raw_dir, {})
     return [
         of_row(head(alert, moment, span.first[alert]), row)
@@ -112,41 +110,35 @@ def read_all(
     ]
 
 
-def answers(
-    span: alert_moments.Span, raw_dir: Path, waiting: list[tuple], project: str | None
-) -> list[dict] | None:
-    """Return the answer of each waiting moment. None: no saved models are those of now."""
-    saved = risk_files.load_models(config.RISK_MODELS_PATH)
-    if saved is None:
-        return None
-    saved["past"] = risk_files.as_arrays(saved["past"])
-    read = read_all(span, raw_dir, waiting, project)
-    return [one if "no_answer" in one else answer(one, saved) for one in read]
-
-
 def update(store_path: Path, raw_dir: Path, now: datetime, pull: tuple) -> str:
     """Make the file of each alert with a new moment, and return one line for `chispa update`.
 
-    A layer or the weather can be absent. Then the line says so: the update is complete with
-    no answer, and the next update does this step again.
+    The steps: the moments with no file, the fetch of the weather that their rows read, the
+    rows, and the answers. A layer or the weather can be absent. Then the line says so: the
+    update is complete with no answer, and the next update does this step again.
     """
     note = risk_files.keep_current(store_path, raw_dir, now, pull)
-    folder = config.RISK_LIVE_DIR
+    saved, folder = risk_files.load_models(config.RISK_MODELS_PATH), config.RISK_LIVE_DIR
+    if saved is None:
+        return f"growth risk: no saved models. {note or 'The next update makes them.'}"
+    saved["past"] = risk_files.as_arrays(saved["past"])
     try:
         span = read_span(sqlite3.connect(store_path), raw_dir, now)
         waiting = due(span, now, folder)
-        made = answers(span, raw_dir, waiting, pull[0]) if waiting else []
+        needs = alert_inputs.weather_needs(span, waiting)
+        if needs:  # The fetch step: the rows of the next step read files only.
+            weather_fetch.for_rows(raw_dir, needs, pull[0])
+        read = read_all(span, raw_dir, waiting)
     except (RuntimeError, OSError, ValueError) as error:
         return f"growth risk: no answer. {error}"
-    if made is None:
-        return f"growth risk: no saved models. {note or 'The next update makes them.'}"
     new = []
-    for one in made:
+    for one in read:
         try:
-            risk_files.save(one, folder, datetime.now(UTC))
+            made = one if "no_answer" in one else answer(one, saved)
+            risk_files.save(made, folder, datetime.now(UTC))
         except FileExistsError:  # A different update made this answer first: it stays.
             continue
-        new.append(one)
+        new.append(made)
     chances = [[limit["chance"] for limit in one.get("limits", [])] for one in new]
     count = sum(any(chance is not None for chance in of_one) for of_one in chances)
     line = f"growth risk: {len(new)} new files, {count} with a percentage."

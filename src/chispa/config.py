@@ -632,6 +632,14 @@ FORECAST_LIVE_HOURS = 24
 # The pool: one file of rows for each year, which each model of an alert reads. `chispa pool`
 # makes the files (`docs/method.md` section 7.4).
 POOL_DIR = DATA_DIR / "pool"
+# The years of the pool (section 7.4, rule 2). Each part learns from the first years, with a
+# cross-validation by year in them. Each part is compared on the rows of the other years: the
+# parts saw those alerts before. The mark of a fitted part has the years of its fit
+# (`parts/fit.py`), thus the configuration hash does not cover them.
+POOL_FIT_YEARS = (2019, 2020, 2021, 2022, 2023, 2024)
+POOL_COMPARE_YEARS = (2025, 2026)
+# One file for each fitted part. `chispa fit` makes the files.
+MODELS_DIR = DATA_DIR / "models"
 
 # What a live alert needs for its growth risk: the models, and the known outcomes of the older
 # alerts. `chispa update` makes the file, and it makes it again for a new month of the Monitor map.

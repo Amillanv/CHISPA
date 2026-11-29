@@ -1,6 +1,7 @@
-"""Tests of two rules of the layers. The live paths of the growth forecast, of the growth
+"""Tests of three rules of the layers. The live paths of the growth forecast, of the growth
 risk, of the chance of a front and of the chance to come to an asset do not import the
-evaluation. The modules of the folder `inputs` import no model: a model imports them."""
+evaluation. The modules of the folder `inputs` import no model: a model imports them. And they
+get no file from a source: a fetch is a step of its own."""
 
 import ast
 import subprocess
@@ -9,7 +10,7 @@ from pathlib import Path
 
 SRC = Path(__file__).parent.parent / "src" / "chispa"
 LIVE = ("fronts", "front_inputs", "forecast_model", "forecast_live", "forecast_files", "record")
-LIVE += ("config_hash", "risk", "risk_files", "risk_weather", "risk_live", "front_chance")
+LIVE += ("config_hash", "risk", "risk_files", "weather_fetch", "risk_live", "front_chance")
 LIVE += ("reach", "reach_live")
 # What a module of the folder `inputs` must not import: a model, a live step, the record or
 # the evaluation. A model imports the inputs, and not the other way.
@@ -54,3 +55,29 @@ def test_the_modules_of_the_inputs_import_no_model():
             if any(module.startswith(f"chispa.{above}") for above in ABOVE)
         }
         assert not used, (path.name, sorted(used))
+
+
+def fetches_of(text: str) -> set[str]:
+    """Return what a file does to get data from outside: the modules that it imports for a
+    request, and the calls of a function that gets a file from a source."""
+    tree, found = ast.parse(text), set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import | ast.ImportFrom):
+            names = {alias.name for alias in node.names} | {getattr(node, "module", None)}
+            found |= names & {"requests", "ee", "chispa.earthengine", "chispa.bucket"}
+        if isinstance(node, ast.Call):
+            name = getattr(node.func, "attr", getattr(node.func, "id", ""))
+            if name.startswith("download") or name == "has_day":
+                found.add(name)
+    return found
+
+
+def test_the_modules_of_the_inputs_get_no_file_from_a_source():
+    # The check finds a request and a download, and not a read of a file or of a query.
+    assert fetches_of("import requests\nweather.download_year(2024, project, raw)") == {
+        "requests",
+        "download_year",
+    }
+    assert fetches_of("openmeteo.cover(raw, places, days)\ncursor.fetchmany(5)") == set()
+    for path in sorted((SRC / "inputs").glob("*.py")):
+        assert not fetches_of(path.read_text()), path.name

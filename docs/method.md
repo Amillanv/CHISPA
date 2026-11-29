@@ -241,8 +241,10 @@ form: its section says which, and `PLAN.md` has the steps that bring each part t
     and the weather. The pool reads a year as one span, and the live step reads the last days: the two call
     that one function. Thus a recorded alert and an alert of now have one path, and no table compares two
     paths. The inputs of a front are in `front_inputs.py`, which is not in the folder yet. The layer reads
-    the store and the raw files, and it imports no model: a model imports the layer. A model reads a part of
-    the inputs of a row. It reads no value of a different model.
+    the store and the raw files, and it imports no model: a model imports the layer. It gets no file from a
+    source: a fetch step gets the files before the rows are made (`weather_fetch.py` for the weather of a live
+    pass), and a row with a day that no file has gets no answer. A test does a check of the two rules. A
+    model reads a part of the inputs of a row. It reads no value of a different model.
 12. The roles. Each part has its inputs (rule 11), a fit that a command runs, a validation on recorded years, a
     live answer for one unit, and a score of the saved live answers against what came. A live answer is a file
     that does not change, with its moment, the time when we made it and the mark of its model. It is a
@@ -2216,7 +2218,9 @@ trees, as the event record loads the model of the confidence. The rule is for th
    After a change of those detections, or of the code of the answers, a person runs the command again.
 3. The inputs are those of section 11.28, rule 3, with the maps of section 11.31. The weather comes from
    ERA5-Land to its last day on disk.
-   The later days come from Open-Meteo, with the model IFS, for the weather cell of each front.
+   The later days come from Open-Meteo, with the model IFS, for the weather cell of each front. A fetch step
+   gets them before the inputs are made (`weather_fetch.py`): each new look gets a new answer, and the inputs
+   read the newest saved answer.
 4. The answer of the command is JSON: one object for each look, with the time of the look, the time to which it
    has pixels (`pixels_to`), the minimum of a large growth on that day, the mark of the trees that made it
    (`trees`), and each front.
@@ -2935,7 +2939,7 @@ a check of that.
 
 `risk_live.py` makes the growth risk of sections 11.21 to 11.24 for the alerts of now. `chispa update` makes it for
 each alert with a new moment, and the event record has it (section 7.3). The owner asked for this path and agreed
-to the field on 2026-11-27. The modules of the path (`risk.py`, `risk_files.py`, `risk_weather.py` and
+to the field on 2026-11-27. The modules of the path (`risk.py`, `risk_files.py`, `weather_fetch.py` and
 `risk_live.py`) import no module of the evaluation: a test does a check of that. `risk.py` has the factor and
 the sequence of the limits, and the evaluation uses the same functions. The row of an alert comes from
 `inputs/alert_inputs.py`: the function that makes the rows of the pool (section 7.4, rule 11).
@@ -2955,8 +2959,10 @@ The rules:
    of the map is not an older alert with an outcome: with a map that is late, it must not count as "no fire".
 3. The inputs are those of the row of the alert, with the maps as they existed on the day of the moment
    (section 7.4, rule 3). The weather is ERA5-Land to its last day on disk. If an alert needs a
-   later day, the update gets the files of ERA5-Land again. A day that ERA5-Land does not have yet comes from
-   Open-Meteo, with the model IFS, for the weather cell of the alert. The answer has the number of those days.
+   later day, the fetch step of the update gets the files of ERA5-Land again (`weather_fetch.py`). A day that
+   ERA5-Land does not have yet comes from Open-Meteo, with the model IFS, for the weather cell of the alert.
+   A saved answer of Open-Meteo that has the days stays: the step makes no new request. The rows read files
+   only. The answer has the number of the days of Open-Meteo.
 4. An alert is near an earlier alert if a detection of a different alert is not farther than 1 km from one of its
    detections. That detection was available before the first detection of the alert, and not more than 14 days
    before it. It is in the biome, and it is not in the event of the alert at the moment. Such an alert gets a rank

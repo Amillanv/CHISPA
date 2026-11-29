@@ -42,6 +42,13 @@ def weather_grid() -> Grid:
     return Grid(west - pixel / 2, north + pixel / 2, pixel, width, height)
 
 
+def cell_places(cells: set[tuple[int, int]]) -> tuple[np.ndarray, np.ndarray]:
+    """Return the latitudes and the longitudes of the centres of some cells of the weather
+    grid, in the sequence of their rows and columns."""
+    grid, order = weather_grid(), sorted(cells)
+    return grid.lats()[[row for row, _ in order]], grid.lons()[[col for _, col in order]]
+
+
 def download_year(year: int, project: str, raw_dir: Path) -> list[Path]:
     """Save one file for each complete month of one year and return the paths.
 

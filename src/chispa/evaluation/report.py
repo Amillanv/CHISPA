@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
+from scipy import stats
 
 from chispa import config
 from chispa.config_hash import config_hash
@@ -44,6 +45,22 @@ def share(part: float, total: float) -> float | None:
 def percentile(values: np.ndarray, percent: int) -> float | None:
     """Return a percentile of the values, or no value if there are none."""
     return round(float(np.percentile(values, percent)), 2) if len(values) else None
+
+
+def separation(values: np.ndarray, yes: np.ndarray) -> float | None:
+    """Return the AUC of some values: the probability that a unit with the outcome has a larger
+    value than a unit without it. 0.5 is chance, and 1 is a correct sequence."""
+    found = full_auc(values, yes)
+    return None if found is None else round(found, 4)
+
+
+def full_auc(values: np.ndarray, yes: np.ndarray) -> float | None:
+    """Return `separation` with its full precision: a decision between two values reads it."""
+    is_yes = yes > 0
+    ranks = stats.rankdata(values)
+    higher = ranks[is_yes].sum() - is_yes.sum() * (is_yes.sum() + 1) / 2
+    pairs = is_yes.sum() * (~is_yes).sum()
+    return float(higher / pairs) if pairs else None
 
 
 def read_stamps(folder: Path) -> dict[str, dict[str, str]]:

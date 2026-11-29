@@ -16,7 +16,16 @@ from scipy import ndimage
 
 from chispa import config
 from chispa.grid import Grid, layer_grid, pantanal_grid
-from chispa.sources import border, burned, landcover, monitor, protected, settlements, weather
+from chispa.sources import (
+    border,
+    burned,
+    landcover,
+    monitor,
+    openmeteo,
+    protected,
+    settlements,
+    weather,
+)
 
 RAIN = tuple(f"rain_{days}d_log" for days in config.RISK_RAIN_DAYS)
 WEATHER_BEFORE = (*RAIN, "no_rain_days_log", "wind_before_kmh", "vpd_before_kpa")
@@ -121,12 +130,25 @@ class Weather:
     later: dict[Cell, dict[str, np.ndarray]]  # Each measure of the days after ERA5-Land.
 
 
-def weather_on_disk(raw_dir: Path, first: date, last: date) -> Weather:
-    """Return the weather of ERA5-Land on disk for the rows with a moment from one day to a
-    second day. It starts before the longest sum of rain of the first day."""
-    longest = max(config.RISK_RAIN_DAYS) + config.RISK_WEATHER_LATE_DAYS + 31
-    start = (first - timedelta(days=longest)).replace(day=1)
-    return Weather(start, weather.read_days(raw_dir, start, last), {})
+def read_weather(raw_dir: Path, needs: tuple[date, date, set[Cell]]) -> Weather:
+    """Return the weather on disk that some rows read: from the month of a first day to a last
+    day, for some cells of the weather grid (`alert_inputs.weather_needs`).
+
+    The days are those of ERA5-Land. For a later day, the cells have the newest saved answer
+    of Open-Meteo that has each of them. This gets no file: the fetch step gets them before
+    (`weather_fetch.py`). With a day that no file has, a row of that day has no answer.
+    """
+    first, last, cells = needs
+    start = first.replace(day=1)
+    days, _ = weather.read_newest(raw_dir, start, last)
+    have = start + timedelta(days=len(days["rain_mm"]) - 1)
+    cut, later = (last - start).days + 1, {}
+    if have < last and cells:
+        days_after = (have + timedelta(days=1), last)
+        found = openmeteo.cover(raw_dir, weather.cell_places(cells), days_after)
+        for place, cell in enumerate(sorted(cells) if found else []):
+            later[cell] = {name: values[place] for name, values in found[0].items()}
+    return Weather(start, {name: layer[:cut] for name, layer in days.items()}, later)
 
 
 def weather_cell(lat: float, lon: float) -> Cell:

@@ -8,7 +8,7 @@ the later detections.
 """
 
 import sqlite3
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -96,7 +96,11 @@ def year_rows(year: int, store_path: Path, raw_dir: Path) -> tuple[list[dict], i
         until, last = limit.timestamp(), limit.date()
     rings = alert_layers.region_rings(raw_dir)
     span = alert_moments.read(store, rings, alert_moments.year_times(year))
-    weather = alert_layers.weather_on_disk(raw_dir, date(year, 1, 1), last)
+    # The weather of ERA5-Land only: a row of the pool reads no answer of Open-Meteo.
+    days = config.RISK_WEATHER_LATE_DAYS + max(config.RISK_RAIN_DAYS)
+    weather = alert_layers.read_weather(
+        raw_dir, (date(year, 1, 1) - timedelta(days=days), last, set())
+    )
     rows = input_rows(alert_inputs.Record(span, weather, raw_dir, {}), until)
     matched = (match(span.detections, numbers, pantanal_grid(), fires), fires)
     rows = with_fronts(with_outcomes(rows, span.detections, matched), store, year)

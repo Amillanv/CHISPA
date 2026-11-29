@@ -14,7 +14,7 @@ from scipy import stats
 
 from chispa import confidence, config
 from chispa.evaluation.match import Fields, Pairs
-from chispa.evaluation.report import share
+from chispa.evaluation.report import full_auc, separation, share
 from chispa.evaluation.run import prepare
 from chispa.fusion import LEVELS
 from chispa.inputs import alert_detections, alert_inputs, alert_layers, alert_moments
@@ -73,21 +73,6 @@ def as_table(rows: list[dict], names: tuple[str, ...]) -> tuple[np.ndarray, np.n
     """Return the inputs of the events as an array, and the labels as an array."""
     table = np.array([[row["inputs"][name] for name in names] for row in rows])
     return table, np.array([row["matched"] for row in rows], dtype=float)
-
-
-def separation(values: np.ndarray, matched: np.ndarray) -> float | None:
-    """Return the probability that an event with a match has a larger value than one with none."""
-    found = full_auc(values, matched)
-    return None if found is None else round(found, 4)
-
-
-def full_auc(values: np.ndarray, matched: np.ndarray) -> float | None:
-    """Return `separation` with its full precision: a decision between two values reads it."""
-    is_match = matched > 0
-    ranks = stats.rankdata(values)
-    higher = ranks[is_match].sum() - is_match.sum() * (is_match.sum() + 1) / 2
-    pairs = is_match.sum() * (~is_match).sum()
-    return float(higher / pairs) if pairs else None
 
 
 def top_tenth(values: np.ndarray) -> np.ndarray:

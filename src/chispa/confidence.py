@@ -10,11 +10,12 @@ or low.
 import json
 from pathlib import Path
 
-import numpy as np
-from scipy import optimize
-
 from chispa import config
 from chispa.inputs.alert_inputs import COVERS, FAMILIES
+from chispa.parts.fit import logistic as fit
+from chispa.parts.fit import probability
+
+__all__ = ["fit", "probability"]  # The logistic regression is that of the parts.
 
 INPUTS = (
     "detections_log",
@@ -33,44 +34,6 @@ INPUTS = (
     "near_log",
 )
 LATER_INPUTS = ("extent_km_log", "has_advance")  # Only at the second moment.
-
-
-def fit(table: np.ndarray, matched: np.ndarray, names: tuple[str, ...]) -> dict:
-    """Return a model from one row of inputs for each event and the label of each event.
-
-    Each input gets the mean 0 and the spread 1 first. Thus the weights are comparable.
-    The penalty in `config.py` keeps the weights small. `base_rate` is the matched share
-    of these events: the probability that a person can give with no model.
-    """
-    mean, spread = table.mean(axis=0), table.std(axis=0)
-    spread[spread == 0] = 1.0
-    scaled = (table - mean) / spread
-
-    def loss(weights: np.ndarray) -> tuple[float, np.ndarray]:
-        score = weights[0] + scaled @ weights[1:]
-        chance = 1 / (1 + np.exp(-score))
-        errors = np.logaddexp(0, score) - matched * score
-        slope = np.concatenate(
-            [[np.mean(chance - matched)], scaled.T @ (chance - matched) / len(matched)]
-        )
-        slope[1:] += 2 * config.CONFIDENCE_PENALTY * weights[1:]
-        return errors.mean() + config.CONFIDENCE_PENALTY * (weights[1:] ** 2).sum(), slope
-
-    best = optimize.minimize(loss, np.zeros(len(names) + 1), jac=True, method="L-BFGS-B")
-    return {
-        "inputs": list(names),
-        "mean": mean.tolist(),
-        "spread": spread.tolist(),
-        "start": float(best.x[0]),
-        "base_rate": float(matched.mean()),
-        "weights": best.x[1:].tolist(),
-    }
-
-
-def probability(model: dict, table: np.ndarray) -> np.ndarray:
-    """Return the probability of a match for each row of inputs."""
-    scaled = (table - np.array(model["mean"])) / np.array(model["spread"])
-    return 1 / (1 + np.exp(-(model["start"] + scaled @ np.array(model["weights"]))))
 
 
 def save(models: dict[str, dict], path: Path) -> None:

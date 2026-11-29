@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from chispa import record, risk, risk_files, risk_live, risk_weather
+from chispa import record, risk, risk_files, risk_live, weather_fetch
 from chispa.fusion import fuse
 from chispa.grid import Grid
 from chispa.inputs import alert_assets, alert_inputs, alert_layers
@@ -233,29 +233,40 @@ def weather_days(count: int, later: dict | None = None) -> alert_layers.Weather:
     return alert_layers.Weather(date(2024, 5, 1), era5, later or {})
 
 
-def test_days_that_era5_land_does_not_have_come_from_open_meteo(tmp_path, monkeypatch):
+def test_fetch_step_gets_the_days_that_era5_land_does_not_have(tmp_path, monkeypatch):
     names = ("wind_kmh", "vpd_kpa", "temp_c", "rain_mm")
     on_disk = {name: np.ones((10, 3, 3)) for name in names}
     monkeypatch.setattr("chispa.sources.weather.read_newest", lambda *_: (on_disk, None))
     asked = []
 
-    def download(lats, lons, days, raw_dir):
-        asked.append((lats.tolist(), lons.tolist(), days))
-        return tmp_path / "answer.json"
+    def cover(raw_dir, places, days):
+        """The saved answers: those of the requests of this test, with 7 mm of rain each day."""
+        if not any(first <= days[0] and days[1] <= last for _, _, (first, last) in asked):
+            return None
+        count = (days[1] - days[0]).days + 1
+        return {name: np.full((len(places[0]), count), 7.0) for name in names}, None
 
-    monkeypatch.setattr("chispa.sources.openmeteo.download", download)
-    more = {name: np.full((1, 2), 7.0) for name in names}
-    monkeypatch.setattr("chispa.sources.openmeteo.read", lambda path: (more, None))
+    monkeypatch.setattr("chispa.sources.openmeteo.download", lambda *one: asked.append(one[:3]))
+    monkeypatch.setattr("chispa.sources.openmeteo.cover", cover)
     # The files have the 10 days from 1 to 10 May. An alert needs the days to 10 May: no request.
-    days = risk_weather.load(tmp_path, (date(2024, 5, 3), date(2024, 5, 10), {(1, 2)}), None)
+    needs = (date(2024, 5, 3), date(2024, 5, 10), {(1, 2)})
+    weather_fetch.for_rows(tmp_path, needs, None)
+    days = alert_layers.read_weather(tmp_path, needs)
     assert (days.start, days.later, asked) == (date(2024, 5, 1), {}, [])
     assert len(days.days["rain_mm"]) == 10
-    # An alert needs the days to 12 May: the two last days come from Open-Meteo, for its cell.
-    days = risk_weather.load(tmp_path, (date(2024, 5, 3), date(2024, 5, 12), {(1, 2)}), None)
+    # An alert needs the days to 12 May. The read gets no file: with no saved answer, the two
+    # last days are absent. The fetch step gets them from Open-Meteo, for the cell of the alert.
+    needs = (date(2024, 5, 3), date(2024, 5, 12), {(1, 2)})
+    assert alert_layers.read_weather(tmp_path, needs).later == {}
+    weather_fetch.for_rows(tmp_path, needs, None)
     assert asked[0][2] == (date(2024, 5, 11), date(2024, 5, 12))
+    days = alert_layers.read_weather(tmp_path, needs)
     assert (len(days.days["rain_mm"]), days.later[1, 2]["rain_mm"].tolist()) == (10, [7.0, 7.0])
+    # A second fetch for the same days makes no request: a saved answer has them.
+    weather_fetch.for_rows(tmp_path, needs, None)
+    assert len(asked) == 1
     # An alert of 8 May needs the days to 1 May only: the files have more days than that.
-    days = risk_weather.load(tmp_path, (date(2024, 5, 1), date(2024, 5, 1), {(1, 2)}), None)
+    days = alert_layers.read_weather(tmp_path, (date(2024, 5, 1), date(2024, 5, 1), {(1, 2)}))
     assert len(days.days["rain_mm"]) == 1
 
 
@@ -344,7 +355,8 @@ def test_update_gives_each_new_alert_its_file_and_the_record_reads_it(tmp_path, 
     monkeypatch.setattr(alert_inputs, "alert_facts", lambda *_: {"advance_m": None})
     monkeypatch.setattr(alert_inputs, "values", lambda *_: {"x": 1.0})
     monkeypatch.setattr(alert_layers, "weather_cell", lambda lat, lon: (0, 0))
-    monkeypatch.setattr(risk_weather, "load", lambda *_: weather_days(400))
+    monkeypatch.setattr(weather_fetch, "for_rows", lambda *_: None)
+    monkeypatch.setattr(alert_layers, "read_weather", lambda *_: weather_days(400))
     monkeypatch.setattr(
         "chispa.inputs.alert_layers.late_weather_inputs", lambda series, today: {"rain": 0.0}
     )

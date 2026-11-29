@@ -145,8 +145,8 @@ def test_the_days_of_open_meteo_come_after_the_last_day_at_their_cells():
     # Three days of layers on a grid of 2 rows and 3 columns. The answer has two cells, two days.
     days = {name: np.zeros((3, 2, 3), dtype=np.float32) for name in forecast_live.weather.MEASURES}
     layers = Layers(None, (None, None), date(2026, 11, 16), days, np.zeros((12, 3, 2, 3)))
-    cells = np.array([[0, 1], [1, 2]])
-    found = forecast_live.newest_days(layers, cells, SAMPLE)
+    cells = [(0, 1), (1, 2)]
+    found = forecast_live.newest_days(layers, cells, forecast_live.openmeteo.read(SAMPLE))
     assert found.days["rain_mm"].shape == (5, 2, 3) and found.wind.shape == (20, 3, 2, 3)
     # The first cell on 19 and 20 November, as the product gave it. A cell with no answer: no value.
     assert [round(float(value), 1) for value in found.days["wind_kmh"][3:, 0, 1]] == [20.0, 18.4]
@@ -154,6 +154,24 @@ def test_the_days_of_open_meteo_come_after_the_last_day_at_their_cells():
     assert np.isnan(found.days["rain_mm"][3:, 0, 0]).all()
     assert round(float(found.wind[12, 2, 0, 1]), 3) == 12.183
     assert found.days["rain_mm"][:3].sum() == 0
+
+
+def test_the_layers_of_a_look_read_files_only(tmp_path, monkeypatch):
+    days = {name: np.zeros((3, 2, 3), dtype=np.float32) for name in forecast_live.weather.MEASURES}
+    layers = Layers(None, (None, None), date(2026, 11, 16), days, np.zeros((12, 3, 2, 3)))
+    monkeypatch.setattr(forecast_live.front_inputs, "load_layers", lambda *_, **more: layers)
+    saved = []
+    monkeypatch.setattr(forecast_live.openmeteo, "cover", lambda *_: saved[0] if saved else None)
+    cells = {(0, 1), (1, 2)}
+    # ERA5-Land on disk has the days to 18 November. A look of that day needs no other day.
+    needs = (date(2025, 12, 1), date(2026, 11, 18), cells)
+    assert forecast_live.live_layers(tmp_path, needs) is layers
+    # A look of 20 November needs two days more. With no saved answer, it has no layers.
+    needs = (date(2025, 12, 1), date(2026, 11, 20), cells)
+    with pytest.raises(RuntimeError, match="not on disk"):
+        forecast_live.live_layers(tmp_path, needs)
+    saved.append(forecast_live.openmeteo.read(SAMPLE))
+    assert forecast_live.live_layers(tmp_path, needs).days["rain_mm"].shape == (5, 2, 3)
 
 
 def test_a_front_lists_the_events_of_its_pixels(tmp_path):

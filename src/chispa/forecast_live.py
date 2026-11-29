@@ -3,7 +3,8 @@
 The evaluation scores the forecast on recorded years. This module makes the forecast of the
 newest looks: the same fronts, the same inputs and the same trees, with no answer yet.
 It loads the saved trees, and it imports no module of the evaluation.
-ERA5-Land is some days late, thus the weather of the newest days comes from Open-Meteo.
+ERA5-Land is some days late, thus the weather of the newest days comes from Open-Meteo: a
+fetch step gets it before the inputs are made (`weather_fetch.py`).
 The forecast of each look is one JSON object. `forecast_files.py` saves it in a file with the
 time when we made it, and the event record reads that file.
 A later run can score those files against what came: they are data that no model has read.
@@ -17,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import config, forecast_files, forecast_model, front_inputs, fronts
+from chispa import config, forecast_files, forecast_model, front_inputs, fronts, weather_fetch
 from chispa.grid import pantanal_grid
 from chispa.sources import border, openmeteo, weather
 from chispa.store import to_text
@@ -39,13 +40,13 @@ def _biome(raw_dir: Path) -> np.ndarray:
     return border.rasterize(rings, pantanal_grid())
 
 
-def newest_days(layers: front_inputs.Layers, cells: np.ndarray, path: Path) -> front_inputs.Layers:
-    """Return the layers with the days of a saved Open-Meteo answer after their last day.
+def newest_days(layers: front_inputs.Layers, cells: list, found: tuple) -> front_inputs.Layers:
+    """Return the layers with the days of an answer of Open-Meteo after their last day.
 
-    `cells` has the row and the column of each position of the answer. The other cells of the
-    new days have no value.
+    `cells` has the row and the column of each position of the answer, and `found` its days
+    and its wind (`openmeteo.cover`). The other cells of the new days have no value.
     """
-    days, wind = openmeteo.read(path)
+    days, wind = found
     more = {
         name: np.full((days[name].shape[1], *layer.shape[1:]), np.nan, dtype=layer.dtype)
         for name, layer in layers.days.items()
@@ -59,20 +60,23 @@ def newest_days(layers: front_inputs.Layers, cells: np.ndarray, path: Path) -> f
     return replace(layers, days=joined, wind=np.concatenate([layers.wind, blocks]))
 
 
-def live_layers(raw_dir: Path, centres: np.ndarray, last: date) -> front_inputs.Layers:
-    """Return the layers for the fronts with these centres, with the weather to the day `last`.
+def live_layers(raw_dir: Path, needs: tuple) -> front_inputs.Layers:
+    """Return the layers for the fronts of some looks, with the weather to the day of the last
+    look (`weather_needs`). This reads files only.
 
-    The days after the last day of ERA5-Land on disk come from Open-Meteo, for the weather cells
-    of the centres.
+    The days after the last day of ERA5-Land on disk are those of the newest saved answer of
+    Open-Meteo for the weather cells of the fronts: the fetch step gets it before
+    (`weather_fetch.for_looks`).
     """
+    _, last, cells = needs
     layers = front_inputs.load_layers(raw_dir, last.year, live=True)
     first = layers.first_day + timedelta(days=len(layers.days["rain_mm"]))
     if first > last:
         return layers
-    grid = weather.weather_grid()
-    cells = np.unique(np.column_stack(grid.rows_cols(centres[:, 0], centres[:, 1])), axis=0)
-    lats, lons = grid.lats()[cells[:, 0]], grid.lons()[cells[:, 1]]
-    return newest_days(layers, cells, openmeteo.download(lats, lons, (first, last), raw_dir))
+    found = openmeteo.cover(raw_dir, weather.cell_places(cells), (first, last))
+    if found is None:
+        raise RuntimeError("The weather to the day of the look is not on disk. Try again.")
+    return newest_days(layers, sorted(cells), found)
 
 
 def pixels_at(store: sqlite3.Connection, year: int, now: datetime) -> dict | None:
@@ -218,15 +222,18 @@ def recent_looks(store: sqlite3.Connection, raw_dir: Path, now: datetime) -> lis
     return found
 
 
-def _year_layers(raw_dir: Path, looks: list[tuple]) -> front_inputs.Layers:
-    """Return the layers for the looks of one year, with the weather to the day of the last."""
+def weather_needs(looks: list[tuple]) -> tuple[date, date, set]:
+    """Return the weather that the forecast of the looks of one year reads: from December of
+    the year before to the day of the last look, at the weather cells of the fronts."""
     places = [
         (one["places"]["lat"][one["keep"]], one["places"]["lon"][one["keep"]]) for _, one in looks
     ]
     centres = np.concatenate([np.column_stack(place) for place in places])
     pixels, newest = looks[-1]
     last = datetime.fromtimestamp(float(pixels["seconds"][newest["bounds"][1] - 1]), UTC).date()
-    return live_layers(raw_dir, centres, last)
+    rows, cols = weather.weather_grid().rows_cols(centres[:, 0], centres[:, 1])
+    cells = {(int(row), int(col)) for row, col in zip(rows, cols, strict=True)}
+    return date(last.year - 1, 12, 1), last, cells
 
 
 def live_looks(
@@ -251,7 +258,9 @@ def live_looks(
     found = []
     for year in sorted({_look_at(one).year for _, one in looks}):
         of_year = [(pixels, one) for pixels, one in looks if _look_at(one).year == year]
-        layers = _year_layers(raw_dir, of_year)
+        needs = weather_needs(of_year)
+        weather_fetch.for_looks(raw_dir, needs)  # The fetch step: the layers read files only.
+        layers = live_layers(raw_dir, needs)
         for pixels, one in of_year:
             made = look_forecast(one, pixels, layers, saved, now)
             for front, events in zip(made["fronts"], front_events(store, pixels, one), strict=True):

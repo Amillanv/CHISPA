@@ -213,6 +213,10 @@ Checked 2026-11-26 with live requests, for the weather of a live growth forecast
 - The archive API with `models=ecmwf_ifs` and `timezone=GMT` gives the hourly fields `temperature_2m`, `dew_point_2m`,
   `wind_speed_10m`, `wind_direction_10m` and `precipitation` in degrees Celsius, km/h, degrees and mm.
   A request with a list of positions gives a list of answers in the same sequence.
+- An answer does not have the positions of its request: it has the positions of the cells of the model. Thus
+  `sources/openmeteo.py` saves a second file beside each answer, with the positions and the days of the request
+  (from 2026-11-29). A reader finds the newest answer for a position and a day with it. The 32 older answers
+  have no such file, and no reader finds them.
 - A request at 04:37 UTC for the day of the request gave a value for each of its 24 hours: the hours after the
   request are forecast hours. The forecast API with the same model gave the same values for the day before.
 - `wind_direction_10m` is where the wind comes from. With the reverse direction, the blocks of 6 hours of two cells on

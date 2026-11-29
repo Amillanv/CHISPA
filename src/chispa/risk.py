@@ -10,6 +10,7 @@ module of the evaluation. `docs/method.md` section 11.24 gives the rules.
 import numpy as np
 
 from chispa import confidence, config
+from chispa.parts.confidence import factors, recalibrate
 
 DAY_S = 86_400
 # The decimals of a value in a saved file: an input of an answer, and a value of the reference.
@@ -19,31 +20,6 @@ DIGITS = 6
 def key(moment: str, limit_ha: float) -> str:
     """Return the name of the model of one moment and one limit."""
     return f"{moment}h_{limit_ha:g}ha"
-
-
-def factors(times: np.ndarray, past: dict[str, np.ndarray]) -> np.ndarray:
-    """Return the factor of each alert from the known outcomes of the alerts before it.
-
-    `past` has the time, the value and the label of the older alerts. An outcome is known if
-    its alert is older than the delay, and it counts if it is in the window. The factor is the
-    large alerts that came, divided by those that the values expected. The prior is added to
-    the two: with few known outcomes, the factor stays near 1.
-    """
-    order = np.argsort(past["time"], kind="stable")
-    ordered = past["time"][order]
-    came = np.concatenate([[0.0], np.cumsum(past["large"][order])])
-    expected = np.concatenate([[0.0], np.cumsum(past["value"][order])])
-    delay = config.RISK_RECALIBRATION_DELAY_DAYS * DAY_S
-    window = config.RISK_RECALIBRATION_WINDOW_DAYS * DAY_S
-    newest = np.searchsorted(ordered, times - delay, side="right")
-    oldest = np.searchsorted(ordered, times - window, side="right")
-    prior = config.RISK_RECALIBRATION_PRIOR
-    return (came[newest] - came[oldest] + prior) / (expected[newest] - expected[oldest] + prior)
-
-
-def recalibrate(values: np.ndarray, factor: np.ndarray) -> np.ndarray:
-    """Return the values with their odds multiplied by the factor."""
-    return values * factor / (1 - values + values * factor)
 
 
 def in_sequence(values: list[np.ndarray]) -> list[np.ndarray]:
