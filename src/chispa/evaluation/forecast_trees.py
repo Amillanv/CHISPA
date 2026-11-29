@@ -13,11 +13,12 @@ from pathlib import Path
 
 import sklearn
 
-from chispa import config, forecast_model, front_inputs, fronts
+from chispa import config, forecast_model, fronts
 from chispa.config_hash import config_hash
 from chispa.evaluation import forecast, forecast_run
 from chispa.evaluation import fronts as steps
 from chispa.grid import pantanal_grid
+from chispa.inputs import front_inputs
 from chispa.sources import border
 
 # The detections that the trees learn from: the mark of the saved trees has a hash of them.

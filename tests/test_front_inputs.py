@@ -5,8 +5,9 @@ from datetime import UTC, date, datetime
 import numpy as np
 import pytest
 
-from chispa import front_inputs, fronts
+from chispa import fronts
 from chispa.grid import layer_grid
+from chispa.inputs import front_inputs
 from chispa.sources import weather
 
 ROW = np.array([[0.0, 0.0], [0.0, 400.0], [0.0, 800.0]])  # Three pixels in a row to the east.

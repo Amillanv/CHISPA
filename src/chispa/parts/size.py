@@ -32,6 +32,11 @@ def name_of(key: tuple[str, float]) -> str:
     return f"{key[0]}h_{key[1]:g}ha"
 
 
+def label(key: tuple[str, float]) -> str:
+    """Return the name of a model in a table."""
+    return f"{models.MOMENT_NAMES[key[0]]}, {key[1]:g} hectares"
+
+
 def question() -> dict:
     """Return the question of this part as data: the mark of a fitted file comes from it."""
     inputs = {name_of(key): confidence.names(key[0]) for key in keys()}
@@ -73,3 +78,20 @@ def values(fitted: dict, rows: list[dict], key: tuple[str, float]) -> np.ndarray
     """Return the value of the model of one moment and one limit for each row."""
     model = fitted["models"][name_of(key)]
     return models.probability(model, models.table(rows, tuple(model["inputs"])))
+
+
+def answer(fitted: dict, row: dict) -> dict:
+    """Return the answer of this part for the row of one alert at one moment: for each limit of
+    hectares, the rank of the value and, for a model with a percentage in the table `scores`,
+    the chance. Each is for the condition of the part: a live alert does not know if it has a
+    new fire, and the confidence says how probable that is."""
+    limits = []
+    for key in keys():
+        if key[0] != row["moment_h"]:
+            continue
+        model, value = fitted["models"][name_of(key)], float(values(fitted, [row], key)[0])
+        kind = fitted["answers"][name_of(key)]
+        chance = round(value, 4) if kind == models.PERCENTAGE else None
+        limits.append({"limit_ha": key[1], "chance_if_fire": chance})
+        limits[-1] |= {"rank_if_fire": models.rank(model, value)}
+    return {"condition": CONDITION, "limits": limits}

@@ -8,6 +8,8 @@ has then. The model is a logistic regression with the inputs of the confidence a
 without the ground that burned before.
 """
 
+from datetime import UTC, datetime
+
 import numpy as np
 
 from chispa import config
@@ -36,6 +38,11 @@ def keys() -> tuple[str, ...]:
 def name_of(key: str) -> str:
     """Return the name of the model in a saved file."""
     return "front"
+
+
+def label(key: str) -> str:
+    """Return the name of the model in a table."""
+    return models.MOMENT_NAMES[key]
 
 
 def question() -> dict:
@@ -86,3 +93,18 @@ def values(fitted: dict, rows: list[dict], key: str) -> np.ndarray:
 def hour_values(fitted: dict, rows: list[dict]) -> np.ndarray:
     """Return the value of the baseline with only the hour of the first detection."""
     return models.probability(fitted["hour"], models.table(rows, HOUR))
+
+
+def answer(fitted: dict, row: dict) -> dict | None:
+    """Return the answer of this part for the row of one alert, or None: the question is for
+    the first moment of an alert with only GOES detections. The chance is for a front before
+    the second moment of the alert: `until` has that time."""
+    if row["moment_h"] != MOMENT or not only_goes(row):
+        return None
+    model, value = fitted["models"]["front"], float(values(fitted, [row], MOMENT)[0])
+    kind = fitted["answers"]["front"]
+    until = row["first_available"] + alert_moments.moment_seconds()[alert_moments.MOMENTS[-1]]
+    found = {"chance": round(value, 4) if kind == models.PERCENTAGE else None}
+    found |= {"rank": models.rank(model, value)}
+    # The text of a time has the form of the store: UTC, to the second.
+    return found | {"until": datetime.fromtimestamp(until, UTC).isoformat(timespec="seconds")}

@@ -5,9 +5,11 @@ from datetime import UTC, date, datetime, timedelta
 
 import numpy as np
 
-from chispa.evaluation import pool, pool_rows
+from chispa import pool
+from chispa.evaluation import pool_rows
 from chispa.fusion import fuse
-from chispa.inputs import alert_detections, alert_layers, alert_moments
+from chispa.grid import Grid
+from chispa.inputs import alert_assets, alert_detections, alert_layers, alert_moments
 from chispa.store import add_detections, open_store, read_detections, replace_fusion
 from tests.test_alert_inputs import EARLIER, FIRST_ID, GOES, NIGHT_PASS, RINGS, record_of, store_of
 from tests.test_fusion import VIIRS
@@ -74,7 +76,7 @@ def test_alert_of_january_reads_the_detections_of_december(tmp_path, monkeypatch
 def test_rows_of_the_pool_are_the_rows_of_the_units_to_a_last_time(tmp_path):
     store = store_of(tmp_path, [EARLIER, GOES, VIIRS, NIGHT_PASS])
     record = record_of(store, tmp_path)
-    rows = pool_rows.input_rows(record, None)
+    rows = pool_rows.input_rows(record, (-np.inf, np.inf))
     assert sorted((row["alert"], row["moment_h"]) for row in rows) == [
         (FIRST_ID, "0"),
         (FIRST_ID, "24"),
@@ -82,20 +84,72 @@ def test_rows_of_the_pool_are_the_rows_of_the_units_to_a_last_time(tmp_path):
         (FIRST_ID + 1, "24"),
     ]
     # A moment after the last time of the pool gives no row.
-    early = pool_rows.input_rows(record, GOES.available_at.timestamp() + 3600)
+    cut = GOES.available_at.timestamp() + 3600
+    early = pool_rows.input_rows(record, (-np.inf, cut))
     assert sorted((row["alert"], row["moment_h"]) for row in early) == [
         (FIRST_ID, "0"),
         (FIRST_ID, "24"),
         (FIRST_ID + 1, "0"),
     ]
+    # The moments after that time are the other rows: no moment is in the two groups.
+    later = pool_rows.input_rows(record, (cut, np.inf))
+    assert [(row["alert"], row["moment_h"]) for row in later] == [(FIRST_ID + 1, "24")]
     # A row of the file has the head, the marks, the outcomes and then each input.
     row = rows[0] | {"known": False, "matched": True, "size_ha": 0.0, "front_24h": None}
+    row |= dict.fromkeys(pool.HOURS, np.inf)
     flat = pool_rows.flat(row, 2024)
     assert list(flat)[: len(pool.HEAD)] == list(pool.HEAD)
     assert flat["first_observed"] == int(EARLIER.observed_at.timestamp())
     # An alert at a group of assets has a mark, and each group has its two inputs.
     assert [flat[name] for name in pool.AT_GROUP] == [False] * len(pool.AT_GROUP)
     assert "buildings_zone_km_log" in flat and "buildings_cells_near_log" in flat
+
+
+def test_hours_to_a_group_are_those_of_the_first_viirs_pixel_of_the_fire_in_its_zone(monkeypatch):
+    monkeypatch.setattr("chispa.config.REACH_HOURS", (12, 24))
+    monkeypatch.setattr("chispa.config.REACH_ZONE_CELLS", 1)
+    # A grid of 4 by 4 cells of 0.01 degree. The one building cell is (1, 1): its zone has the
+    # rows and the columns 0 to 2.
+    grid = Grid(west=0.0, north=0.04, pixel_deg=0.01, width=4, height=4)
+    cells = np.zeros((4, 4), dtype=bool)
+    cells[1, 1] = True
+    assets = alert_assets.groups_of({"buildings": cells}, grid)
+    hour = 3600.0
+    start = datetime(2024, 6, 1, tzinfo=UTC).timestamp()
+    detections = {
+        "family": np.array(["viirs", "viirs", "abi", "viirs"]),
+        # Detections 0 to 2 are in cell (1, 1). Detection 3 is in cell (3, 3), out of the zone.
+        "lat": np.array([0.025, 0.025, 0.025, 0.005]),
+        "lon": np.array([0.015, 0.015, 0.015, 0.035]),
+        "observed": start + np.array([11 * hour, 31 * hour, 2 * hour, hour]),
+        "available": start + np.array([12 * hour, 32 * hour, 3 * hour, hour]),
+        "issued": np.array([7, 7, 7, 7]),
+    }
+    # Each detection matches the fire 1, which is a counted fire. The alert 7 saw it first.
+    matched = ((np.arange(4), np.ones(4, dtype=int)), {"counted": np.array([False, True])})
+    rows = [{"alert": 7, "at": start + hour}, {"alert": 8, "at": start + hour}]
+    rows.append({"alert": 7, "at": start + 24 * hour})
+    late = datetime(2025, 1, 1, tzinfo=UTC).timestamp() - 23 * hour
+    rows.append({"alert": 7, "at": late})
+    found = pool_rows.with_arrivals(rows, detections, matched, (assets, 2024))
+    # The GOES pixel at 2 hours is not VIIRS. The first VIIRS pixel in the zone is at 11 hours:
+    # 10 hours after the first moment of the alert, and 13 hours before its second moment.
+    assert [row["hours_buildings"] for row in found[:3]] == [10.0, np.inf, -13.0]
+    # The longest hours of a question end after the year: the row has no outcome.
+    assert found[3]["hours_buildings"] is None
+
+
+def test_rows_after_the_test_time_have_a_file_only_if_the_map_has_their_outcomes(tmp_path):
+    assert pool.read_after(tmp_path, 2026) == []
+    row = dict.fromkeys((*pool.HEAD, *pool.MARKS, *pool.OUTCOMES), 1) | {"moment_h": "0"}
+    made = {False: ([row, row], 3), True: ([row], 0)}
+    lines = pool.write_years(lambda year, after=False: made[after], tmp_path)
+    assert lines[-1] == "2026, after the time of the test: 1 rows with a known outcome."
+    assert len(pool.read_after(tmp_path, 2026)) == 1
+    # With no outcome after the time of the test, the file of an older run goes.
+    made[True] = ([], 0)
+    pool.write_years(lambda year, after=False: made[after], tmp_path)
+    assert pool.read_after(tmp_path, 2026) == []
 
 
 def test_file_of_a_year_gives_its_rows_again(tmp_path):

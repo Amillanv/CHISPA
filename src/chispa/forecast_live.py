@@ -18,8 +18,9 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import config, forecast_files, forecast_model, front_inputs, fronts, weather_fetch
+from chispa import config, forecast_files, forecast_model, fronts, weather_fetch
 from chispa.grid import pantanal_grid
+from chispa.inputs import front_inputs
 from chispa.sources import border, openmeteo, weather
 from chispa.store import to_text
 

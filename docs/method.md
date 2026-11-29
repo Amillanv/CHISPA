@@ -240,7 +240,7 @@ form: its section says which, and `PLAN.md` has the steps that bring each part t
     `alert_detections.py` has what the detections say, and `alert_layers.py` has the place, the burned ground
     and the weather. The pool reads a year as one span, and the live step reads the last days: the two call
     that one function. Thus a recorded alert and an alert of now have one path, and no table compares two
-    paths. The inputs of a front are in `front_inputs.py`, which is not in the folder yet. The layer reads
+    paths. The inputs of a front are in `inputs/front_inputs.py`. The layer reads
     the store and the raw files, and it imports no model: a model imports the layer. It gets no file from a
     source: a fetch step gets the files before the rows are made (`weather_fetch.py` for the weather of a live
     pass), and a row with a day that no file has gets no answer. A test does a check of the two rules. A
@@ -2024,7 +2024,7 @@ The numbers are of the run of 2026-11-27: rule 9 took out 2 fronts. 2249 of the 
 ### 11.28 The growth forecast
 
 A forecast for a front says, at the time of its look, what the next 12 and 24 hours bring: new ground or not,
-large growth or not, and in which sectors. `front_inputs.py` makes the inputs, `forecast_model.py` has the trees,
+large growth or not, and in which sectors. `inputs/front_inputs.py` makes the inputs, `forecast_model.py` has the trees,
 and `evaluation/forecast.py` makes the rows with their answers and the tables. The command `chispa forecast` makes
 the tables of 2019 to 2024.
 With `--test-run` it also makes those of 2025 and 2026.
@@ -2201,7 +2201,7 @@ What the forecast says, in counts (tables `forecast_chances`, `forecast_sectors`
 `forecast_live.py` makes the forecast of section 11.28 for the fronts that burn now. The command
 `chispa forecast --live` gives it, and `chispa update` makes it for each new look. The event record has it
 (section 7.3): the owner agreed to that field on 2026-11-27.
-The modules of this path (`fronts.py`, `front_inputs.py`, `forecast_model.py`, `forecast_live.py` and
+The modules of this path (`fronts.py`, `inputs/front_inputs.py`, `forecast_model.py`, `forecast_live.py` and
 `forecast_files.py`) import no module of the evaluation: a test does a check of that. They load the saved
 trees, as the event record loads the model of the confidence. The rule is for the modules of the path:
 `cli.py` imports each command, and thus the evaluation also.
@@ -3422,6 +3422,21 @@ The result (table `scores` of 2019 to 2026, 2026-11-29). The outcome has the err
   and 104 for 84.0 in 2026 (0.2037). At 24 hours: 138 for 157.2 (0.3100), and 92 for 82.7 (0.3689).
 - The AUC of the model in the comparison years: 0.8195 and 0.8447 at 30 minutes, 0.8724 and 0.9035 at 24 hours.
 
+The percentage of a live alert (the value `percentage, mark of the detections` of the table). A live alert does
+not have the map, thus it does not know if it is on a known fire. It has the mark "near an earlier alert"
+(section 11.35, rule 4). This value is for the alerts that are not near an earlier alert and do not have only GOES
+rows of INPE, with the factor from the older alerts of that same group. We wrote in `PLAN.md` before the run that
+it keeps the three conditions, as hypothesis B of section 11.35 did. It does:
+
+| Model | Alerts, and with a new fire | Came, and expected | In one year | Smallest Brier skill score | 2025 | 2026 |
+|---|---|---|---|---|---|---|
+| 30 minutes | 19 722, 3411 | 3411 for 3176.8: 1.0737 | 0.7985 to 1.3990 | 0.0768 | 141 for 171.0 | 114 for 93.7 |
+| 24 hours | 18 627, 3287 | 3287 for 2958.9: 1.1109 | 0.7484 to 1.3897 | 0.2125 | 137 for 162.6 | 107 for 90.8 |
+
+- The values are too low by 7 and 11 parts in 100 for the six years together, and in the range. The group has
+  alerts on a known fire that also saw a fire first: the map leaves them out, and the mark does not.
+- In 2025 and in 2026 the Brier skill score is 0.1806 and 0.2176 at 30 minutes, 0.3591 and 0.4297 at 24 hours.
+
 - No alert gives this value yet: the event record has the rank of section 11.15 until the live answer of this
   part is built (`PLAN.md`). Its test is the alerts from 2 September 2026 and the saved live answers.
 - The limits of sections 11.21 and 11.24 are also limits of this part: the label is the final size in the map, a
@@ -3509,6 +3524,64 @@ The result (table `scores` of 2019 to 2026, 2026-11-29). Each of the four is tru
   the two later years more alerts had a front than the chances expected: 1.13 for each year.
 - No alert gives this value yet: the event record has the chance of section 11.34 until the live answer of
   this part is built (`PLAN.md`). The part has satellite sources only.
+
+### 11.42 The parts from the pool: the reach, if it is a fire
+
+`parts/reach.py` has the question of section 11.37 in the form of section 11.39. The pool has its outcome: for each
+alert and each group of assets, the hours from the moment to the first VIIRS pixel of its fire in the zone of the
+group (`evaluation/pool_rows.py`).
+
+The question: for an alert at 30 minutes after its first detection, with a new fire of 10 hectares or more and not
+at a group of assets, what is the chance that a VIIRS pixel of its fire is in the zone of the group in 12, 24, 72
+and 168 hours? A yes is a pixel in the zone. It does not say that an asset burned.
+
+The rules:
+
+1. The trees, their inputs and the rule of a rank are those of section 11.37. A question gets a rank only with
+   100 rows with the answer yes or more, and only if the model has a higher mean AUC than the distance to the
+   zone alone, and a higher AUC in 5 or more of the 6 years. The 100 rows count the answers before the moment.
+2. Two things changed, and the plan named them before the run. The rows are those of the pool. The input
+   `protected_km_log` is the distance of the place to protected land for each group: in section 11.37 the rows of
+   the fit had the distance to the zone of protected or indigenous land in it, and a live alert did not. The two
+   inputs of a group are `<group>_zone_km_log` and `<group>_cells_near_log`.
+3. A model learns from the alerts with a new fire that are not at the group. A row with a pixel in the zone
+   before the moment is not scored: its answer is known.
+4. The answer of this part is a rank or no rank. The table has the level of the values, and no percentage
+   comes from it: we wrote no expectation for the level before the run.
+
+What we expected, written in `PLAN.md` on 2026-11-29 before the first run: (1) for buildings, the mean AUC of the
+model is larger than that of the distance for each number of hours, and larger in 5 or 6 of the 6 years: a rank;
+(2) each mean AUC of buildings is not farther than 0.02 from that of table `reach_rank`: 0.8054, 0.7748, 0.7607
+and 0.7396; (3) for roads the hypothesis is false, and power lines and protected land have fewer than 100 answers
+yes: no rank.
+
+The result for buildings (table `scores` of 2019 to 2026, 2026-11-29): 2602 alerts with a new fire that are not at
+the group, in the six years. The outcome has the errors of the map (section 11.5).
+
+| Hours | Answers yes, and before the moment | Mean AUC: model, distance | Years above the distance | Answer |
+|---|---|---|---|---|
+| 12 | 78, 94 | 0.7952, 0.7627 | 4 of 6 | no rank |
+| 24 | 146, 94 | 0.7899, 0.7481 | 5 of 6 | a rank |
+| 72 | 279, 94 | 0.7627, 0.7234 | 6 of 6 | a rank |
+| 168 | 378, 94 | 0.7394, 0.7051 | 6 of 6 | a rank |
+
+- (1) is false for 12 hours: the model is above the distance in 4 of the 6 years, and the rule needs 5. Thus
+  that question has no rank. In section 11.37 it had one, with 5 years. The question has 78 answers yes in six
+  years: one year decides it. (1) is true for 24, 72 and 168 hours.
+- (2) is true: the largest difference is 0.0151, at 24 hours.
+- (3) is true. For roads the distance alone does as well: the model is above it in 3 or 4 years, and the
+  question for 12 hours has 93 answers yes. Power lines have 10 to 31 answers yes, and protected land 15 to 68.
+- The comparison years have few answers: 8 to 19 of 126 alerts in 2025, and 5 to 16 of 85 in 2026. In 2025 the
+  distance alone has the higher AUC for each number of hours (0.7614 to 0.8167, against 0.7299 to 0.7506). In
+  2026 the model is higher at 12 and 24 hours, and lower at 72 and 168 hours.
+- The level, an exploratory result: in the six years the values of buildings expect more answers yes than
+  came (observed to expected 0.4912 to 0.8237), and the Brier skill score of a year is below 0 at 12 and 24
+  hours. The models learn from the rows with an answer before the moment also, and those rows are not scored.
+
+- No alert gives this value yet: the event record has the rank of section 11.38, from trees with the inputs of
+  that section, until the live answer of this part is built (`PLAN.md`).
+- The limits of section 11.37 are limits of this part. The condition needs the map: a person reads the value
+  beside the confidence. The part has satellite sources only.
 
 ## 12. Agent and MCP rules
 

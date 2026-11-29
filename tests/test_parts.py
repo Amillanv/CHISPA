@@ -1,8 +1,10 @@
 """Tests of the parts of an alert and of their saved files, with cases small enough for paper."""
 
+from datetime import timedelta
+
 import numpy as np
 
-from chispa.parts import confidence, front_chance, size
+from chispa.parts import confidence, front_chance, reach, size
 from chispa.parts import fit as models
 
 
@@ -124,3 +126,169 @@ def test_chance_of_a_front_is_for_an_alert_with_only_goes_detections(monkeypatch
     assert hour[0] > hour[1]
     # The inputs do not have the ground that burned before.
     assert len(front_chance.NAMES) == 30 and "burned_times" not in front_chance.NAMES
+
+
+class Fixed:
+    """Trees that give the same chance to each row."""
+
+    def __init__(self, chance: float) -> None:
+        self.chance = chance
+
+    def predict_proba(self, inputs: np.ndarray) -> np.ndarray:
+        return np.column_stack(
+            [np.full(len(inputs), 1 - self.chance), np.full(len(inputs), self.chance)]
+        )
+
+
+def reach_row(hours: float | None, size_ha: float = 50.0, **more: object) -> dict:
+    """A row of the pool at the first moment with a new fire, and its hours to the buildings."""
+    found = dict.fromkeys(reach.names("buildings"), 0.0) | {"moment_h": "0", "year": 2020}
+    found |= {"size_ha": size_ha, "known": False, "at_buildings": False}
+    return found | {"hours_buildings": hours} | more
+
+
+def test_question_of_the_reach_is_for_an_alert_with_a_fire_that_is_not_at_the_group(monkeypatch):
+    monkeypatch.setattr("chispa.config.EVAL_MIN_FIRE_HA", 10.0)
+    monkeypatch.setattr("chispa.config.REACH_GROUPS", {"buildings": ("buildings_1",)})
+    monkeypatch.setattr("chispa.config.REACH_HOURS", (12, 24))
+    assert reach.keys() == [("buildings", 12), ("buildings", 24)]
+    assert reach.name_of(("buildings", 24)) == "buildings_24h"
+    # The distance of the place to protected land, and the distance to the zone of the group.
+    assert {"protected_km_log", "buildings_zone_km_log"} <= set(reach.names("buildings"))
+    rows = [reach_row(5.0), reach_row(20.0), reach_row(np.inf), reach_row(-3.0)]
+    # Not rows of the question: no fire, at the group, on a known fire, no outcome, a later moment.
+    rows += [reach_row(5.0, size_ha=0.0), reach_row(5.0, at_buildings=True)]
+    rows += [reach_row(5.0, known=True), reach_row(None), reach_row(5.0, moment_h="24")]
+    # The models learn from the 4 first rows. A pixel in the zone before the moment is an
+    # answer that is known: that row is not scored.
+    assert len(reach.learns(rows, "buildings")) == 4
+    asked = reach.asked(rows, ("buildings", 12))
+    assert [row["hours_buildings"] for row in asked] == [5.0, 20.0, np.inf]
+    assert reach.outcomes(asked, ("buildings", 12)).tolist() == [1.0, 0.0, 0.0]
+    assert reach.outcomes(asked, ("buildings", 24)).tolist() == [1.0, 1.0, 0.0]
+
+
+def test_value_of_the_reach_for_more_hours_is_not_smaller(monkeypatch):
+    monkeypatch.setattr("chispa.config.EVAL_MIN_FIRE_HA", 10.0)
+    monkeypatch.setattr("chispa.config.REACH_GROUPS", {"buildings": ("buildings_1",)})
+    monkeypatch.setattr("chispa.config.REACH_HOURS", (2, 12, 24))
+    # Four alerts with a fire: the pixel in the zone came after 5, 20 and 30 hours, or not.
+    rows = [reach_row(5.0), reach_row(20.0), reach_row(np.inf), reach_row(30.0)]
+    # The trees of 12 hours give 0.3, and those of 24 hours give 0.2.
+    chances = iter([0.3, 0.2])
+    monkeypatch.setattr(reach.models, "trees", lambda *_: Fixed(next(chances)))
+    fitted = reach.fit(rows)
+    # No fire came in 2 hours: with one answer, the model has no trees and gives that answer.
+    first = fitted["models"]["buildings_2h"]
+    assert (first["trees"], first["base_rate"]) == (None, 0.0)
+    found = [float(reach.values(fitted, rows[:1], ("buildings", h))[0]) for h in (2, 12, 24)]
+    # A fire that comes in 12 hours also comes in 24 hours: the value stays 0.3.
+    assert found == [0.0, 0.3, 0.3]
+    assert fitted["models"]["buildings_12h"]["base_rate"] == 0.25
+    assert fitted["models"]["buildings_24h"]["reference"] == [0.3] * 4
+    # A row of an alert of now has its inputs in one field.
+    live = {"inputs": dict.fromkeys(reach.names("buildings"), 0.0)}
+    assert float(reach.values(fitted, [live], ("buildings", 12))[0]) == 0.3
+
+
+def test_answer_of_the_confidence_has_a_chance_only_for_an_alert_that_can_get_one(monkeypatch):
+    monkeypatch.setattr("chispa.config.RISK_RECALIBRATION_DELAY_DAYS", 1)
+    monkeypatch.setattr("chispa.config.RISK_RECALIBRATION_WINDOW_DAYS", 1000)
+    monkeypatch.setattr("chispa.config.RISK_RECALIBRATION_PRIOR", 1.0)
+    names = confidence.names("0")
+    # The model gives each alert the value 0.5. One input has a weight, and the row has the mean.
+    model = {"inputs": list(names), "mean": [0.0] * 34, "spread": [1.0] * 34, "start": 0.0}
+    model |= {"weights": [2.0] + [0.0] * 33, "reference": [0.1, 0.4, 0.6, 0.9]}
+    fitted = {"models": {"0": model}, "answers": {"0": "a percentage"}}
+    day = 86_400.0
+    # Four older alerts expected 2.0 alerts with a fire, and 1 came: the factor is 2/3.
+    older = {"0": {"time": np.arange(4) * day, "value": np.full(4, 0.5)}}
+    older["0"] |= {"large": np.array([1.0, 0.0, 0.0, 0.0])}
+    live = {"moment_h": "0", "at": 10 * day, "only_inpe_goes": False, "near_earlier": False}
+    live |= {"inputs": dict.fromkeys(names, 0.0)}
+    found = confidence.answer(fitted, live, older)
+    assert (found["chance"], found["factor"], found["no_percentage"]) == (0.4, 0.6667, None)
+    # 2 of the 4 alerts of the fit had a value below 0.5.
+    assert found["rank"] == 0.5
+    assert found["largest_effects"][0] == {"input": "detections_log", "effect": 0.0}
+    # An alert near an earlier alert gets the rank and no chance.
+    near = confidence.answer(fitted, live | {"near_earlier": True}, older)
+    assert (near["chance"], near["no_percentage"], near["rank"]) == (
+        None,
+        "near an earlier alert",
+        0.5,
+    )
+    # A moment whose percentage does not keep its conditions gives a rank for each alert.
+    ranked = confidence.answer(fitted | {"answers": {"0": "a rank"}}, live, older)
+    assert (ranked["chance"], ranked["no_percentage"]) == (None, confidence.NO_TEST)
+
+
+def test_older_alerts_of_the_factor_are_those_that_a_live_alert_can_be():
+    rows = [row("0", 50.0) | {"at": 5.0, "near_earlier": False}]
+    rows += [row("0", 0.0, known=True) | {"at": 6.0, "near_earlier": False}]
+    rows += [row("0", 50.0) | {"at": 7.0, "near_earlier": True}]
+    rows += [row("0", 50.0) | {"at": 8.0, "near_earlier": False, "only_inpe_goes": True}]
+    model = {"inputs": [], "mean": [], "spread": [], "start": 0.0, "weights": []}
+    found = confidence.past({"models": {"0": model, "24": model}}, rows)
+    # The alert on a known fire by the map is in the group: a live alert does not have the map.
+    assert found["0"]["time"].tolist() == [5.0, 6.0]
+    assert (found["0"]["large"].tolist(), found["0"]["value"].tolist()) == ([1.0, 0.0], [0.5, 0.5])
+    assert len(found["24"]["time"]) == 0
+
+
+def test_answers_of_the_size_and_of_the_front_are_for_their_conditions(monkeypatch):
+    monkeypatch.setattr("chispa.config.RISK_LIMITS_HA", (100.0, 1000.0))
+    monkeypatch.setattr("chispa.config.PASS_GAP", timedelta(minutes=30))
+    monkeypatch.setattr("chispa.config.SEVERITY_EVAL_HOURS", 24)
+    names = confidence.names("24")
+    model = {"inputs": list(names), "mean": [0.0] * 36, "spread": [1.0] * 36, "start": 0.0}
+    model |= {"weights": [0.0] * 36, "reference": [0.1, 0.4, 0.6, 0.9]}
+    kinds = {"24h_100ha": "a percentage", "24h_1000ha": "a rank"}
+    fitted = {"models": dict.fromkeys(kinds, model), "answers": kinds}
+    live = {"moment_h": "24", "inputs": dict.fromkeys(names, 0.0)}
+    found = size.answer(fitted, live)
+    # A chance only for the model with a percentage, and a rank for each.
+    assert found["limits"] == [
+        {"limit_ha": 100.0, "chance_if_fire": 0.5, "rank_if_fire": 0.5},
+        {"limit_ha": 1000.0, "chance_if_fire": None, "rank_if_fire": 0.5},
+    ]
+    assert found["condition"] == size.CONDITION
+    front = {"inputs": list(front_chance.NAMES), "mean": [0.0] * 30, "spread": [1.0] * 30}
+    front |= {"start": 0.0, "weights": [0.0] * 30, "reference": [0.1, 0.4, 0.6, 0.9]}
+    fitted = {"models": {"front": front}, "answers": {"front": "a percentage"}}
+    goes = dict.fromkeys(front_chance.NAMES, 0.0) | {"families": 1.0, "has_abi": 1.0}
+    live = {"moment_h": "0", "first_available": 1_723_708_800, "inputs": goes}
+    # The chance is for a front before the second moment: 24 hours after the first detection.
+    assert front_chance.answer(fitted, live) == {
+        "chance": 0.5,
+        "rank": 0.5,
+        "until": "2024-08-16T08:00:00+00:00",
+    }
+    # The question is not for an alert with a VIIRS detection, or for the second moment.
+    assert front_chance.answer(fitted, live | {"inputs": goes | {"families": 2.0}}) is None
+    assert front_chance.answer(fitted, live | {"moment_h": "24"}) is None
+
+
+def test_answer_of_the_reach_has_the_facts_of_each_group_and_a_rank_or_the_reason(monkeypatch):
+    monkeypatch.setattr("chispa.config.REACH_GROUPS", {"buildings": ("buildings_1",)})
+    monkeypatch.setattr("chispa.config.REACH_HOURS", (12, 24))
+    model = {"inputs": list(reach.names("buildings")), "trees": Fixed(0.3), "base_rate": 0.1}
+    model |= {"reference": [0.1, 0.2, 0.4, 0.5]}
+    kinds = {"buildings_12h": "no rank: the distance alone does as well", "buildings_24h": "a rank"}
+    fitted = {"models": dict.fromkeys(kinds, model), "answers": kinds}
+    facts = {"km": 2.345, "direction_deg": 90.4, "cells": 3, "detections_in_zone": 0}
+    live = {"moment_h": "0", "inputs": dict.fromkeys(reach.names("buildings"), 0.0)}
+    live |= {"assets": {"buildings": facts | {"at_group": False}}}
+    found = reach.answer(fitted, live)["groups"][0]
+    assert (found["km"], found["direction_deg"], found["cells_near"]) == (2.35, 90, 3)
+    # 2 of the 4 rows of the fit had a value below 0.3.
+    assert found["hours"] == [
+        {"hours": 12, "rank_if_fire": None, "no_rank": "the distance alone does as well"},
+        {"hours": 24, "rank_if_fire": 0.5, "no_rank": None},
+    ]
+    # An alert at the group gives that as a fact, and it has no rank.
+    live["assets"]["buildings"]["at_group"] = True
+    at_group = reach.answer(fitted, live)["groups"][0]
+    assert [one["no_rank"] for one in at_group["hours"]] == [reach.AT_GROUP] * 2
+    # The question is for the first moment.
+    assert reach.answer(fitted, live | {"moment_h": "24"}) is None

@@ -754,29 +754,63 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 
 Configuration `15245d74f775`, run on 2026-11-29.
 
-| part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| confidence | 30 minutes | 2019 | cross-validation by year | model | 5989 | 1023 | 0.1708 | 0.7313 | 754.2 | 1.3565 | 0.1301 |  |  |  |
-| confidence | 30 minutes | 2019 | cross-validation by year | percentage | 5593 | 910 | 0.1627 | 0.7069 | 892.7 | 1.0194 | 0.116 |  |  |  |
-| confidence | 30 minutes | 2019 | cross-validation by year | level of the fusion | 5989 | 1023 | 0.1708 | 0.579 |  |  |  |  |  |  |
-| confidence | 30 minutes | 2019 | cross-validation by year | number of detections | 5989 | 1023 | 0.1708 | 0.654 |  |  |  |  |  |  |
-| confidence | 24 hours | 2019 | cross-validation by year | model | 5608 | 876 | 0.1562 | 0.8082 | 695.9 | 1.2589 | 0.2352 |  |  |  |
-| confidence | 24 hours | 2019 | cross-validation by year | percentage | 5402 | 849 | 0.1572 | 0.803 | 828.6 | 1.0246 | 0.2385 |  |  |  |
-| confidence | 24 hours | 2019 | cross-validation by year | level of the fusion | 5608 | 876 | 0.1562 | 0.7231 |  |  |  |  |  |  |
-| confidence | 24 hours | 2019 | cross-validation by year | number of detections | 5608 | 876 | 0.1562 | 0.7722 |  |  |  |  |  |  |
-| size | 30 minutes, 100 hectares | 2019 | cross-validation by year | model | 1023 | 351 | 0.3431 | 0.6488 | 359.7 | 0.9759 | 0.0707 |  |  |  |
-| size | 30 minutes, 100 hectares | 2019 | cross-validation by year | number of detections | 1023 | 351 | 0.3431 | 0.5394 |  |  |  |  |  |  |
-| size | 30 minutes, 1000 hectares | 2019 | cross-validation by year | model | 1023 | 94 | 0.0919 | 0.6131 | 118.3 | 0.7947 | 0.0115 |  |  |  |
-| size | 30 minutes, 1000 hectares | 2019 | cross-validation by year | number of detections | 1023 | 94 | 0.0919 | 0.4761 |  |  |  |  |  |  |
-| size | 24 hours, 100 hectares | 2019 | cross-validation by year | model | 876 | 276 | 0.3151 | 0.7261 | 287.9 | 0.9588 | 0.1697 |  |  |  |
-| size | 24 hours, 100 hectares | 2019 | cross-validation by year | number of detections | 876 | 276 | 0.3151 | 0.6802 |  |  |  |  |  |  |
-| size | 24 hours, 100 hectares | 2019 | cross-validation by year | advance of the newest step | 876 | 276 | 0.3151 | 0.5593 |  |  |  |  |  |  |
-| size | 24 hours, 1000 hectares | 2019 | cross-validation by year | model | 876 | 71 | 0.0811 | 0.6447 | 85.7 | 0.8285 | 0.0287 |  |  |  |
-| size | 24 hours, 1000 hectares | 2019 | cross-validation by year | number of detections | 876 | 71 | 0.0811 | 0.574 |  |  |  |  |  |  |
-| size | 24 hours, 1000 hectares | 2019 | cross-validation by year | advance of the newest step | 876 | 71 | 0.0811 | 0.5273 |  |  |  |  |  |  |
-| front_chance | 30 minutes | 2019 | cross-validation by year | model | 686 | 393 | 0.5729 | 0.835 | 308.6 | 1.2735 | 0.4468 |  |  |  |
-| front_chance | 30 minutes | 2019 | cross-validation by year | number of detections | 686 | 393 | 0.5729 | 0.5929 |  |  |  |  |  |  |
-| front_chance | 30 minutes | 2019 | cross-validation by year | hour of the first detection | 686 | 393 | 0.5729 | 0.7348 |  |  |  |  |  |  |
+| yes_before_moment | part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|  | confidence | 30 minutes | 2019 | cross-validation by year | model | 5989 | 1023 | 0.1708 | 0.7313 | 754.2 | 1.3565 | 0.1301 |  |  |  |
+|  | confidence | 30 minutes | 2019 | cross-validation by year | percentage | 5593 | 910 | 0.1627 | 0.7069 | 892.7 | 1.0194 | 0.116 |  |  |  |
+|  | confidence | 30 minutes | 2019 | cross-validation by year | percentage, mark of the detections | 5199 | 1152 | 0.2216 | 0.6964 | 990.1 | 1.1636 | 0.1603 |  |  |  |
+|  | confidence | 30 minutes | 2019 | cross-validation by year | level of the fusion | 5989 | 1023 | 0.1708 | 0.579 |  |  |  |  |  |  |
+|  | confidence | 30 minutes | 2019 | cross-validation by year | number of detections | 5989 | 1023 | 0.1708 | 0.654 |  |  |  |  |  |  |
+|  | confidence | 24 hours | 2019 | cross-validation by year | model | 5608 | 876 | 0.1562 | 0.8082 | 695.9 | 1.2589 | 0.2352 |  |  |  |
+|  | confidence | 24 hours | 2019 | cross-validation by year | percentage | 5402 | 849 | 0.1572 | 0.803 | 828.6 | 1.0246 | 0.2385 |  |  |  |
+|  | confidence | 24 hours | 2019 | cross-validation by year | percentage, mark of the detections | 4890 | 1084 | 0.2217 | 0.806 | 924.5 | 1.1725 | 0.3069 |  |  |  |
+|  | confidence | 24 hours | 2019 | cross-validation by year | level of the fusion | 5608 | 876 | 0.1562 | 0.7231 |  |  |  |  |  |  |
+|  | confidence | 24 hours | 2019 | cross-validation by year | number of detections | 5608 | 876 | 0.1562 | 0.7722 |  |  |  |  |  |  |
+|  | size | 30 minutes, 100 hectares | 2019 | cross-validation by year | model | 1023 | 351 | 0.3431 | 0.6488 | 359.7 | 0.9759 | 0.0707 |  |  |  |
+|  | size | 30 minutes, 100 hectares | 2019 | cross-validation by year | number of detections | 1023 | 351 | 0.3431 | 0.5394 |  |  |  |  |  |  |
+|  | size | 30 minutes, 1000 hectares | 2019 | cross-validation by year | model | 1023 | 94 | 0.0919 | 0.6131 | 118.3 | 0.7947 | 0.0115 |  |  |  |
+|  | size | 30 minutes, 1000 hectares | 2019 | cross-validation by year | number of detections | 1023 | 94 | 0.0919 | 0.4761 |  |  |  |  |  |  |
+|  | size | 24 hours, 100 hectares | 2019 | cross-validation by year | model | 876 | 276 | 0.3151 | 0.7261 | 287.9 | 0.9588 | 0.1697 |  |  |  |
+|  | size | 24 hours, 100 hectares | 2019 | cross-validation by year | number of detections | 876 | 276 | 0.3151 | 0.6802 |  |  |  |  |  |  |
+|  | size | 24 hours, 100 hectares | 2019 | cross-validation by year | advance of the newest step | 876 | 276 | 0.3151 | 0.5593 |  |  |  |  |  |  |
+|  | size | 24 hours, 1000 hectares | 2019 | cross-validation by year | model | 876 | 71 | 0.0811 | 0.6447 | 85.7 | 0.8285 | 0.0287 |  |  |  |
+|  | size | 24 hours, 1000 hectares | 2019 | cross-validation by year | number of detections | 876 | 71 | 0.0811 | 0.574 |  |  |  |  |  |  |
+|  | size | 24 hours, 1000 hectares | 2019 | cross-validation by year | advance of the newest step | 876 | 71 | 0.0811 | 0.5273 |  |  |  |  |  |  |
+|  | front_chance | 30 minutes | 2019 | cross-validation by year | model | 686 | 393 | 0.5729 | 0.835 | 308.6 | 1.2735 | 0.4468 |  |  |  |
+|  | front_chance | 30 minutes | 2019 | cross-validation by year | number of detections | 686 | 393 | 0.5729 | 0.5929 |  |  |  |  |  |  |
+|  | front_chance | 30 minutes | 2019 | cross-validation by year | hour of the first detection | 686 | 393 | 0.5729 | 0.7348 |  |  |  |  |  |  |
+| 32 | reach | buildings, 12 hours | 2019 | cross-validation by year | model | 817 | 16 | 0.0196 | 0.7122 | 43.9 | 0.3643 | -0.0313 |  |  |  |
+|  | reach | buildings, 12 hours | 2019 | cross-validation by year | distance to the zone | 817 | 16 | 0.0196 | 0.7599 |  |  |  |  |  |  |
+| 32 | reach | buildings, 24 hours | 2019 | cross-validation by year | model | 817 | 37 | 0.0453 | 0.7583 | 64.3 | 0.5754 | 0.0173 |  |  |  |
+|  | reach | buildings, 24 hours | 2019 | cross-validation by year | distance to the zone | 817 | 37 | 0.0453 | 0.7629 |  |  |  |  |  |  |
+| 32 | reach | buildings, 72 hours | 2019 | cross-validation by year | model | 817 | 72 | 0.0881 | 0.7334 | 102.2 | 0.7045 | 0.0415 |  |  |  |
+|  | reach | buildings, 72 hours | 2019 | cross-validation by year | distance to the zone | 817 | 72 | 0.0881 | 0.7114 |  |  |  |  |  |  |
+| 32 | reach | buildings, 168 hours | 2019 | cross-validation by year | model | 817 | 110 | 0.1346 | 0.7184 | 135.9 | 0.8092 | 0.0595 |  |  |  |
+|  | reach | buildings, 168 hours | 2019 | cross-validation by year | distance to the zone | 817 | 110 | 0.1346 | 0.6995 |  |  |  |  |  |  |
+| 22 | reach | roads, 12 hours | 2019 | cross-validation by year | model | 811 | 10 | 0.0123 | 0.8011 | 32.4 | 0.3082 | -0.2581 |  |  |  |
+|  | reach | roads, 12 hours | 2019 | cross-validation by year | distance to the zone | 811 | 10 | 0.0123 | 0.8256 |  |  |  |  |  |  |
+| 22 | reach | roads, 24 hours | 2019 | cross-validation by year | model | 811 | 26 | 0.0321 | 0.7871 | 50.3 | 0.5166 | -0.119 |  |  |  |
+|  | reach | roads, 24 hours | 2019 | cross-validation by year | distance to the zone | 811 | 26 | 0.0321 | 0.8268 |  |  |  |  |  |  |
+| 22 | reach | roads, 72 hours | 2019 | cross-validation by year | model | 811 | 39 | 0.0481 | 0.7947 | 75.1 | 0.5194 | -0.0548 |  |  |  |
+|  | reach | roads, 72 hours | 2019 | cross-validation by year | distance to the zone | 811 | 39 | 0.0481 | 0.801 |  |  |  |  |  |  |
+| 22 | reach | roads, 168 hours | 2019 | cross-validation by year | model | 811 | 66 | 0.0814 | 0.8038 | 106.2 | 0.6215 | 0.0425 |  |  |  |
+|  | reach | roads, 168 hours | 2019 | cross-validation by year | distance to the zone | 811 | 66 | 0.0814 | 0.8172 |  |  |  |  |  |  |
+| 3 | reach | power_lines, 12 hours | 2019 | cross-validation by year | model | 1010 | 2 | 0.002 | 0.7862 | 1.4 | 1.4201 | -0.3642 |  |  |  |
+|  | reach | power_lines, 12 hours | 2019 | cross-validation by year | distance to the zone | 1010 | 2 | 0.002 | 0.9841 |  |  |  |  |  |  |
+| 3 | reach | power_lines, 24 hours | 2019 | cross-validation by year | model | 1010 | 2 | 0.002 | 0.9926 | 4.8 | 0.42 | -0.255 |  |  |  |
+|  | reach | power_lines, 24 hours | 2019 | cross-validation by year | distance to the zone | 1010 | 2 | 0.002 | 0.9841 |  |  |  |  |  |  |
+| 3 | reach | power_lines, 72 hours | 2019 | cross-validation by year | model | 1010 | 7 | 0.0069 | 0.9919 | 5.4 | 1.3027 | 0.0887 |  |  |  |
+|  | reach | power_lines, 72 hours | 2019 | cross-validation by year | distance to the zone | 1010 | 7 | 0.0069 | 0.991 |  |  |  |  |  |  |
+| 3 | reach | power_lines, 168 hours | 2019 | cross-validation by year | model | 1010 | 10 | 0.0099 | 0.9895 | 10.5 | 0.956 | 0.2344 |  |  |  |
+|  | reach | power_lines, 168 hours | 2019 | cross-validation by year | distance to the zone | 1010 | 10 | 0.0099 | 0.993 |  |  |  |  |  |  |
+| 0 | reach | protected, 12 hours | 2019 | cross-validation by year | model | 914 | 4 | 0.0044 | 0.9604 | 1.4 | 2.9549 | -0.0208 |  |  |  |
+|  | reach | protected, 12 hours | 2019 | cross-validation by year | distance to the zone | 914 | 4 | 0.0044 | 0.954 |  |  |  |  |  |  |
+| 0 | reach | protected, 24 hours | 2019 | cross-validation by year | model | 914 | 4 | 0.0044 | 0.9453 | 7.9 | 0.5062 | -0.1272 |  |  |  |
+|  | reach | protected, 24 hours | 2019 | cross-validation by year | distance to the zone | 914 | 4 | 0.0044 | 0.954 |  |  |  |  |  |  |
+| 0 | reach | protected, 72 hours | 2019 | cross-validation by year | model | 914 | 13 | 0.0142 | 0.9483 | 11.5 | 1.1287 | 0.0923 |  |  |  |
+|  | reach | protected, 72 hours | 2019 | cross-validation by year | distance to the zone | 914 | 13 | 0.0142 | 0.9714 |  |  |  |  |  |  |
+| 0 | reach | protected, 168 hours | 2019 | cross-validation by year | model | 914 | 18 | 0.0197 | 0.9185 | 20.7 | 0.8711 | 0.1141 |  |  |  |
+|  | reach | protected, 168 hours | 2019 | cross-validation by year | distance to the zone | 914 | 18 | 0.0197 | 0.9558 |  |  |  |  |  |  |
 
 ## 2020 (year before the development year)
 
@@ -1668,29 +1702,63 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 
 Configuration `15245d74f775`, run on 2026-11-29.
 
-| part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| confidence | 30 minutes | 2020 | cross-validation by year | model | 6686 | 921 | 0.1378 | 0.7174 | 711.6 | 1.2944 | 0.1045 |  |  |  |
-| confidence | 30 minutes | 2020 | cross-validation by year | percentage | 5582 | 774 | 0.1387 | 0.706 | 794.6 | 0.9741 | 0.0978 |  |  |  |
-| confidence | 30 minutes | 2020 | cross-validation by year | level of the fusion | 6686 | 921 | 0.1378 | 0.5735 |  |  |  |  |  |  |
-| confidence | 30 minutes | 2020 | cross-validation by year | number of detections | 6686 | 921 | 0.1378 | 0.6234 |  |  |  |  |  |  |
-| confidence | 24 hours | 2020 | cross-validation by year | model | 6168 | 802 | 0.13 | 0.7983 | 637.0 | 1.259 | 0.2258 |  |  |  |
-| confidence | 24 hours | 2020 | cross-validation by year | percentage | 5350 | 755 | 0.1411 | 0.8029 | 716.5 | 1.0538 | 0.2455 |  |  |  |
-| confidence | 24 hours | 2020 | cross-validation by year | level of the fusion | 6168 | 802 | 0.13 | 0.7237 |  |  |  |  |  |  |
-| confidence | 24 hours | 2020 | cross-validation by year | number of detections | 6168 | 802 | 0.13 | 0.7511 |  |  |  |  |  |  |
-| size | 30 minutes, 100 hectares | 2020 | cross-validation by year | model | 921 | 330 | 0.3583 | 0.6345 | 288.7 | 1.1429 | 0.0351 |  |  |  |
-| size | 30 minutes, 100 hectares | 2020 | cross-validation by year | number of detections | 921 | 330 | 0.3583 | 0.5197 |  |  |  |  |  |  |
-| size | 30 minutes, 1000 hectares | 2020 | cross-validation by year | model | 921 | 93 | 0.101 | 0.6857 | 80.0 | 1.1621 | 0.0443 |  |  |  |
-| size | 30 minutes, 1000 hectares | 2020 | cross-validation by year | number of detections | 921 | 93 | 0.101 | 0.5212 |  |  |  |  |  |  |
-| size | 24 hours, 100 hectares | 2020 | cross-validation by year | model | 802 | 267 | 0.3329 | 0.7554 | 246.1 | 1.085 | 0.2002 |  |  |  |
-| size | 24 hours, 100 hectares | 2020 | cross-validation by year | number of detections | 802 | 267 | 0.3329 | 0.7062 |  |  |  |  |  |  |
-| size | 24 hours, 100 hectares | 2020 | cross-validation by year | advance of the newest step | 802 | 267 | 0.3329 | 0.5513 |  |  |  |  |  |  |
-| size | 24 hours, 1000 hectares | 2020 | cross-validation by year | model | 802 | 73 | 0.091 | 0.7533 | 71.2 | 1.0255 | 0.1287 |  |  |  |
-| size | 24 hours, 1000 hectares | 2020 | cross-validation by year | number of detections | 802 | 73 | 0.091 | 0.7267 |  |  |  |  |  |  |
-| size | 24 hours, 1000 hectares | 2020 | cross-validation by year | advance of the newest step | 802 | 73 | 0.091 | 0.5827 |  |  |  |  |  |  |
-| front_chance | 30 minutes | 2020 | cross-validation by year | model | 2290 | 604 | 0.2638 | 0.8611 | 695.9 | 0.868 | 0.4085 |  |  |  |
-| front_chance | 30 minutes | 2020 | cross-validation by year | number of detections | 2290 | 604 | 0.2638 | 0.5685 |  |  |  |  |  |  |
-| front_chance | 30 minutes | 2020 | cross-validation by year | hour of the first detection | 2290 | 604 | 0.2638 | 0.8156 |  |  |  |  |  |  |
+| yes_before_moment | part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|  | confidence | 30 minutes | 2020 | cross-validation by year | model | 6686 | 921 | 0.1378 | 0.7174 | 711.6 | 1.2944 | 0.1045 |  |  |  |
+|  | confidence | 30 minutes | 2020 | cross-validation by year | percentage | 5582 | 774 | 0.1387 | 0.706 | 794.6 | 0.9741 | 0.0978 |  |  |  |
+|  | confidence | 30 minutes | 2020 | cross-validation by year | percentage, mark of the detections | 5581 | 1062 | 0.1903 | 0.7163 | 1029.3 | 1.0317 | 0.1395 |  |  |  |
+|  | confidence | 30 minutes | 2020 | cross-validation by year | level of the fusion | 6686 | 921 | 0.1378 | 0.5735 |  |  |  |  |  |  |
+|  | confidence | 30 minutes | 2020 | cross-validation by year | number of detections | 6686 | 921 | 0.1378 | 0.6234 |  |  |  |  |  |  |
+|  | confidence | 24 hours | 2020 | cross-validation by year | model | 6168 | 802 | 0.13 | 0.7983 | 637.0 | 1.259 | 0.2258 |  |  |  |
+|  | confidence | 24 hours | 2020 | cross-validation by year | percentage | 5350 | 755 | 0.1411 | 0.8029 | 716.5 | 1.0538 | 0.2455 |  |  |  |
+|  | confidence | 24 hours | 2020 | cross-validation by year | percentage, mark of the detections | 5140 | 1020 | 0.1984 | 0.8064 | 902.6 | 1.13 | 0.2878 |  |  |  |
+|  | confidence | 24 hours | 2020 | cross-validation by year | level of the fusion | 6168 | 802 | 0.13 | 0.7237 |  |  |  |  |  |  |
+|  | confidence | 24 hours | 2020 | cross-validation by year | number of detections | 6168 | 802 | 0.13 | 0.7511 |  |  |  |  |  |  |
+|  | size | 30 minutes, 100 hectares | 2020 | cross-validation by year | model | 921 | 330 | 0.3583 | 0.6345 | 288.7 | 1.1429 | 0.0351 |  |  |  |
+|  | size | 30 minutes, 100 hectares | 2020 | cross-validation by year | number of detections | 921 | 330 | 0.3583 | 0.5197 |  |  |  |  |  |  |
+|  | size | 30 minutes, 1000 hectares | 2020 | cross-validation by year | model | 921 | 93 | 0.101 | 0.6857 | 80.0 | 1.1621 | 0.0443 |  |  |  |
+|  | size | 30 minutes, 1000 hectares | 2020 | cross-validation by year | number of detections | 921 | 93 | 0.101 | 0.5212 |  |  |  |  |  |  |
+|  | size | 24 hours, 100 hectares | 2020 | cross-validation by year | model | 802 | 267 | 0.3329 | 0.7554 | 246.1 | 1.085 | 0.2002 |  |  |  |
+|  | size | 24 hours, 100 hectares | 2020 | cross-validation by year | number of detections | 802 | 267 | 0.3329 | 0.7062 |  |  |  |  |  |  |
+|  | size | 24 hours, 100 hectares | 2020 | cross-validation by year | advance of the newest step | 802 | 267 | 0.3329 | 0.5513 |  |  |  |  |  |  |
+|  | size | 24 hours, 1000 hectares | 2020 | cross-validation by year | model | 802 | 73 | 0.091 | 0.7533 | 71.2 | 1.0255 | 0.1287 |  |  |  |
+|  | size | 24 hours, 1000 hectares | 2020 | cross-validation by year | number of detections | 802 | 73 | 0.091 | 0.7267 |  |  |  |  |  |  |
+|  | size | 24 hours, 1000 hectares | 2020 | cross-validation by year | advance of the newest step | 802 | 73 | 0.091 | 0.5827 |  |  |  |  |  |  |
+|  | front_chance | 30 minutes | 2020 | cross-validation by year | model | 2290 | 604 | 0.2638 | 0.8611 | 695.9 | 0.868 | 0.4085 |  |  |  |
+|  | front_chance | 30 minutes | 2020 | cross-validation by year | number of detections | 2290 | 604 | 0.2638 | 0.5685 |  |  |  |  |  |  |
+|  | front_chance | 30 minutes | 2020 | cross-validation by year | hour of the first detection | 2290 | 604 | 0.2638 | 0.8156 |  |  |  |  |  |  |
+| 31 | reach | buildings, 12 hours | 2020 | cross-validation by year | model | 723 | 19 | 0.0263 | 0.8143 | 47.3 | 0.4013 | -0.0922 |  |  |  |
+|  | reach | buildings, 12 hours | 2020 | cross-validation by year | distance to the zone | 723 | 19 | 0.0263 | 0.7994 |  |  |  |  |  |  |
+| 31 | reach | buildings, 24 hours | 2020 | cross-validation by year | model | 723 | 36 | 0.0498 | 0.811 | 71.7 | 0.5022 | -0.0518 |  |  |  |
+|  | reach | buildings, 24 hours | 2020 | cross-validation by year | distance to the zone | 723 | 36 | 0.0498 | 0.7914 |  |  |  |  |  |  |
+| 31 | reach | buildings, 72 hours | 2020 | cross-validation by year | model | 723 | 71 | 0.0982 | 0.7535 | 109.0 | 0.6512 | 0.0042 |  |  |  |
+|  | reach | buildings, 72 hours | 2020 | cross-validation by year | distance to the zone | 723 | 71 | 0.0982 | 0.7294 |  |  |  |  |  |  |
+| 31 | reach | buildings, 168 hours | 2020 | cross-validation by year | model | 723 | 92 | 0.1272 | 0.7244 | 134.5 | 0.6838 | 0.0152 |  |  |  |
+|  | reach | buildings, 168 hours | 2020 | cross-validation by year | distance to the zone | 723 | 92 | 0.1272 | 0.7058 |  |  |  |  |  |  |
+| 21 | reach | roads, 12 hours | 2020 | cross-validation by year | model | 743 | 8 | 0.0108 | 0.8009 | 21.4 | 0.3732 | 0.0196 |  |  |  |
+|  | reach | roads, 12 hours | 2020 | cross-validation by year | distance to the zone | 743 | 8 | 0.0108 | 0.7952 |  |  |  |  |  |  |
+| 21 | reach | roads, 24 hours | 2020 | cross-validation by year | model | 743 | 19 | 0.0256 | 0.7794 | 33.6 | 0.5653 | -0.0335 |  |  |  |
+|  | reach | roads, 24 hours | 2020 | cross-validation by year | distance to the zone | 743 | 19 | 0.0256 | 0.7912 |  |  |  |  |  |  |
+| 21 | reach | roads, 72 hours | 2020 | cross-validation by year | model | 743 | 43 | 0.0579 | 0.7705 | 51.2 | 0.8398 | 0.0694 |  |  |  |
+|  | reach | roads, 72 hours | 2020 | cross-validation by year | distance to the zone | 743 | 43 | 0.0579 | 0.7408 |  |  |  |  |  |  |
+| 21 | reach | roads, 168 hours | 2020 | cross-validation by year | model | 743 | 58 | 0.0781 | 0.7779 | 78.6 | 0.7379 | 0.0733 |  |  |  |
+|  | reach | roads, 168 hours | 2020 | cross-validation by year | distance to the zone | 743 | 58 | 0.0781 | 0.7543 |  |  |  |  |  |  |
+| 1 | reach | power_lines, 12 hours | 2020 | cross-validation by year | model | 914 | 1 | 0.0011 | 0.9989 | 1.0 | 1.0239 | 0.0221 |  |  |  |
+|  | reach | power_lines, 12 hours | 2020 | cross-validation by year | distance to the zone | 914 | 1 | 0.0011 | 1.0 |  |  |  |  |  |  |
+| 1 | reach | power_lines, 24 hours | 2020 | cross-validation by year | model | 914 | 2 | 0.0022 | 0.9868 | 2.5 | 0.7881 | -0.1268 |  |  |  |
+|  | reach | power_lines, 24 hours | 2020 | cross-validation by year | distance to the zone | 914 | 2 | 0.0022 | 1.0 |  |  |  |  |  |  |
+| 1 | reach | power_lines, 72 hours | 2020 | cross-validation by year | model | 914 | 2 | 0.0022 | 0.9836 | 5.4 | 0.3732 | -0.9244 |  |  |  |
+|  | reach | power_lines, 72 hours | 2020 | cross-validation by year | distance to the zone | 914 | 2 | 0.0022 | 1.0 |  |  |  |  |  |  |
+| 1 | reach | power_lines, 168 hours | 2020 | cross-validation by year | model | 914 | 3 | 0.0033 | 0.9799 | 8.6 | 0.3493 | -0.6745 |  |  |  |
+|  | reach | power_lines, 168 hours | 2020 | cross-validation by year | distance to the zone | 914 | 3 | 0.0033 | 0.9956 |  |  |  |  |  |  |
+| 4 | reach | protected, 12 hours | 2020 | cross-validation by year | model | 804 | 2 | 0.0025 | 0.7388 | 2.1 | 0.9559 | -0.0532 |  |  |  |
+|  | reach | protected, 12 hours | 2020 | cross-validation by year | distance to the zone | 804 | 2 | 0.0025 | 0.9002 |  |  |  |  |  |  |
+| 4 | reach | protected, 24 hours | 2020 | cross-validation by year | model | 804 | 4 | 0.005 | 0.8395 | 5.3 | 0.7552 | 0.043 |  |  |  |
+|  | reach | protected, 24 hours | 2020 | cross-validation by year | distance to the zone | 804 | 4 | 0.005 | 0.9491 |  |  |  |  |  |  |
+| 4 | reach | protected, 72 hours | 2020 | cross-validation by year | model | 804 | 5 | 0.0062 | 0.9482 | 8.5 | 0.5894 | 0.1103 |  |  |  |
+|  | reach | protected, 72 hours | 2020 | cross-validation by year | distance to the zone | 804 | 5 | 0.0062 | 0.9476 |  |  |  |  |  |  |
+| 4 | reach | protected, 168 hours | 2020 | cross-validation by year | model | 804 | 10 | 0.0124 | 0.9467 | 13.2 | 0.7551 | 0.0455 |  |  |  |
+|  | reach | protected, 168 hours | 2020 | cross-validation by year | distance to the zone | 804 | 10 | 0.0124 | 0.9572 |  |  |  |  |  |  |
 
 ## 2021 (year before the development year)
 
@@ -2670,29 +2738,63 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 
 Configuration `15245d74f775`, run on 2026-11-29.
 
-| part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| confidence | 30 minutes | 2021 | cross-validation by year | model | 3558 | 423 | 0.1189 | 0.7701 | 401.9 | 1.0524 | 0.1416 |  |  |  |
-| confidence | 30 minutes | 2021 | cross-validation by year | percentage | 2929 | 317 | 0.1082 | 0.7735 | 331.8 | 0.9554 | 0.1468 |  |  |  |
-| confidence | 30 minutes | 2021 | cross-validation by year | level of the fusion | 3558 | 423 | 0.1189 | 0.5832 |  |  |  |  |  |  |
-| confidence | 30 minutes | 2021 | cross-validation by year | number of detections | 3558 | 423 | 0.1189 | 0.607 |  |  |  |  |  |  |
-| confidence | 24 hours | 2021 | cross-validation by year | model | 3408 | 378 | 0.1109 | 0.7964 | 375.7 | 1.006 | 0.2105 |  |  |  |
-| confidence | 24 hours | 2021 | cross-validation by year | percentage | 2990 | 338 | 0.113 | 0.8212 | 362.7 | 0.9319 | 0.236 |  |  |  |
-| confidence | 24 hours | 2021 | cross-validation by year | level of the fusion | 3408 | 378 | 0.1109 | 0.6729 |  |  |  |  |  |  |
-| confidence | 24 hours | 2021 | cross-validation by year | number of detections | 3408 | 378 | 0.1109 | 0.705 |  |  |  |  |  |  |
-| size | 30 minutes, 100 hectares | 2021 | cross-validation by year | model | 423 | 160 | 0.3783 | 0.6783 | 157.5 | 1.0162 | 0.0979 |  |  |  |
-| size | 30 minutes, 100 hectares | 2021 | cross-validation by year | number of detections | 423 | 160 | 0.3783 | 0.5696 |  |  |  |  |  |  |
-| size | 30 minutes, 1000 hectares | 2021 | cross-validation by year | model | 423 | 49 | 0.1158 | 0.7519 | 48.3 | 1.0145 | 0.1127 |  |  |  |
-| size | 30 minutes, 1000 hectares | 2021 | cross-validation by year | number of detections | 423 | 49 | 0.1158 | 0.5727 |  |  |  |  |  |  |
-| size | 24 hours, 100 hectares | 2021 | cross-validation by year | model | 378 | 135 | 0.3571 | 0.7317 | 128.1 | 1.054 | 0.1658 |  |  |  |
-| size | 24 hours, 100 hectares | 2021 | cross-validation by year | number of detections | 378 | 135 | 0.3571 | 0.7174 |  |  |  |  |  |  |
-| size | 24 hours, 100 hectares | 2021 | cross-validation by year | advance of the newest step | 378 | 135 | 0.3571 | 0.5635 |  |  |  |  |  |  |
-| size | 24 hours, 1000 hectares | 2021 | cross-validation by year | model | 378 | 40 | 0.1058 | 0.7976 | 40.1 | 0.9979 | 0.1573 |  |  |  |
-| size | 24 hours, 1000 hectares | 2021 | cross-validation by year | number of detections | 378 | 40 | 0.1058 | 0.7315 |  |  |  |  |  |  |
-| size | 24 hours, 1000 hectares | 2021 | cross-validation by year | advance of the newest step | 378 | 40 | 0.1058 | 0.549 |  |  |  |  |  |  |
-| front_chance | 30 minutes | 2021 | cross-validation by year | model | 1024 | 447 | 0.4365 | 0.8675 | 390.1 | 1.1459 | 0.4354 |  |  |  |
-| front_chance | 30 minutes | 2021 | cross-validation by year | number of detections | 1024 | 447 | 0.4365 | 0.6119 |  |  |  |  |  |  |
-| front_chance | 30 minutes | 2021 | cross-validation by year | hour of the first detection | 1024 | 447 | 0.4365 | 0.7825 |  |  |  |  |  |  |
+| yes_before_moment | part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|  | confidence | 30 minutes | 2021 | cross-validation by year | model | 3558 | 423 | 0.1189 | 0.7701 | 401.9 | 1.0524 | 0.1416 |  |  |  |
+|  | confidence | 30 minutes | 2021 | cross-validation by year | percentage | 2929 | 317 | 0.1082 | 0.7735 | 331.8 | 0.9554 | 0.1468 |  |  |  |
+|  | confidence | 30 minutes | 2021 | cross-validation by year | percentage, mark of the detections | 2476 | 375 | 0.1515 | 0.7742 | 393.5 | 0.9529 | 0.1667 |  |  |  |
+|  | confidence | 30 minutes | 2021 | cross-validation by year | level of the fusion | 3558 | 423 | 0.1189 | 0.5832 |  |  |  |  |  |  |
+|  | confidence | 30 minutes | 2021 | cross-validation by year | number of detections | 3558 | 423 | 0.1189 | 0.607 |  |  |  |  |  |  |
+|  | confidence | 24 hours | 2021 | cross-validation by year | model | 3408 | 378 | 0.1109 | 0.7964 | 375.7 | 1.006 | 0.2105 |  |  |  |
+|  | confidence | 24 hours | 2021 | cross-validation by year | percentage | 2990 | 338 | 0.113 | 0.8212 | 362.7 | 0.9319 | 0.236 |  |  |  |
+|  | confidence | 24 hours | 2021 | cross-validation by year | percentage, mark of the detections | 2469 | 415 | 0.1681 | 0.8435 | 415.1 | 0.9997 | 0.312 |  |  |  |
+|  | confidence | 24 hours | 2021 | cross-validation by year | level of the fusion | 3408 | 378 | 0.1109 | 0.6729 |  |  |  |  |  |  |
+|  | confidence | 24 hours | 2021 | cross-validation by year | number of detections | 3408 | 378 | 0.1109 | 0.705 |  |  |  |  |  |  |
+|  | size | 30 minutes, 100 hectares | 2021 | cross-validation by year | model | 423 | 160 | 0.3783 | 0.6783 | 157.5 | 1.0162 | 0.0979 |  |  |  |
+|  | size | 30 minutes, 100 hectares | 2021 | cross-validation by year | number of detections | 423 | 160 | 0.3783 | 0.5696 |  |  |  |  |  |  |
+|  | size | 30 minutes, 1000 hectares | 2021 | cross-validation by year | model | 423 | 49 | 0.1158 | 0.7519 | 48.3 | 1.0145 | 0.1127 |  |  |  |
+|  | size | 30 minutes, 1000 hectares | 2021 | cross-validation by year | number of detections | 423 | 49 | 0.1158 | 0.5727 |  |  |  |  |  |  |
+|  | size | 24 hours, 100 hectares | 2021 | cross-validation by year | model | 378 | 135 | 0.3571 | 0.7317 | 128.1 | 1.054 | 0.1658 |  |  |  |
+|  | size | 24 hours, 100 hectares | 2021 | cross-validation by year | number of detections | 378 | 135 | 0.3571 | 0.7174 |  |  |  |  |  |  |
+|  | size | 24 hours, 100 hectares | 2021 | cross-validation by year | advance of the newest step | 378 | 135 | 0.3571 | 0.5635 |  |  |  |  |  |  |
+|  | size | 24 hours, 1000 hectares | 2021 | cross-validation by year | model | 378 | 40 | 0.1058 | 0.7976 | 40.1 | 0.9979 | 0.1573 |  |  |  |
+|  | size | 24 hours, 1000 hectares | 2021 | cross-validation by year | number of detections | 378 | 40 | 0.1058 | 0.7315 |  |  |  |  |  |  |
+|  | size | 24 hours, 1000 hectares | 2021 | cross-validation by year | advance of the newest step | 378 | 40 | 0.1058 | 0.549 |  |  |  |  |  |  |
+|  | front_chance | 30 minutes | 2021 | cross-validation by year | model | 1024 | 447 | 0.4365 | 0.8675 | 390.1 | 1.1459 | 0.4354 |  |  |  |
+|  | front_chance | 30 minutes | 2021 | cross-validation by year | number of detections | 1024 | 447 | 0.4365 | 0.6119 |  |  |  |  |  |  |
+|  | front_chance | 30 minutes | 2021 | cross-validation by year | hour of the first detection | 1024 | 447 | 0.4365 | 0.7825 |  |  |  |  |  |  |
+| 13 | reach | buildings, 12 hours | 2021 | cross-validation by year | model | 340 | 7 | 0.0206 | 0.8331 | 23.7 | 0.295 | -0.062 |  |  |  |
+|  | reach | buildings, 12 hours | 2021 | cross-validation by year | distance to the zone | 340 | 7 | 0.0206 | 0.7087 |  |  |  |  |  |  |
+| 13 | reach | buildings, 24 hours | 2021 | cross-validation by year | model | 340 | 20 | 0.0588 | 0.8015 | 32.9 | 0.6088 | 0.0926 |  |  |  |
+|  | reach | buildings, 24 hours | 2021 | cross-validation by year | distance to the zone | 340 | 20 | 0.0588 | 0.7265 |  |  |  |  |  |  |
+| 13 | reach | buildings, 72 hours | 2021 | cross-validation by year | model | 340 | 34 | 0.1 | 0.8256 | 51.6 | 0.6586 | 0.1674 |  |  |  |
+|  | reach | buildings, 72 hours | 2021 | cross-validation by year | distance to the zone | 340 | 34 | 0.1 | 0.7054 |  |  |  |  |  |  |
+| 13 | reach | buildings, 168 hours | 2021 | cross-validation by year | model | 340 | 45 | 0.1324 | 0.7896 | 64.4 | 0.6991 | 0.1461 |  |  |  |
+|  | reach | buildings, 168 hours | 2021 | cross-validation by year | distance to the zone | 340 | 45 | 0.1324 | 0.6812 |  |  |  |  |  |  |
+| 5 | reach | roads, 12 hours | 2021 | cross-validation by year | model | 341 | 3 | 0.0088 | 0.7899 | 9.5 | 0.3161 | -0.1957 |  |  |  |
+|  | reach | roads, 12 hours | 2021 | cross-validation by year | distance to the zone | 341 | 3 | 0.0088 | 0.8713 |  |  |  |  |  |  |
+| 5 | reach | roads, 24 hours | 2021 | cross-validation by year | model | 341 | 12 | 0.0352 | 0.863 | 15.4 | 0.7776 | 0.0238 |  |  |  |
+|  | reach | roads, 24 hours | 2021 | cross-validation by year | distance to the zone | 341 | 12 | 0.0352 | 0.8394 |  |  |  |  |  |  |
+| 5 | reach | roads, 72 hours | 2021 | cross-validation by year | model | 341 | 22 | 0.0645 | 0.8786 | 23.0 | 0.9568 | 0.1383 |  |  |  |
+|  | reach | roads, 72 hours | 2021 | cross-validation by year | distance to the zone | 341 | 22 | 0.0645 | 0.8459 |  |  |  |  |  |  |
+| 5 | reach | roads, 168 hours | 2021 | cross-validation by year | model | 341 | 36 | 0.1056 | 0.8418 | 31.9 | 1.1302 | 0.1617 |  |  |  |
+|  | reach | roads, 168 hours | 2021 | cross-validation by year | distance to the zone | 341 | 36 | 0.1056 | 0.7985 |  |  |  |  |  |  |
+| 0 | reach | power_lines, 12 hours | 2021 | cross-validation by year | model | 416 | 0 | 0.0 |  | 0.8 | 0.0 | -11.6554 |  |  |  |
+|  | reach | power_lines, 12 hours | 2021 | cross-validation by year | distance to the zone | 416 | 0 | 0.0 |  |  |  |  |  |  |  |
+| 0 | reach | power_lines, 24 hours | 2021 | cross-validation by year | model | 416 | 1 | 0.0024 | 0.9783 | 1.9 | 0.5179 | -0.2679 |  |  |  |
+|  | reach | power_lines, 24 hours | 2021 | cross-validation by year | distance to the zone | 416 | 1 | 0.0024 | 0.9783 |  |  |  |  |  |  |
+| 0 | reach | power_lines, 72 hours | 2021 | cross-validation by year | model | 416 | 1 | 0.0024 | 0.9759 | 2.4 | 0.4097 | -0.6469 |  |  |  |
+|  | reach | power_lines, 72 hours | 2021 | cross-validation by year | distance to the zone | 416 | 1 | 0.0024 | 0.9783 |  |  |  |  |  |  |
+| 0 | reach | power_lines, 168 hours | 2021 | cross-validation by year | model | 416 | 2 | 0.0048 | 0.971 | 4.7 | 0.4243 | -0.6977 |  |  |  |
+|  | reach | power_lines, 168 hours | 2021 | cross-validation by year | distance to the zone | 416 | 2 | 0.0048 | 0.9336 |  |  |  |  |  |  |
+| 1 | reach | protected, 12 hours | 2021 | cross-validation by year | model | 334 | 0 | 0.0 |  | 1.7 | 0.0 | -13.526 |  |  |  |
+|  | reach | protected, 12 hours | 2021 | cross-validation by year | distance to the zone | 334 | 0 | 0.0 |  |  |  |  |  |  |  |
+| 1 | reach | protected, 24 hours | 2021 | cross-validation by year | model | 334 | 3 | 0.009 | 0.9688 | 3.1 | 0.9675 | -0.0134 |  |  |  |
+|  | reach | protected, 24 hours | 2021 | cross-validation by year | distance to the zone | 334 | 3 | 0.009 | 0.9567 |  |  |  |  |  |  |
+| 1 | reach | protected, 72 hours | 2021 | cross-validation by year | model | 334 | 4 | 0.012 | 0.9432 | 4.6 | 0.8674 | 0.0001 |  |  |  |
+|  | reach | protected, 72 hours | 2021 | cross-validation by year | distance to the zone | 334 | 4 | 0.012 | 0.9417 |  |  |  |  |  |  |
+| 1 | reach | protected, 168 hours | 2021 | cross-validation by year | model | 334 | 8 | 0.024 | 0.9517 | 7.1 | 1.1262 | 0.1681 |  |  |  |
+|  | reach | protected, 168 hours | 2021 | cross-validation by year | distance to the zone | 334 | 8 | 0.024 | 0.935 |  |  |  |  |  |  |
 
 ## 2022 (year before the development year)
 
@@ -3672,29 +3774,63 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 
 Configuration `15245d74f775`, run on 2026-11-29.
 
-| part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| confidence | 30 minutes | 2022 | cross-validation by year | model | 2931 | 241 | 0.0822 | 0.8129 | 314.6 | 0.7661 | 0.1737 |  |  |  |
-| confidence | 30 minutes | 2022 | cross-validation by year | percentage | 2570 | 203 | 0.079 | 0.814 | 243.7 | 0.8329 | 0.1848 |  |  |  |
-| confidence | 30 minutes | 2022 | cross-validation by year | level of the fusion | 2931 | 241 | 0.0822 | 0.5868 |  |  |  |  |  |  |
-| confidence | 30 minutes | 2022 | cross-validation by year | number of detections | 2931 | 241 | 0.0822 | 0.5886 |  |  |  |  |  |  |
-| confidence | 24 hours | 2022 | cross-validation by year | model | 2872 | 227 | 0.079 | 0.8379 | 272.7 | 0.8325 | 0.2428 |  |  |  |
-| confidence | 24 hours | 2022 | cross-validation by year | percentage | 2619 | 216 | 0.0825 | 0.8463 | 242.7 | 0.8901 | 0.2544 |  |  |  |
-| confidence | 24 hours | 2022 | cross-validation by year | level of the fusion | 2872 | 227 | 0.079 | 0.6777 |  |  |  |  |  |  |
-| confidence | 24 hours | 2022 | cross-validation by year | number of detections | 2872 | 227 | 0.079 | 0.706 |  |  |  |  |  |  |
-| size | 30 minutes, 100 hectares | 2022 | cross-validation by year | model | 241 | 83 | 0.3444 | 0.6893 | 91.8 | 0.9043 | 0.1131 |  |  |  |
-| size | 30 minutes, 100 hectares | 2022 | cross-validation by year | number of detections | 241 | 83 | 0.3444 | 0.5232 |  |  |  |  |  |  |
-| size | 30 minutes, 1000 hectares | 2022 | cross-validation by year | model | 241 | 28 | 0.1162 | 0.758 | 26.4 | 1.0612 | 0.1094 |  |  |  |
-| size | 30 minutes, 1000 hectares | 2022 | cross-validation by year | number of detections | 241 | 28 | 0.1162 | 0.5953 |  |  |  |  |  |  |
-| size | 24 hours, 100 hectares | 2022 | cross-validation by year | model | 227 | 75 | 0.3304 | 0.7847 | 78.4 | 0.957 | 0.2383 |  |  |  |
-| size | 24 hours, 100 hectares | 2022 | cross-validation by year | number of detections | 227 | 75 | 0.3304 | 0.7298 |  |  |  |  |  |  |
-| size | 24 hours, 100 hectares | 2022 | cross-validation by year | advance of the newest step | 227 | 75 | 0.3304 | 0.5527 |  |  |  |  |  |  |
-| size | 24 hours, 1000 hectares | 2022 | cross-validation by year | model | 227 | 24 | 0.1057 | 0.8578 | 22.3 | 1.0774 | 0.1941 |  |  |  |
-| size | 24 hours, 1000 hectares | 2022 | cross-validation by year | number of detections | 227 | 24 | 0.1057 | 0.7895 |  |  |  |  |  |  |
-| size | 24 hours, 1000 hectares | 2022 | cross-validation by year | advance of the newest step | 227 | 24 | 0.1057 | 0.5827 |  |  |  |  |  |  |
-| front_chance | 30 minutes | 2022 | cross-validation by year | model | 953 | 404 | 0.4239 | 0.734 | 362.3 | 1.1151 | 0.1615 |  |  |  |
-| front_chance | 30 minutes | 2022 | cross-validation by year | number of detections | 953 | 404 | 0.4239 | 0.6163 |  |  |  |  |  |  |
-| front_chance | 30 minutes | 2022 | cross-validation by year | hour of the first detection | 953 | 404 | 0.4239 | 0.6313 |  |  |  |  |  |  |
+| yes_before_moment | part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|  | confidence | 30 minutes | 2022 | cross-validation by year | model | 2931 | 241 | 0.0822 | 0.8129 | 314.6 | 0.7661 | 0.1737 |  |  |  |
+|  | confidence | 30 minutes | 2022 | cross-validation by year | percentage | 2570 | 203 | 0.079 | 0.814 | 243.7 | 0.8329 | 0.1848 |  |  |  |
+|  | confidence | 30 minutes | 2022 | cross-validation by year | percentage, mark of the detections | 1959 | 207 | 0.1057 | 0.8191 | 225.4 | 0.9183 | 0.1934 |  |  |  |
+|  | confidence | 30 minutes | 2022 | cross-validation by year | level of the fusion | 2931 | 241 | 0.0822 | 0.5868 |  |  |  |  |  |  |
+|  | confidence | 30 minutes | 2022 | cross-validation by year | number of detections | 2931 | 241 | 0.0822 | 0.5886 |  |  |  |  |  |  |
+|  | confidence | 24 hours | 2022 | cross-validation by year | model | 2872 | 227 | 0.079 | 0.8379 | 272.7 | 0.8325 | 0.2428 |  |  |  |
+|  | confidence | 24 hours | 2022 | cross-validation by year | percentage | 2619 | 216 | 0.0825 | 0.8463 | 242.7 | 0.8901 | 0.2544 |  |  |  |
+|  | confidence | 24 hours | 2022 | cross-validation by year | percentage, mark of the detections | 1926 | 216 | 0.1121 | 0.8647 | 215.3 | 1.0034 | 0.3195 |  |  |  |
+|  | confidence | 24 hours | 2022 | cross-validation by year | level of the fusion | 2872 | 227 | 0.079 | 0.6777 |  |  |  |  |  |  |
+|  | confidence | 24 hours | 2022 | cross-validation by year | number of detections | 2872 | 227 | 0.079 | 0.706 |  |  |  |  |  |  |
+|  | size | 30 minutes, 100 hectares | 2022 | cross-validation by year | model | 241 | 83 | 0.3444 | 0.6893 | 91.8 | 0.9043 | 0.1131 |  |  |  |
+|  | size | 30 minutes, 100 hectares | 2022 | cross-validation by year | number of detections | 241 | 83 | 0.3444 | 0.5232 |  |  |  |  |  |  |
+|  | size | 30 minutes, 1000 hectares | 2022 | cross-validation by year | model | 241 | 28 | 0.1162 | 0.758 | 26.4 | 1.0612 | 0.1094 |  |  |  |
+|  | size | 30 minutes, 1000 hectares | 2022 | cross-validation by year | number of detections | 241 | 28 | 0.1162 | 0.5953 |  |  |  |  |  |  |
+|  | size | 24 hours, 100 hectares | 2022 | cross-validation by year | model | 227 | 75 | 0.3304 | 0.7847 | 78.4 | 0.957 | 0.2383 |  |  |  |
+|  | size | 24 hours, 100 hectares | 2022 | cross-validation by year | number of detections | 227 | 75 | 0.3304 | 0.7298 |  |  |  |  |  |  |
+|  | size | 24 hours, 100 hectares | 2022 | cross-validation by year | advance of the newest step | 227 | 75 | 0.3304 | 0.5527 |  |  |  |  |  |  |
+|  | size | 24 hours, 1000 hectares | 2022 | cross-validation by year | model | 227 | 24 | 0.1057 | 0.8578 | 22.3 | 1.0774 | 0.1941 |  |  |  |
+|  | size | 24 hours, 1000 hectares | 2022 | cross-validation by year | number of detections | 227 | 24 | 0.1057 | 0.7895 |  |  |  |  |  |  |
+|  | size | 24 hours, 1000 hectares | 2022 | cross-validation by year | advance of the newest step | 227 | 24 | 0.1057 | 0.5827 |  |  |  |  |  |  |
+|  | front_chance | 30 minutes | 2022 | cross-validation by year | model | 953 | 404 | 0.4239 | 0.734 | 362.3 | 1.1151 | 0.1615 |  |  |  |
+|  | front_chance | 30 minutes | 2022 | cross-validation by year | number of detections | 953 | 404 | 0.4239 | 0.6163 |  |  |  |  |  |  |
+|  | front_chance | 30 minutes | 2022 | cross-validation by year | hour of the first detection | 953 | 404 | 0.4239 | 0.6313 |  |  |  |  |  |  |
+| 4 | reach | buildings, 12 hours | 2022 | cross-validation by year | model | 196 | 8 | 0.0408 | 0.8491 | 11.8 | 0.6782 | 0.0576 |  |  |  |
+|  | reach | buildings, 12 hours | 2022 | cross-validation by year | distance to the zone | 196 | 8 | 0.0408 | 0.7517 |  |  |  |  |  |  |
+| 4 | reach | buildings, 24 hours | 2022 | cross-validation by year | model | 196 | 15 | 0.0765 | 0.8118 | 18.1 | 0.827 | 0.0976 |  |  |  |
+|  | reach | buildings, 24 hours | 2022 | cross-validation by year | distance to the zone | 196 | 15 | 0.0765 | 0.7401 |  |  |  |  |  |  |
+| 4 | reach | buildings, 72 hours | 2022 | cross-validation by year | model | 196 | 27 | 0.1378 | 0.7895 | 26.1 | 1.0359 | 0.1368 |  |  |  |
+|  | reach | buildings, 72 hours | 2022 | cross-validation by year | distance to the zone | 196 | 27 | 0.1378 | 0.7512 |  |  |  |  |  |  |
+| 4 | reach | buildings, 168 hours | 2022 | cross-validation by year | model | 196 | 33 | 0.1684 | 0.7628 | 32.8 | 1.0062 | 0.1223 |  |  |  |
+|  | reach | buildings, 168 hours | 2022 | cross-validation by year | distance to the zone | 196 | 33 | 0.1684 | 0.7368 |  |  |  |  |  |  |
+| 3 | reach | roads, 12 hours | 2022 | cross-validation by year | model | 210 | 2 | 0.0095 | 0.8221 | 6.9 | 0.2885 | 0.0143 |  |  |  |
+|  | reach | roads, 12 hours | 2022 | cross-validation by year | distance to the zone | 210 | 2 | 0.0095 | 0.8438 |  |  |  |  |  |  |
+| 3 | reach | roads, 24 hours | 2022 | cross-validation by year | model | 210 | 7 | 0.0333 | 0.8385 | 9.9 | 0.7083 | 0.0291 |  |  |  |
+|  | reach | roads, 24 hours | 2022 | cross-validation by year | distance to the zone | 210 | 7 | 0.0333 | 0.8058 |  |  |  |  |  |  |
+| 3 | reach | roads, 72 hours | 2022 | cross-validation by year | model | 210 | 11 | 0.0524 | 0.8264 | 15.1 | 0.7288 | 0.0709 |  |  |  |
+|  | reach | roads, 72 hours | 2022 | cross-validation by year | distance to the zone | 210 | 11 | 0.0524 | 0.8088 |  |  |  |  |  |  |
+| 3 | reach | roads, 168 hours | 2022 | cross-validation by year | model | 210 | 13 | 0.0619 | 0.8219 | 19.7 | 0.661 | 0.0626 |  |  |  |
+|  | reach | roads, 168 hours | 2022 | cross-validation by year | distance to the zone | 210 | 13 | 0.0619 | 0.8231 |  |  |  |  |  |  |
+| 0 | reach | power_lines, 12 hours | 2022 | cross-validation by year | model | 238 | 1 | 0.0042 | 0.9852 | 1.0 | 1.0201 | -0.0332 |  |  |  |
+|  | reach | power_lines, 12 hours | 2022 | cross-validation by year | distance to the zone | 238 | 1 | 0.0042 | 0.9789 |  |  |  |  |  |  |
+| 0 | reach | power_lines, 24 hours | 2022 | cross-validation by year | model | 238 | 2 | 0.0084 | 0.9852 | 1.6 | 1.2801 | 0.1371 |  |  |  |
+|  | reach | power_lines, 24 hours | 2022 | cross-validation by year | distance to the zone | 238 | 2 | 0.0084 | 0.9894 |  |  |  |  |  |  |
+| 0 | reach | power_lines, 72 hours | 2022 | cross-validation by year | model | 238 | 3 | 0.0126 | 0.9894 | 2.2 | 1.3489 | 0.314 |  |  |  |
+|  | reach | power_lines, 72 hours | 2022 | cross-validation by year | distance to the zone | 238 | 3 | 0.0126 | 0.9929 |  |  |  |  |  |  |
+| 0 | reach | power_lines, 168 hours | 2022 | cross-validation by year | model | 238 | 4 | 0.0168 | 0.9979 | 2.9 | 1.3647 | 0.5819 |  |  |  |
+|  | reach | power_lines, 168 hours | 2022 | cross-validation by year | distance to the zone | 238 | 4 | 0.0168 | 0.9947 |  |  |  |  |  |  |
+| 0 | reach | protected, 12 hours | 2022 | cross-validation by year | model | 184 | 1 | 0.0054 | 0.9781 | 0.9 | 1.0554 | 0.0596 |  |  |  |
+|  | reach | protected, 12 hours | 2022 | cross-validation by year | distance to the zone | 184 | 1 | 0.0054 | 0.9918 |  |  |  |  |  |  |
+| 0 | reach | protected, 24 hours | 2022 | cross-validation by year | model | 184 | 5 | 0.0272 | 0.9341 | 1.6 | 3.1371 | 0.0401 |  |  |  |
+|  | reach | protected, 24 hours | 2022 | cross-validation by year | distance to the zone | 184 | 5 | 0.0272 | 0.9525 |  |  |  |  |  |  |
+| 0 | reach | protected, 72 hours | 2022 | cross-validation by year | model | 184 | 5 | 0.0272 | 0.9419 | 3.4 | 1.4872 | 0.1394 |  |  |  |
+|  | reach | protected, 72 hours | 2022 | cross-validation by year | distance to the zone | 184 | 5 | 0.0272 | 0.9525 |  |  |  |  |  |  |
+| 0 | reach | protected, 168 hours | 2022 | cross-validation by year | model | 184 | 8 | 0.0435 | 0.9609 | 5.3 | 1.5193 | 0.2697 |  |  |  |
+|  | reach | protected, 168 hours | 2022 | cross-validation by year | distance to the zone | 184 | 8 | 0.0435 | 0.9719 |  |  |  |  |  |  |
 
 ## 2023 (development year)
 
@@ -5146,29 +5282,63 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 
 Configuration `15245d74f775`, run on 2026-11-29.
 
-| part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| confidence | 30 minutes | 2023 | cross-validation by year | model | 5568 | 237 | 0.0426 | 0.7829 | 700.4 | 0.3384 | -0.0422 |  |  |  |
-| confidence | 30 minutes | 2023 | cross-validation by year | percentage | 2811 | 196 | 0.0697 | 0.7719 | 280.0 | 0.6999 | 0.0977 |  |  |  |
-| confidence | 30 minutes | 2023 | cross-validation by year | level of the fusion | 5568 | 237 | 0.0426 | 0.6081 |  |  |  |  |  |  |
-| confidence | 30 minutes | 2023 | cross-validation by year | number of detections | 5568 | 237 | 0.0426 | 0.6234 |  |  |  |  |  |  |
-| confidence | 24 hours | 2023 | cross-validation by year | model | 4925 | 210 | 0.0426 | 0.8683 | 517.8 | 0.4056 | 0.134 |  |  |  |
-| confidence | 24 hours | 2023 | cross-validation by year | percentage | 2771 | 191 | 0.0689 | 0.86 | 283.7 | 0.6733 | 0.1941 |  |  |  |
-| confidence | 24 hours | 2023 | cross-validation by year | level of the fusion | 4925 | 210 | 0.0426 | 0.7836 |  |  |  |  |  |  |
-| confidence | 24 hours | 2023 | cross-validation by year | number of detections | 4925 | 210 | 0.0426 | 0.7876 |  |  |  |  |  |  |
-| size | 30 minutes, 100 hectares | 2023 | cross-validation by year | model | 237 | 80 | 0.3376 | 0.584 | 105.6 | 0.7575 | -0.0627 |  |  |  |
-| size | 30 minutes, 100 hectares | 2023 | cross-validation by year | number of detections | 237 | 80 | 0.3376 | 0.5282 |  |  |  |  |  |  |
-| size | 30 minutes, 1000 hectares | 2023 | cross-validation by year | model | 237 | 26 | 0.1097 | 0.6996 | 38.5 | 0.6746 | -0.015 |  |  |  |
-| size | 30 minutes, 1000 hectares | 2023 | cross-validation by year | number of detections | 237 | 26 | 0.1097 | 0.4683 |  |  |  |  |  |  |
-| size | 24 hours, 100 hectares | 2023 | cross-validation by year | model | 210 | 71 | 0.3381 | 0.7073 | 95.4 | 0.7441 | 0.0486 |  |  |  |
-| size | 24 hours, 100 hectares | 2023 | cross-validation by year | number of detections | 210 | 71 | 0.3381 | 0.6663 |  |  |  |  |  |  |
-| size | 24 hours, 100 hectares | 2023 | cross-validation by year | advance of the newest step | 210 | 71 | 0.3381 | 0.5186 |  |  |  |  |  |  |
-| size | 24 hours, 1000 hectares | 2023 | cross-validation by year | model | 210 | 24 | 0.1143 | 0.7216 | 35.6 | 0.675 | -0.0237 |  |  |  |
-| size | 24 hours, 1000 hectares | 2023 | cross-validation by year | number of detections | 210 | 24 | 0.1143 | 0.6334 |  |  |  |  |  |  |
-| size | 24 hours, 1000 hectares | 2023 | cross-validation by year | advance of the newest step | 210 | 24 | 0.1143 | 0.5233 |  |  |  |  |  |  |
-| front_chance | 30 minutes | 2023 | cross-validation by year | model | 4668 | 867 | 0.1857 | 0.7999 | 1170.7 | 0.7406 | 0.3159 |  |  |  |
-| front_chance | 30 minutes | 2023 | cross-validation by year | number of detections | 4668 | 867 | 0.1857 | 0.5814 |  |  |  |  |  |  |
-| front_chance | 30 minutes | 2023 | cross-validation by year | hour of the first detection | 4668 | 867 | 0.1857 | 0.6016 |  |  |  |  |  |  |
+| yes_before_moment | part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|  | confidence | 30 minutes | 2023 | cross-validation by year | model | 5568 | 237 | 0.0426 | 0.7829 | 700.4 | 0.3384 | -0.0422 |  |  |  |
+|  | confidence | 30 minutes | 2023 | cross-validation by year | percentage | 2811 | 196 | 0.0697 | 0.7719 | 280.0 | 0.6999 | 0.0977 |  |  |  |
+|  | confidence | 30 minutes | 2023 | cross-validation by year | percentage, mark of the detections | 1892 | 184 | 0.0973 | 0.7984 | 230.4 | 0.7985 | 0.124 |  |  |  |
+|  | confidence | 30 minutes | 2023 | cross-validation by year | level of the fusion | 5568 | 237 | 0.0426 | 0.6081 |  |  |  |  |  |  |
+|  | confidence | 30 minutes | 2023 | cross-validation by year | number of detections | 5568 | 237 | 0.0426 | 0.6234 |  |  |  |  |  |  |
+|  | confidence | 24 hours | 2023 | cross-validation by year | model | 4925 | 210 | 0.0426 | 0.8683 | 517.8 | 0.4056 | 0.134 |  |  |  |
+|  | confidence | 24 hours | 2023 | cross-validation by year | percentage | 2771 | 191 | 0.0689 | 0.86 | 283.7 | 0.6733 | 0.1941 |  |  |  |
+|  | confidence | 24 hours | 2023 | cross-validation by year | percentage, mark of the detections | 1778 | 169 | 0.0951 | 0.8754 | 225.8 | 0.7484 | 0.2277 |  |  |  |
+|  | confidence | 24 hours | 2023 | cross-validation by year | level of the fusion | 4925 | 210 | 0.0426 | 0.7836 |  |  |  |  |  |  |
+|  | confidence | 24 hours | 2023 | cross-validation by year | number of detections | 4925 | 210 | 0.0426 | 0.7876 |  |  |  |  |  |  |
+|  | size | 30 minutes, 100 hectares | 2023 | cross-validation by year | model | 237 | 80 | 0.3376 | 0.584 | 105.6 | 0.7575 | -0.0627 |  |  |  |
+|  | size | 30 minutes, 100 hectares | 2023 | cross-validation by year | number of detections | 237 | 80 | 0.3376 | 0.5282 |  |  |  |  |  |  |
+|  | size | 30 minutes, 1000 hectares | 2023 | cross-validation by year | model | 237 | 26 | 0.1097 | 0.6996 | 38.5 | 0.6746 | -0.015 |  |  |  |
+|  | size | 30 minutes, 1000 hectares | 2023 | cross-validation by year | number of detections | 237 | 26 | 0.1097 | 0.4683 |  |  |  |  |  |  |
+|  | size | 24 hours, 100 hectares | 2023 | cross-validation by year | model | 210 | 71 | 0.3381 | 0.7073 | 95.4 | 0.7441 | 0.0486 |  |  |  |
+|  | size | 24 hours, 100 hectares | 2023 | cross-validation by year | number of detections | 210 | 71 | 0.3381 | 0.6663 |  |  |  |  |  |  |
+|  | size | 24 hours, 100 hectares | 2023 | cross-validation by year | advance of the newest step | 210 | 71 | 0.3381 | 0.5186 |  |  |  |  |  |  |
+|  | size | 24 hours, 1000 hectares | 2023 | cross-validation by year | model | 210 | 24 | 0.1143 | 0.7216 | 35.6 | 0.675 | -0.0237 |  |  |  |
+|  | size | 24 hours, 1000 hectares | 2023 | cross-validation by year | number of detections | 210 | 24 | 0.1143 | 0.6334 |  |  |  |  |  |  |
+|  | size | 24 hours, 1000 hectares | 2023 | cross-validation by year | advance of the newest step | 210 | 24 | 0.1143 | 0.5233 |  |  |  |  |  |  |
+|  | front_chance | 30 minutes | 2023 | cross-validation by year | model | 4668 | 867 | 0.1857 | 0.7999 | 1170.7 | 0.7406 | 0.3159 |  |  |  |
+|  | front_chance | 30 minutes | 2023 | cross-validation by year | number of detections | 4668 | 867 | 0.1857 | 0.5814 |  |  |  |  |  |  |
+|  | front_chance | 30 minutes | 2023 | cross-validation by year | hour of the first detection | 4668 | 867 | 0.1857 | 0.6016 |  |  |  |  |  |  |
+| 4 | reach | buildings, 12 hours | 2023 | cross-validation by year | model | 193 | 9 | 0.0466 | 0.6824 | 13.1 | 0.6852 | -0.0912 |  |  |  |
+|  | reach | buildings, 12 hours | 2023 | cross-validation by year | distance to the zone | 193 | 9 | 0.0466 | 0.7074 |  |  |  |  |  |  |
+| 4 | reach | buildings, 24 hours | 2023 | cross-validation by year | model | 193 | 15 | 0.0777 | 0.6517 | 19.1 | 0.7873 | -0.0767 |  |  |  |
+|  | reach | buildings, 24 hours | 2023 | cross-validation by year | distance to the zone | 193 | 15 | 0.0777 | 0.6408 |  |  |  |  |  |  |
+| 4 | reach | buildings, 72 hours | 2023 | cross-validation by year | model | 193 | 30 | 0.1554 | 0.7036 | 27.5 | 1.0901 | 0.0449 |  |  |  |
+|  | reach | buildings, 72 hours | 2023 | cross-validation by year | distance to the zone | 193 | 30 | 0.1554 | 0.6828 |  |  |  |  |  |  |
+| 4 | reach | buildings, 168 hours | 2023 | cross-validation by year | model | 193 | 39 | 0.2021 | 0.6988 | 34.9 | 1.1173 | 0.0747 |  |  |  |
+|  | reach | buildings, 168 hours | 2023 | cross-validation by year | distance to the zone | 193 | 39 | 0.2021 | 0.6797 |  |  |  |  |  |  |
+| 2 | reach | roads, 12 hours | 2023 | cross-validation by year | model | 204 | 5 | 0.0245 | 0.9337 | 6.8 | 0.736 | 0.1323 |  |  |  |
+|  | reach | roads, 12 hours | 2023 | cross-validation by year | distance to the zone | 204 | 5 | 0.0245 | 0.9206 |  |  |  |  |  |  |
+| 2 | reach | roads, 24 hours | 2023 | cross-validation by year | model | 204 | 6 | 0.0294 | 0.899 | 10.8 | 0.5577 | 0.0051 |  |  |  |
+|  | reach | roads, 24 hours | 2023 | cross-validation by year | distance to the zone | 204 | 6 | 0.0294 | 0.9306 |  |  |  |  |  |  |
+| 2 | reach | roads, 72 hours | 2023 | cross-validation by year | model | 204 | 12 | 0.0588 | 0.8698 | 15.9 | 0.7564 | 0.0488 |  |  |  |
+|  | reach | roads, 72 hours | 2023 | cross-validation by year | distance to the zone | 204 | 12 | 0.0588 | 0.8709 |  |  |  |  |  |  |
+| 2 | reach | roads, 168 hours | 2023 | cross-validation by year | model | 204 | 18 | 0.0882 | 0.8002 | 20.8 | 0.8654 | 0.0482 |  |  |  |
+|  | reach | roads, 168 hours | 2023 | cross-validation by year | distance to the zone | 204 | 18 | 0.0882 | 0.8254 |  |  |  |  |  |  |
+| 1 | reach | power_lines, 12 hours | 2023 | cross-validation by year | model | 228 | 0 | 0.0 |  | 0.2 | 0.0 | -2.067 |  |  |  |
+|  | reach | power_lines, 12 hours | 2023 | cross-validation by year | distance to the zone | 228 | 0 | 0.0 |  |  |  |  |  |  |  |
+| 1 | reach | power_lines, 24 hours | 2023 | cross-validation by year | model | 228 | 0 | 0.0 |  | 0.4 | 0.0 | -7.2837 |  |  |  |
+|  | reach | power_lines, 24 hours | 2023 | cross-validation by year | distance to the zone | 228 | 0 | 0.0 |  |  |  |  |  |  |  |
+| 1 | reach | power_lines, 72 hours | 2023 | cross-validation by year | model | 228 | 0 | 0.0 |  | 0.5 | 0.0 | -4.4204 |  |  |  |
+|  | reach | power_lines, 72 hours | 2023 | cross-validation by year | distance to the zone | 228 | 0 | 0.0 |  |  |  |  |  |  |  |
+| 1 | reach | power_lines, 168 hours | 2023 | cross-validation by year | model | 228 | 0 | 0.0 |  | 0.5 | 0.0 | -1.4111 |  |  |  |
+|  | reach | power_lines, 168 hours | 2023 | cross-validation by year | distance to the zone | 228 | 0 | 0.0 |  |  |  |  |  |  |  |
+| 0 | reach | protected, 12 hours | 2023 | cross-validation by year | model | 191 | 1 | 0.0052 | 0.8947 | 0.6 | 1.603 | -0.0051 |  |  |  |
+|  | reach | protected, 12 hours | 2023 | cross-validation by year | distance to the zone | 191 | 1 | 0.0052 | 0.9237 |  |  |  |  |  |  |
+| 0 | reach | protected, 24 hours | 2023 | cross-validation by year | model | 191 | 3 | 0.0157 | 0.9113 | 1.4 | 2.108 | 0.0048 |  |  |  |
+|  | reach | protected, 24 hours | 2023 | cross-validation by year | distance to the zone | 191 | 3 | 0.0157 | 0.9282 |  |  |  |  |  |  |
+| 0 | reach | protected, 72 hours | 2023 | cross-validation by year | model | 191 | 3 | 0.0157 | 0.9326 | 3.5 | 0.8603 | -0.0426 |  |  |  |
+|  | reach | protected, 72 hours | 2023 | cross-validation by year | distance to the zone | 191 | 3 | 0.0157 | 0.9282 |  |  |  |  |  |  |
+| 0 | reach | protected, 168 hours | 2023 | cross-validation by year | model | 191 | 7 | 0.0366 | 0.9076 | 5.7 | 1.2377 | 0.0512 |  |  |  |
+|  | reach | protected, 168 hours | 2023 | cross-validation by year | distance to the zone | 191 | 7 | 0.0366 | 0.9134 |  |  |  |  |  |  |
 
 ### 2023 severity
 
@@ -6566,50 +6736,118 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 
 Configuration `15245d74f775`, run on 2026-11-29.
 
-| part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| confidence | 30 minutes | 2024 | cross-validation by year | model | 4118 | 398 | 0.0966 | 0.7576 | 406.8 | 0.9784 | 0.0719 |  |  |  |
-| confidence | 30 minutes | 2024 | cross-validation by year | percentage | 3181 | 333 | 0.1047 | 0.7445 | 252.3 | 1.3201 | 0.059 |  |  |  |
-| confidence | 30 minutes | 2024 | cross-validation by year | level of the fusion | 4118 | 398 | 0.0966 | 0.5803 |  |  |  |  |  |  |
-| confidence | 30 minutes | 2024 | cross-validation by year | number of detections | 4118 | 398 | 0.0966 | 0.5715 |  |  |  |  |  |  |
-| confidence | 24 hours | 2024 | cross-validation by year | model | 3824 | 339 | 0.0887 | 0.7905 | 333.3 | 1.0171 | 0.1654 |  |  |  |
-| confidence | 24 hours | 2024 | cross-validation by year | percentage | 3071 | 303 | 0.0987 | 0.7914 | 229.3 | 1.3215 | 0.1679 |  |  |  |
-| confidence | 24 hours | 2024 | cross-validation by year | level of the fusion | 3824 | 339 | 0.0887 | 0.669 |  |  |  |  |  |  |
-| confidence | 24 hours | 2024 | cross-validation by year | number of detections | 3824 | 339 | 0.0887 | 0.6731 |  |  |  |  |  |  |
-| size | 30 minutes, 100 hectares | 2024 | cross-validation by year | model | 398 | 176 | 0.4422 | 0.6151 | 177.5 | 0.9916 | 0.0495 |  |  |  |
-| size | 30 minutes, 100 hectares | 2024 | cross-validation by year | number of detections | 398 | 176 | 0.4422 | 0.5744 |  |  |  |  |  |  |
-| size | 30 minutes, 1000 hectares | 2024 | cross-validation by year | model | 398 | 70 | 0.1759 | 0.6193 | 67.2 | 1.0413 | 0.014 |  |  |  |
-| size | 30 minutes, 1000 hectares | 2024 | cross-validation by year | number of detections | 398 | 70 | 0.1759 | 0.609 |  |  |  |  |  |  |
-| size | 24 hours, 100 hectares | 2024 | cross-validation by year | model | 339 | 141 | 0.4159 | 0.7104 | 141.1 | 0.9991 | 0.1667 |  |  |  |
-| size | 24 hours, 100 hectares | 2024 | cross-validation by year | number of detections | 339 | 141 | 0.4159 | 0.6833 |  |  |  |  |  |  |
-| size | 24 hours, 100 hectares | 2024 | cross-validation by year | advance of the newest step | 339 | 141 | 0.4159 | 0.5158 |  |  |  |  |  |  |
-| size | 24 hours, 1000 hectares | 2024 | cross-validation by year | model | 339 | 57 | 0.1681 | 0.7004 | 53.1 | 1.0733 | 0.1161 |  |  |  |
-| size | 24 hours, 1000 hectares | 2024 | cross-validation by year | number of detections | 339 | 57 | 0.1681 | 0.7108 |  |  |  |  |  |  |
-| size | 24 hours, 1000 hectares | 2024 | cross-validation by year | advance of the newest step | 339 | 57 | 0.1681 | 0.5299 |  |  |  |  |  |  |
-| front_chance | 30 minutes | 2024 | cross-validation by year | model | 3446 | 1005 | 0.2916 | 0.8344 | 968.9 | 1.0372 | 0.3197 |  |  |  |
-| front_chance | 30 minutes | 2024 | cross-validation by year | number of detections | 3446 | 1005 | 0.2916 | 0.6282 |  |  |  |  |  |  |
-| front_chance | 30 minutes | 2024 | cross-validation by year | hour of the first detection | 3446 | 1005 | 0.2916 | 0.6449 |  |  |  |  |  |  |
-| confidence | 30 minutes | 2019 to 2024 | cross-validation by year | model | 28850 | 3243 | 0.1124 | 0.762 | 3289.5 | 0.9859 | -0.0422 | 0.3384 | 1.3565 | a rank |
-| confidence | 30 minutes | 2019 to 2024 | cross-validation by year | percentage | 22666 | 2733 | 0.1206 | 0.7528 | 2795.1 | 0.9778 | 0.059 | 0.6999 | 1.3201 | a percentage |
-| confidence | 30 minutes | 2019 to 2024 | cross-validation by year | level of the fusion | 28850 | 3243 | 0.1124 | 0.5851 |  |  |  |  |  |  |
-| confidence | 30 minutes | 2019 to 2024 | cross-validation by year | number of detections | 28850 | 3243 | 0.1124 | 0.6113 |  |  |  |  |  |  |
-| confidence | 24 hours | 2019 to 2024 | cross-validation by year | model | 26805 | 2832 | 0.1057 | 0.8166 | 2832.4 | 0.9999 | 0.134 | 0.4056 | 1.259 | a rank |
-| confidence | 24 hours | 2019 to 2024 | cross-validation by year | percentage | 22203 | 2652 | 0.1194 | 0.8208 | 2663.5 | 0.9957 | 0.1679 | 0.6733 | 1.3215 | a percentage |
-| confidence | 24 hours | 2019 to 2024 | cross-validation by year | level of the fusion | 26805 | 2832 | 0.1057 | 0.7083 |  |  |  |  |  |  |
-| confidence | 24 hours | 2019 to 2024 | cross-validation by year | number of detections | 26805 | 2832 | 0.1057 | 0.7325 |  |  |  |  |  |  |
-| size | 30 minutes, 100 hectares | 2019 to 2024 | cross-validation by year | model | 3243 | 1180 | 0.3639 | 0.6417 | 1180.8 | 0.9993 | -0.0627 | 0.7575 | 1.1429 | a rank |
-| size | 30 minutes, 100 hectares | 2019 to 2024 | cross-validation by year | number of detections | 3243 | 1180 | 0.3639 | 0.5424 |  |  |  |  |  |  |
-| size | 30 minutes, 1000 hectares | 2019 to 2024 | cross-validation by year | model | 3243 | 360 | 0.111 | 0.6879 | 378.7 | 0.9506 | -0.015 | 0.6746 | 1.1621 | a rank |
-| size | 30 minutes, 1000 hectares | 2019 to 2024 | cross-validation by year | number of detections | 3243 | 360 | 0.111 | 0.5404 |  |  |  |  |  |  |
-| size | 24 hours, 100 hectares | 2019 to 2024 | cross-validation by year | model | 2832 | 965 | 0.3407 | 0.7359 | 977.0 | 0.9877 | 0.0486 | 0.7441 | 1.085 | a percentage |
-| size | 24 hours, 100 hectares | 2019 to 2024 | cross-validation by year | number of detections | 2832 | 965 | 0.3407 | 0.6972 |  |  |  |  |  |  |
-| size | 24 hours, 100 hectares | 2019 to 2024 | cross-validation by year | advance of the newest step | 2832 | 965 | 0.3407 | 0.5435 |  |  |  |  |  |  |
-| size | 24 hours, 1000 hectares | 2019 to 2024 | cross-validation by year | model | 2832 | 289 | 0.102 | 0.7459 | 308.0 | 0.9383 | -0.0237 | 0.675 | 1.0774 | a rank |
-| size | 24 hours, 1000 hectares | 2019 to 2024 | cross-validation by year | number of detections | 2832 | 289 | 0.102 | 0.6943 |  |  |  |  |  |  |
-| size | 24 hours, 1000 hectares | 2019 to 2024 | cross-validation by year | advance of the newest step | 2832 | 289 | 0.102 | 0.5491 |  |  |  |  |  |  |
-| front_chance | 30 minutes | 2019 to 2024 | cross-validation by year | model | 13067 | 3720 | 0.2847 | 0.822 | 3896.5 | 0.9547 | 0.1615 | 0.7406 | 1.2735 | a percentage |
-| front_chance | 30 minutes | 2019 to 2024 | cross-validation by year | number of detections | 13067 | 3720 | 0.2847 | 0.5999 |  |  |  |  |  |  |
-| front_chance | 30 minutes | 2019 to 2024 | cross-validation by year | hour of the first detection | 13067 | 3720 | 0.2847 | 0.7018 |  |  |  |  |  |  |
+| yes_before_moment | part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|  | confidence | 30 minutes | 2024 | cross-validation by year | model | 4118 | 398 | 0.0966 | 0.7576 | 406.8 | 0.9784 | 0.0719 |  |  |  |
+|  | confidence | 30 minutes | 2024 | cross-validation by year | percentage | 3181 | 333 | 0.1047 | 0.7445 | 252.3 | 1.3201 | 0.059 |  |  |  |
+|  | confidence | 30 minutes | 2024 | cross-validation by year | percentage, mark of the detections | 2615 | 431 | 0.1648 | 0.7381 | 308.1 | 1.399 | 0.0768 |  |  |  |
+|  | confidence | 30 minutes | 2024 | cross-validation by year | level of the fusion | 4118 | 398 | 0.0966 | 0.5803 |  |  |  |  |  |  |
+|  | confidence | 30 minutes | 2024 | cross-validation by year | number of detections | 4118 | 398 | 0.0966 | 0.5715 |  |  |  |  |  |  |
+|  | confidence | 24 hours | 2024 | cross-validation by year | model | 3824 | 339 | 0.0887 | 0.7905 | 333.3 | 1.0171 | 0.1654 |  |  |  |
+|  | confidence | 24 hours | 2024 | cross-validation by year | percentage | 3071 | 303 | 0.0987 | 0.7914 | 229.3 | 1.3215 | 0.1679 |  |  |  |
+|  | confidence | 24 hours | 2024 | cross-validation by year | percentage, mark of the detections | 2424 | 383 | 0.158 | 0.8046 | 275.6 | 1.3897 | 0.2125 |  |  |  |
+|  | confidence | 24 hours | 2024 | cross-validation by year | level of the fusion | 3824 | 339 | 0.0887 | 0.669 |  |  |  |  |  |  |
+|  | confidence | 24 hours | 2024 | cross-validation by year | number of detections | 3824 | 339 | 0.0887 | 0.6731 |  |  |  |  |  |  |
+|  | size | 30 minutes, 100 hectares | 2024 | cross-validation by year | model | 398 | 176 | 0.4422 | 0.6151 | 177.5 | 0.9916 | 0.0495 |  |  |  |
+|  | size | 30 minutes, 100 hectares | 2024 | cross-validation by year | number of detections | 398 | 176 | 0.4422 | 0.5744 |  |  |  |  |  |  |
+|  | size | 30 minutes, 1000 hectares | 2024 | cross-validation by year | model | 398 | 70 | 0.1759 | 0.6193 | 67.2 | 1.0413 | 0.014 |  |  |  |
+|  | size | 30 minutes, 1000 hectares | 2024 | cross-validation by year | number of detections | 398 | 70 | 0.1759 | 0.609 |  |  |  |  |  |  |
+|  | size | 24 hours, 100 hectares | 2024 | cross-validation by year | model | 339 | 141 | 0.4159 | 0.7104 | 141.1 | 0.9991 | 0.1667 |  |  |  |
+|  | size | 24 hours, 100 hectares | 2024 | cross-validation by year | number of detections | 339 | 141 | 0.4159 | 0.6833 |  |  |  |  |  |  |
+|  | size | 24 hours, 100 hectares | 2024 | cross-validation by year | advance of the newest step | 339 | 141 | 0.4159 | 0.5158 |  |  |  |  |  |  |
+|  | size | 24 hours, 1000 hectares | 2024 | cross-validation by year | model | 339 | 57 | 0.1681 | 0.7004 | 53.1 | 1.0733 | 0.1161 |  |  |  |
+|  | size | 24 hours, 1000 hectares | 2024 | cross-validation by year | number of detections | 339 | 57 | 0.1681 | 0.7108 |  |  |  |  |  |  |
+|  | size | 24 hours, 1000 hectares | 2024 | cross-validation by year | advance of the newest step | 339 | 57 | 0.1681 | 0.5299 |  |  |  |  |  |  |
+|  | front_chance | 30 minutes | 2024 | cross-validation by year | model | 3446 | 1005 | 0.2916 | 0.8344 | 968.9 | 1.0372 | 0.3197 |  |  |  |
+|  | front_chance | 30 minutes | 2024 | cross-validation by year | number of detections | 3446 | 1005 | 0.2916 | 0.6282 |  |  |  |  |  |  |
+|  | front_chance | 30 minutes | 2024 | cross-validation by year | hour of the first detection | 3446 | 1005 | 0.2916 | 0.6449 |  |  |  |  |  |  |
+| 10 | reach | buildings, 12 hours | 2024 | cross-validation by year | model | 333 | 19 | 0.0571 | 0.8798 | 19.0 | 0.999 | 0.1547 |  |  |  |
+|  | reach | buildings, 12 hours | 2024 | cross-validation by year | distance to the zone | 333 | 19 | 0.0571 | 0.8493 |  |  |  |  |  |  |
+| 10 | reach | buildings, 24 hours | 2024 | cross-validation by year | model | 333 | 23 | 0.0691 | 0.9049 | 28.3 | 0.8121 | 0.1901 |  |  |  |
+|  | reach | buildings, 24 hours | 2024 | cross-validation by year | distance to the zone | 333 | 23 | 0.0691 | 0.8271 |  |  |  |  |  |  |
+| 10 | reach | buildings, 72 hours | 2024 | cross-validation by year | model | 333 | 45 | 0.1351 | 0.7704 | 44.9 | 1.0032 | 0.1213 |  |  |  |
+|  | reach | buildings, 72 hours | 2024 | cross-validation by year | distance to the zone | 333 | 45 | 0.1351 | 0.7604 |  |  |  |  |  |  |
+| 10 | reach | buildings, 168 hours | 2024 | cross-validation by year | model | 333 | 59 | 0.1772 | 0.7424 | 56.4 | 1.0458 | 0.1364 |  |  |  |
+|  | reach | buildings, 168 hours | 2024 | cross-validation by year | distance to the zone | 333 | 59 | 0.1772 | 0.7277 |  |  |  |  |  |  |
+| 3 | reach | roads, 12 hours | 2024 | cross-validation by year | model | 348 | 9 | 0.0259 | 0.8817 | 8.0 | 1.122 | 0.0125 |  |  |  |
+|  | reach | roads, 12 hours | 2024 | cross-validation by year | distance to the zone | 348 | 9 | 0.0259 | 0.8733 |  |  |  |  |  |  |
+| 3 | reach | roads, 24 hours | 2024 | cross-validation by year | model | 348 | 13 | 0.0374 | 0.8962 | 13.7 | 0.9493 | 0.0509 |  |  |  |
+|  | reach | roads, 24 hours | 2024 | cross-validation by year | distance to the zone | 348 | 13 | 0.0374 | 0.8824 |  |  |  |  |  |  |
+| 3 | reach | roads, 72 hours | 2024 | cross-validation by year | model | 348 | 24 | 0.069 | 0.8718 | 20.2 | 1.1882 | 0.1269 |  |  |  |
+|  | reach | roads, 72 hours | 2024 | cross-validation by year | distance to the zone | 348 | 24 | 0.069 | 0.8649 |  |  |  |  |  |  |
+| 3 | reach | roads, 168 hours | 2024 | cross-validation by year | model | 348 | 35 | 0.1006 | 0.8588 | 27.5 | 1.2734 | 0.1789 |  |  |  |
+|  | reach | roads, 168 hours | 2024 | cross-validation by year | distance to the zone | 348 | 35 | 0.1006 | 0.8474 |  |  |  |  |  |  |
+| 0 | reach | power_lines, 12 hours | 2024 | cross-validation by year | model | 393 | 1 | 0.0025 | 0.9872 | 2.2 | 0.4614 | 0.0387 |  |  |  |
+|  | reach | power_lines, 12 hours | 2024 | cross-validation by year | distance to the zone | 393 | 1 | 0.0025 | 0.9821 |  |  |  |  |  |  |
+| 0 | reach | power_lines, 24 hours | 2024 | cross-validation by year | model | 393 | 3 | 0.0076 | 0.9859 | 2.6 | 1.1746 | 0.1688 |  |  |  |
+|  | reach | power_lines, 24 hours | 2024 | cross-validation by year | distance to the zone | 393 | 3 | 0.0076 | 0.9838 |  |  |  |  |  |  |
+| 0 | reach | power_lines, 72 hours | 2024 | cross-validation by year | model | 393 | 3 | 0.0076 | 0.9842 | 3.5 | 0.8517 | 0.1735 |  |  |  |
+|  | reach | power_lines, 72 hours | 2024 | cross-validation by year | distance to the zone | 393 | 3 | 0.0076 | 0.9838 |  |  |  |  |  |  |
+| 0 | reach | power_lines, 168 hours | 2024 | cross-validation by year | model | 393 | 7 | 0.0178 | 0.9547 | 4.9 | 1.435 | 0.1015 |  |  |  |
+|  | reach | power_lines, 168 hours | 2024 | cross-validation by year | distance to the zone | 393 | 7 | 0.0178 | 0.9734 |  |  |  |  |  |  |
+| 0 | reach | protected, 12 hours | 2024 | cross-validation by year | model | 319 | 2 | 0.0063 | 0.8801 | 1.4 | 1.42 | 0.0074 |  |  |  |
+|  | reach | protected, 12 hours | 2024 | cross-validation by year | distance to the zone | 319 | 2 | 0.0063 | 0.8809 |  |  |  |  |  |  |
+| 0 | reach | protected, 24 hours | 2024 | cross-validation by year | model | 319 | 4 | 0.0125 | 0.9183 | 4.6 | 0.8783 | 0.0714 |  |  |  |
+|  | reach | protected, 24 hours | 2024 | cross-validation by year | distance to the zone | 319 | 4 | 0.0125 | 0.9246 |  |  |  |  |  |  |
+| 0 | reach | protected, 72 hours | 2024 | cross-validation by year | model | 319 | 8 | 0.0251 | 0.8527 | 6.7 | 1.1874 | 0.1305 |  |  |  |
+|  | reach | protected, 72 hours | 2024 | cross-validation by year | distance to the zone | 319 | 8 | 0.0251 | 0.8716 |  |  |  |  |  |  |
+| 0 | reach | protected, 168 hours | 2024 | cross-validation by year | model | 319 | 12 | 0.0376 | 0.9028 | 11.2 | 1.068 | 0.1866 |  |  |  |
+|  | reach | protected, 168 hours | 2024 | cross-validation by year | distance to the zone | 319 | 12 | 0.0376 | 0.8841 |  |  |  |  |  |  |
+|  | confidence | 30 minutes | 2019 to 2024 | cross-validation by year, the years together | model | 28850 | 3243 | 0.1124 | 0.762 | 3289.5 | 0.9859 | -0.0422 | 0.3384 | 1.3565 | a rank |
+|  | confidence | 30 minutes | 2019 to 2024 | cross-validation by year, the years together | percentage | 22666 | 2733 | 0.1206 | 0.7528 | 2795.1 | 0.9778 | 0.059 | 0.6999 | 1.3201 | a percentage |
+|  | confidence | 30 minutes | 2019 to 2024 | cross-validation by year, the years together | percentage, mark of the detections | 19722 | 3411 | 0.173 | 0.7571 | 3176.8 | 1.0737 | 0.0768 | 0.7985 | 1.399 | a percentage |
+|  | confidence | 30 minutes | 2019 to 2024 | cross-validation by year, the years together | level of the fusion | 28850 | 3243 | 0.1124 | 0.5852 |  |  |  |  |  |  |
+|  | confidence | 30 minutes | 2019 to 2024 | cross-validation by year, the years together | number of detections | 28850 | 3243 | 0.1124 | 0.6113 |  |  |  |  |  |  |
+|  | confidence | 24 hours | 2019 to 2024 | cross-validation by year, the years together | model | 26805 | 2832 | 0.1057 | 0.8166 | 2832.4 | 0.9999 | 0.134 | 0.4056 | 1.259 | a rank |
+|  | confidence | 24 hours | 2019 to 2024 | cross-validation by year, the years together | percentage | 22203 | 2652 | 0.1194 | 0.8208 | 2663.5 | 0.9957 | 0.1679 | 0.6733 | 1.3215 | a percentage |
+|  | confidence | 24 hours | 2019 to 2024 | cross-validation by year, the years together | percentage, mark of the detections | 18627 | 3287 | 0.1765 | 0.8334 | 2958.9 | 1.1109 | 0.2125 | 0.7484 | 1.3897 | a percentage |
+|  | confidence | 24 hours | 2019 to 2024 | cross-validation by year, the years together | level of the fusion | 26805 | 2832 | 0.1057 | 0.7083 |  |  |  |  |  |  |
+|  | confidence | 24 hours | 2019 to 2024 | cross-validation by year, the years together | number of detections | 26805 | 2832 | 0.1057 | 0.7325 |  |  |  |  |  |  |
+|  | size | 30 minutes, 100 hectares | 2019 to 2024 | cross-validation by year, the years together | model | 3243 | 1180 | 0.3639 | 0.6417 | 1180.8 | 0.9993 | -0.0627 | 0.7575 | 1.1429 | a rank |
+|  | size | 30 minutes, 100 hectares | 2019 to 2024 | cross-validation by year, the years together | number of detections | 3243 | 1180 | 0.3639 | 0.5424 |  |  |  |  |  |  |
+|  | size | 30 minutes, 1000 hectares | 2019 to 2024 | cross-validation by year, the years together | model | 3243 | 360 | 0.111 | 0.6879 | 378.7 | 0.9506 | -0.015 | 0.6746 | 1.1621 | a rank |
+|  | size | 30 minutes, 1000 hectares | 2019 to 2024 | cross-validation by year, the years together | number of detections | 3243 | 360 | 0.111 | 0.5404 |  |  |  |  |  |  |
+|  | size | 24 hours, 100 hectares | 2019 to 2024 | cross-validation by year, the years together | model | 2832 | 965 | 0.3407 | 0.7359 | 977.0 | 0.9877 | 0.0486 | 0.7441 | 1.085 | a percentage |
+|  | size | 24 hours, 100 hectares | 2019 to 2024 | cross-validation by year, the years together | number of detections | 2832 | 965 | 0.3407 | 0.6972 |  |  |  |  |  |  |
+|  | size | 24 hours, 100 hectares | 2019 to 2024 | cross-validation by year, the years together | advance of the newest step | 2832 | 965 | 0.3407 | 0.5435 |  |  |  |  |  |  |
+|  | size | 24 hours, 1000 hectares | 2019 to 2024 | cross-validation by year, the years together | model | 2832 | 289 | 0.102 | 0.7459 | 308.0 | 0.9383 | -0.0237 | 0.675 | 1.0774 | a rank |
+|  | size | 24 hours, 1000 hectares | 2019 to 2024 | cross-validation by year, the years together | number of detections | 2832 | 289 | 0.102 | 0.6943 |  |  |  |  |  |  |
+|  | size | 24 hours, 1000 hectares | 2019 to 2024 | cross-validation by year, the years together | advance of the newest step | 2832 | 289 | 0.102 | 0.5491 |  |  |  |  |  |  |
+|  | front_chance | 30 minutes | 2019 to 2024 | cross-validation by year, the years together | model | 13067 | 3720 | 0.2847 | 0.822 | 3896.5 | 0.9547 | 0.1615 | 0.7406 | 1.2735 | a percentage |
+|  | front_chance | 30 minutes | 2019 to 2024 | cross-validation by year, the years together | number of detections | 13067 | 3720 | 0.2847 | 0.5999 |  |  |  |  |  |  |
+|  | front_chance | 30 minutes | 2019 to 2024 | cross-validation by year, the years together | hour of the first detection | 13067 | 3720 | 0.2847 | 0.7018 |  |  |  |  |  |  |
+| 94 | reach | buildings, 12 hours | 2019 to 2024 | cross-validation by year, the years together | model | 2602 | 78 | 0.03 | 0.7952 | 158.8 | 0.4912 | -0.0922 | 0.295 | 0.999 | no rank: the distance alone does as well |
+|  | reach | buildings, 12 hours | 2019 to 2024 | cross-validation by year, the years together | distance to the zone | 2602 | 78 | 0.03 | 0.7627 |  |  |  |  |  |  |
+| 94 | reach | buildings, 24 hours | 2019 to 2024 | cross-validation by year, the years together | model | 2602 | 146 | 0.0561 | 0.7899 | 234.4 | 0.6229 | -0.0767 | 0.5022 | 0.827 | a rank |
+|  | reach | buildings, 24 hours | 2019 to 2024 | cross-validation by year, the years together | distance to the zone | 2602 | 146 | 0.0561 | 0.7481 |  |  |  |  |  |  |
+| 94 | reach | buildings, 72 hours | 2019 to 2024 | cross-validation by year, the years together | model | 2602 | 279 | 0.1072 | 0.7627 | 361.3 | 0.7722 | 0.0042 | 0.6512 | 1.0901 | a rank |
+|  | reach | buildings, 72 hours | 2019 to 2024 | cross-validation by year, the years together | distance to the zone | 2602 | 279 | 0.1072 | 0.7234 |  |  |  |  |  |  |
+| 94 | reach | buildings, 168 hours | 2019 to 2024 | cross-validation by year, the years together | model | 2602 | 378 | 0.1453 | 0.7394 | 458.9 | 0.8237 | 0.0152 | 0.6838 | 1.1173 | a rank |
+|  | reach | buildings, 168 hours | 2019 to 2024 | cross-validation by year, the years together | distance to the zone | 2602 | 378 | 0.1453 | 0.7051 |  |  |  |  |  |  |
+| 56 | reach | roads, 12 hours | 2019 to 2024 | cross-validation by year, the years together | model | 2657 | 37 | 0.0139 | 0.8382 | 85.0 | 0.4353 | -0.2581 | 0.2885 | 1.122 | no rank: fewer than 100 answers yes |
+|  | reach | roads, 12 hours | 2019 to 2024 | cross-validation by year, the years together | distance to the zone | 2657 | 37 | 0.0139 | 0.855 |  |  |  |  |  |  |
+| 56 | reach | roads, 24 hours | 2019 to 2024 | cross-validation by year, the years together | model | 2657 | 83 | 0.0312 | 0.8439 | 133.7 | 0.6208 | -0.119 | 0.5166 | 0.9493 | no rank: the distance alone does as well |
+|  | reach | roads, 24 hours | 2019 to 2024 | cross-validation by year, the years together | distance to the zone | 2657 | 83 | 0.0312 | 0.846 |  |  |  |  |  |  |
+| 56 | reach | roads, 72 hours | 2019 to 2024 | cross-validation by year, the years together | model | 2657 | 151 | 0.0568 | 0.8353 | 200.5 | 0.7531 | -0.0548 | 0.5194 | 1.1882 | no rank: the distance alone does as well |
+|  | reach | roads, 72 hours | 2019 to 2024 | cross-validation by year, the years together | distance to the zone | 2657 | 151 | 0.0568 | 0.8221 |  |  |  |  |  |  |
+| 56 | reach | roads, 168 hours | 2019 to 2024 | cross-validation by year, the years together | model | 2657 | 226 | 0.0851 | 0.8174 | 284.7 | 0.7938 | 0.0425 | 0.6215 | 1.2734 | no rank: the distance alone does as well |
+|  | reach | roads, 168 hours | 2019 to 2024 | cross-validation by year, the years together | distance to the zone | 2657 | 226 | 0.0851 | 0.811 |  |  |  |  |  |  |
+| 5 | reach | power_lines, 12 hours | 2019 to 2024 | cross-validation by year, the years together | model | 3199 | 5 | 0.0016 | 0.9394 | 6.6 | 0.7576 | -11.6554 | 0.0 | 1.4201 | no rank: fewer than 100 answers yes |
+|  | reach | power_lines, 12 hours | 2019 to 2024 | cross-validation by year, the years together | distance to the zone | 3199 | 5 | 0.0016 | 0.9863 |  |  |  |  |  |  |
+| 5 | reach | power_lines, 24 hours | 2019 to 2024 | cross-validation by year, the years together | model | 3199 | 10 | 0.0031 | 0.9858 | 13.8 | 0.7246 | -7.2837 | 0.0 | 1.2801 | no rank: fewer than 100 answers yes |
+|  | reach | power_lines, 24 hours | 2019 to 2024 | cross-validation by year, the years together | distance to the zone | 3199 | 10 | 0.0031 | 0.9871 |  |  |  |  |  |  |
+| 5 | reach | power_lines, 72 hours | 2019 to 2024 | cross-validation by year, the years together | model | 3199 | 16 | 0.005 | 0.985 | 19.4 | 0.8247 | -4.4204 | 0.0 | 1.3489 | no rank: fewer than 100 answers yes |
+|  | reach | power_lines, 72 hours | 2019 to 2024 | cross-validation by year, the years together | distance to the zone | 3199 | 16 | 0.005 | 0.9892 |  |  |  |  |  |  |
+| 5 | reach | power_lines, 168 hours | 2019 to 2024 | cross-validation by year, the years together | model | 3199 | 26 | 0.0081 | 0.9786 | 32.1 | 0.81 | -1.4111 | 0.0 | 1.435 | no rank: fewer than 100 answers yes |
+|  | reach | power_lines, 168 hours | 2019 to 2024 | cross-validation by year, the years together | distance to the zone | 3199 | 26 | 0.0081 | 0.978 |  |  |  |  |  |  |
+| 5 | reach | protected, 12 hours | 2019 to 2024 | cross-validation by year, the years together | model | 2746 | 10 | 0.0036 | 0.8904 | 8.1 | 1.2346 | -13.526 | 0.0 | 2.9549 | no rank: fewer than 100 answers yes |
+|  | reach | protected, 12 hours | 2019 to 2024 | cross-validation by year, the years together | distance to the zone | 2746 | 10 | 0.0036 | 0.9301 |  |  |  |  |  |  |
+| 5 | reach | protected, 24 hours | 2019 to 2024 | cross-validation by year, the years together | model | 2746 | 23 | 0.0084 | 0.9196 | 23.9 | 0.9623 | -0.1272 | 0.5062 | 3.1371 | no rank: fewer than 100 answers yes |
+|  | reach | protected, 24 hours | 2019 to 2024 | cross-validation by year, the years together | distance to the zone | 2746 | 23 | 0.0084 | 0.9442 |  |  |  |  |  |  |
+| 5 | reach | protected, 72 hours | 2019 to 2024 | cross-validation by year, the years together | model | 2746 | 38 | 0.0138 | 0.9278 | 38.2 | 0.9948 | -0.0426 | 0.5894 | 1.4872 | no rank: fewer than 100 answers yes |
+|  | reach | protected, 72 hours | 2019 to 2024 | cross-validation by year, the years together | distance to the zone | 2746 | 38 | 0.0138 | 0.9355 |  |  |  |  |  |  |
+| 5 | reach | protected, 168 hours | 2019 to 2024 | cross-validation by year, the years together | model | 2746 | 63 | 0.0229 | 0.9314 | 63.2 | 0.9968 | 0.0455 | 0.7551 | 1.5193 | no rank: fewer than 100 answers yes |
+|  | reach | protected, 168 hours | 2019 to 2024 | cross-validation by year, the years together | distance to the zone | 2746 | 63 | 0.0229 | 0.9362 |  |  |  |  |  |  |
 
 ### 2024 severity
 
@@ -7935,29 +8173,63 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 
 Configuration `15245d74f775`, run on 2026-11-29.
 
-| part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| confidence | 30 minutes | 2025 | comparison | model | 1537 | 149 | 0.0969 | 0.8195 | 182.3 | 0.8172 | 0.1798 |  |  |  |
-| confidence | 30 minutes | 2025 | comparison | percentage | 1515 | 139 | 0.0917 | 0.8181 | 154.8 | 0.8979 | 0.1779 |  |  |  |
-| confidence | 30 minutes | 2025 | comparison | level of the fusion | 1537 | 149 | 0.0969 | 0.635 |  |  |  |  |  |  |
-| confidence | 30 minutes | 2025 | comparison | number of detections | 1537 | 149 | 0.0969 | 0.6106 |  |  |  |  |  |  |
-| confidence | 24 hours | 2025 | comparison | model | 1510 | 138 | 0.0914 | 0.8724 | 166.6 | 0.8285 | 0.3082 |  |  |  |
-| confidence | 24 hours | 2025 | comparison | percentage | 1507 | 138 | 0.0916 | 0.8737 | 157.2 | 0.8776 | 0.31 |  |  |  |
-| confidence | 24 hours | 2025 | comparison | level of the fusion | 1510 | 138 | 0.0914 | 0.7391 |  |  |  |  |  |  |
-| confidence | 24 hours | 2025 | comparison | number of detections | 1510 | 138 | 0.0914 | 0.7484 |  |  |  |  |  |  |
-| size | 30 minutes, 100 hectares | 2025 | comparison | model | 149 | 54 | 0.3624 | 0.7515 | 67.0 | 0.8063 | 0.1231 |  |  |  |
-| size | 30 minutes, 100 hectares | 2025 | comparison | number of detections | 149 | 54 | 0.3624 | 0.5709 |  |  |  |  |  |  |
-| size | 30 minutes, 1000 hectares | 2025 | comparison | model | 149 | 13 | 0.0872 | 0.8326 | 21.3 | 0.6108 | 0.1105 |  |  |  |
-| size | 30 minutes, 1000 hectares | 2025 | comparison | number of detections | 149 | 13 | 0.0872 | 0.6162 |  |  |  |  |  |  |
-| size | 24 hours, 100 hectares | 2025 | comparison | model | 138 | 49 | 0.3551 | 0.8244 | 60.8 | 0.8062 | 0.2745 |  |  |  |
-| size | 24 hours, 100 hectares | 2025 | comparison | number of detections | 138 | 49 | 0.3551 | 0.7381 |  |  |  |  |  |  |
-| size | 24 hours, 100 hectares | 2025 | comparison | advance of the newest step | 138 | 49 | 0.3551 | 0.5412 |  |  |  |  |  |  |
-| size | 24 hours, 1000 hectares | 2025 | comparison | model | 138 | 10 | 0.0725 | 0.8797 | 19.4 | 0.5149 | 0.2127 |  |  |  |
-| size | 24 hours, 1000 hectares | 2025 | comparison | number of detections | 138 | 10 | 0.0725 | 0.8332 |  |  |  |  |  |  |
-| size | 24 hours, 1000 hectares | 2025 | comparison | advance of the newest step | 138 | 10 | 0.0725 | 0.5461 |  |  |  |  |  |  |
-| front_chance | 30 minutes | 2025 | comparison | model | 678 | 249 | 0.3673 | 0.8297 | 219.8 | 1.1329 | 0.3148 |  |  |  |
-| front_chance | 30 minutes | 2025 | comparison | number of detections | 678 | 249 | 0.3673 | 0.7275 |  |  |  |  |  |  |
-| front_chance | 30 minutes | 2025 | comparison | hour of the first detection | 678 | 249 | 0.3673 | 0.6193 |  |  |  |  |  |  |
+| yes_before_moment | part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|  | confidence | 30 minutes | 2025 | comparison | model | 1537 | 149 | 0.0969 | 0.8195 | 182.3 | 0.8172 | 0.1798 |  |  |  |
+|  | confidence | 30 minutes | 2025 | comparison | percentage | 1515 | 139 | 0.0917 | 0.8181 | 154.8 | 0.8979 | 0.1779 |  |  |  |
+|  | confidence | 30 minutes | 2025 | comparison | percentage, mark of the detections | 1220 | 141 | 0.1156 | 0.8241 | 171.0 | 0.8244 | 0.1806 |  |  |  |
+|  | confidence | 30 minutes | 2025 | comparison | level of the fusion | 1537 | 149 | 0.0969 | 0.635 |  |  |  |  |  |  |
+|  | confidence | 30 minutes | 2025 | comparison | number of detections | 1537 | 149 | 0.0969 | 0.6106 |  |  |  |  |  |  |
+|  | confidence | 24 hours | 2025 | comparison | model | 1510 | 138 | 0.0914 | 0.8724 | 166.6 | 0.8285 | 0.3082 |  |  |  |
+|  | confidence | 24 hours | 2025 | comparison | percentage | 1507 | 138 | 0.0916 | 0.8737 | 157.2 | 0.8776 | 0.31 |  |  |  |
+|  | confidence | 24 hours | 2025 | comparison | percentage, mark of the detections | 1195 | 137 | 0.1146 | 0.8886 | 162.6 | 0.8424 | 0.3591 |  |  |  |
+|  | confidence | 24 hours | 2025 | comparison | level of the fusion | 1510 | 138 | 0.0914 | 0.7391 |  |  |  |  |  |  |
+|  | confidence | 24 hours | 2025 | comparison | number of detections | 1510 | 138 | 0.0914 | 0.7484 |  |  |  |  |  |  |
+|  | size | 30 minutes, 100 hectares | 2025 | comparison | model | 149 | 54 | 0.3624 | 0.7515 | 67.0 | 0.8063 | 0.1231 |  |  |  |
+|  | size | 30 minutes, 100 hectares | 2025 | comparison | number of detections | 149 | 54 | 0.3624 | 0.5709 |  |  |  |  |  |  |
+|  | size | 30 minutes, 1000 hectares | 2025 | comparison | model | 149 | 13 | 0.0872 | 0.8326 | 21.3 | 0.6108 | 0.1105 |  |  |  |
+|  | size | 30 minutes, 1000 hectares | 2025 | comparison | number of detections | 149 | 13 | 0.0872 | 0.6162 |  |  |  |  |  |  |
+|  | size | 24 hours, 100 hectares | 2025 | comparison | model | 138 | 49 | 0.3551 | 0.8244 | 60.8 | 0.8062 | 0.2745 |  |  |  |
+|  | size | 24 hours, 100 hectares | 2025 | comparison | number of detections | 138 | 49 | 0.3551 | 0.7381 |  |  |  |  |  |  |
+|  | size | 24 hours, 100 hectares | 2025 | comparison | advance of the newest step | 138 | 49 | 0.3551 | 0.5412 |  |  |  |  |  |  |
+|  | size | 24 hours, 1000 hectares | 2025 | comparison | model | 138 | 10 | 0.0725 | 0.8797 | 19.4 | 0.5149 | 0.2127 |  |  |  |
+|  | size | 24 hours, 1000 hectares | 2025 | comparison | number of detections | 138 | 10 | 0.0725 | 0.8332 |  |  |  |  |  |  |
+|  | size | 24 hours, 1000 hectares | 2025 | comparison | advance of the newest step | 138 | 10 | 0.0725 | 0.5461 |  |  |  |  |  |  |
+|  | front_chance | 30 minutes | 2025 | comparison | model | 678 | 249 | 0.3673 | 0.8297 | 219.8 | 1.1329 | 0.3148 |  |  |  |
+|  | front_chance | 30 minutes | 2025 | comparison | number of detections | 678 | 249 | 0.3673 | 0.7275 |  |  |  |  |  |  |
+|  | front_chance | 30 minutes | 2025 | comparison | hour of the first detection | 678 | 249 | 0.3673 | 0.6193 |  |  |  |  |  |  |
+| 1 | reach | buildings, 12 hours | 2025 | comparison | model | 126 | 8 | 0.0635 | 0.7299 | 7.2 | 1.1142 | -0.0387 |  |  |  |
+|  | reach | buildings, 12 hours | 2025 | comparison | distance to the zone | 126 | 8 | 0.0635 | 0.8167 |  |  |  |  |  |  |
+| 1 | reach | buildings, 24 hours | 2025 | comparison | model | 126 | 10 | 0.0794 | 0.7414 | 10.7 | 0.9333 | 0.0185 |  |  |  |
+|  | reach | buildings, 24 hours | 2025 | comparison | distance to the zone | 126 | 10 | 0.0794 | 0.7862 |  |  |  |  |  |  |
+| 1 | reach | buildings, 72 hours | 2025 | comparison | model | 126 | 17 | 0.1349 | 0.7329 | 15.9 | 1.0662 | 0.059 |  |  |  |
+|  | reach | buildings, 72 hours | 2025 | comparison | distance to the zone | 126 | 17 | 0.1349 | 0.7658 |  |  |  |  |  |  |
+| 1 | reach | buildings, 168 hours | 2025 | comparison | model | 126 | 19 | 0.1508 | 0.7506 | 21.7 | 0.8744 | 0.0835 |  |  |  |
+|  | reach | buildings, 168 hours | 2025 | comparison | distance to the zone | 126 | 19 | 0.1508 | 0.7614 |  |  |  |  |  |  |
+| 0 | reach | roads, 12 hours | 2025 | comparison | model | 128 | 4 | 0.0312 | 0.9194 | 3.2 | 1.2365 | 0.0718 |  |  |  |
+|  | reach | roads, 12 hours | 2025 | comparison | distance to the zone | 128 | 4 | 0.0312 | 0.9456 |  |  |  |  |  |  |
+| 0 | reach | roads, 24 hours | 2025 | comparison | model | 128 | 4 | 0.0312 | 0.9093 | 5.5 | 0.7208 | 0.1195 |  |  |  |
+|  | reach | roads, 24 hours | 2025 | comparison | distance to the zone | 128 | 4 | 0.0312 | 0.9456 |  |  |  |  |  |  |
+| 0 | reach | roads, 72 hours | 2025 | comparison | model | 128 | 4 | 0.0312 | 0.8931 | 8.5 | 0.471 | 0.1198 |  |  |  |
+|  | reach | roads, 72 hours | 2025 | comparison | distance to the zone | 128 | 4 | 0.0312 | 0.9456 |  |  |  |  |  |  |
+| 0 | reach | roads, 168 hours | 2025 | comparison | model | 128 | 6 | 0.0469 | 0.8757 | 12.3 | 0.4886 | 0.082 |  |  |  |
+|  | reach | roads, 168 hours | 2025 | comparison | distance to the zone | 128 | 6 | 0.0469 | 0.8996 |  |  |  |  |  |  |
+| 0 | reach | power_lines, 12 hours | 2025 | comparison | model | 143 | 0 | 0.0 |  | 0.3 | 0.0 | -15.7878 |  |  |  |
+|  | reach | power_lines, 12 hours | 2025 | comparison | distance to the zone | 143 | 0 | 0.0 |  |  |  |  |  |  |  |
+| 0 | reach | power_lines, 24 hours | 2025 | comparison | model | 143 | 0 | 0.0 |  | 0.4 | 0.0 | -6.7764 |  |  |  |
+|  | reach | power_lines, 24 hours | 2025 | comparison | distance to the zone | 143 | 0 | 0.0 |  |  |  |  |  |  |  |
+| 0 | reach | power_lines, 72 hours | 2025 | comparison | model | 143 | 0 | 0.0 |  | 0.5 | 0.0 | -3.6587 |  |  |  |
+|  | reach | power_lines, 72 hours | 2025 | comparison | distance to the zone | 143 | 0 | 0.0 |  |  |  |  |  |  |  |
+| 0 | reach | power_lines, 168 hours | 2025 | comparison | model | 143 | 0 | 0.0 |  | 0.7 | 0.0 | -4.0089 |  |  |  |
+|  | reach | power_lines, 168 hours | 2025 | comparison | distance to the zone | 143 | 0 | 0.0 |  |  |  |  |  |  |  |
+| 0 | reach | protected, 12 hours | 2025 | comparison | model | 93 | 0 | 0.0 |  | 0.6 | 0.0 | -9.6248 |  |  |  |
+|  | reach | protected, 12 hours | 2025 | comparison | distance to the zone | 93 | 0 | 0.0 |  |  |  |  |  |  |  |
+| 0 | reach | protected, 24 hours | 2025 | comparison | model | 93 | 0 | 0.0 |  | 1.0 | 0.0 | -6.8188 |  |  |  |
+|  | reach | protected, 24 hours | 2025 | comparison | distance to the zone | 93 | 0 | 0.0 |  |  |  |  |  |  |  |
+| 0 | reach | protected, 72 hours | 2025 | comparison | model | 93 | 1 | 0.0108 | 0.9783 | 1.9 | 0.5261 | 0.0144 |  |  |  |
+|  | reach | protected, 72 hours | 2025 | comparison | distance to the zone | 93 | 1 | 0.0108 | 0.8913 |  |  |  |  |  |  |
+| 0 | reach | protected, 168 hours | 2025 | comparison | model | 93 | 1 | 0.0108 | 0.9891 | 3.1 | 0.3263 | -0.0822 |  |  |  |
+|  | reach | protected, 168 hours | 2025 | comparison | distance to the zone | 93 | 1 | 0.0108 | 0.8913 |  |  |  |  |  |  |
 
 ### 2025 severity
 
@@ -8497,29 +8769,63 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 
 Configuration `15245d74f775`, run on 2026-11-29.
 
-| part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| confidence | 30 minutes | 2026 | comparison | model | 754 | 107 | 0.1419 | 0.8447 | 97.6 | 1.0967 | 0.2224 |  |  |  |
-| confidence | 30 minutes | 2026 | comparison | percentage | 747 | 104 | 0.1392 | 0.8432 | 84.0 | 1.2385 | 0.2037 |  |  |  |
-| confidence | 30 minutes | 2026 | comparison | level of the fusion | 754 | 107 | 0.1419 | 0.6462 |  |  |  |  |  |  |
-| confidence | 30 minutes | 2026 | comparison | number of detections | 754 | 107 | 0.1419 | 0.6459 |  |  |  |  |  |  |
-| confidence | 24 hours | 2026 | comparison | model | 732 | 92 | 0.1257 | 0.9035 | 91.8 | 1.002 | 0.3768 |  |  |  |
-| confidence | 24 hours | 2026 | comparison | percentage | 730 | 92 | 0.126 | 0.9035 | 82.7 | 1.1129 | 0.3689 |  |  |  |
-| confidence | 24 hours | 2026 | comparison | level of the fusion | 732 | 92 | 0.1257 | 0.8091 |  |  |  |  |  |  |
-| confidence | 24 hours | 2026 | comparison | number of detections | 732 | 92 | 0.1257 | 0.8615 |  |  |  |  |  |  |
-| size | 30 minutes, 100 hectares | 2026 | comparison | model | 107 | 43 | 0.4019 | 0.7108 | 44.4 | 0.969 | 0.1433 |  |  |  |
-| size | 30 minutes, 100 hectares | 2026 | comparison | number of detections | 107 | 43 | 0.4019 | 0.6027 |  |  |  |  |  |  |
-| size | 30 minutes, 1000 hectares | 2026 | comparison | model | 107 | 14 | 0.1308 | 0.7665 | 14.5 | 0.968 | 0.1201 |  |  |  |
-| size | 30 minutes, 1000 hectares | 2026 | comparison | number of detections | 107 | 14 | 0.1308 | 0.6797 |  |  |  |  |  |  |
-| size | 24 hours, 100 hectares | 2026 | comparison | model | 92 | 36 | 0.3913 | 0.8234 | 39.6 | 0.908 | 0.324 |  |  |  |
-| size | 24 hours, 100 hectares | 2026 | comparison | number of detections | 92 | 36 | 0.3913 | 0.8013 |  |  |  |  |  |  |
-| size | 24 hours, 100 hectares | 2026 | comparison | advance of the newest step | 92 | 36 | 0.3913 | 0.5759 |  |  |  |  |  |  |
-| size | 24 hours, 1000 hectares | 2026 | comparison | model | 92 | 12 | 0.1304 | 0.8812 | 13.9 | 0.8659 | 0.2835 |  |  |  |
-| size | 24 hours, 1000 hectares | 2026 | comparison | number of detections | 92 | 12 | 0.1304 | 0.8995 |  |  |  |  |  |  |
-| size | 24 hours, 1000 hectares | 2026 | comparison | advance of the newest step | 92 | 12 | 0.1304 | 0.6135 |  |  |  |  |  |  |
-| front_chance | 30 minutes | 2026 | comparison | model | 294 | 164 | 0.5578 | 0.7625 | 144.8 | 1.1324 | 0.3438 |  |  |  |
-| front_chance | 30 minutes | 2026 | comparison | number of detections | 294 | 164 | 0.5578 | 0.672 |  |  |  |  |  |  |
-| front_chance | 30 minutes | 2026 | comparison | hour of the first detection | 294 | 164 | 0.5578 | 0.5269 |  |  |  |  |  |  |
+| yes_before_moment | part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|  | confidence | 30 minutes | 2026 | comparison | model | 754 | 107 | 0.1419 | 0.8447 | 97.6 | 1.0967 | 0.2224 |  |  |  |
+|  | confidence | 30 minutes | 2026 | comparison | percentage | 747 | 104 | 0.1392 | 0.8432 | 84.0 | 1.2385 | 0.2037 |  |  |  |
+|  | confidence | 30 minutes | 2026 | comparison | percentage, mark of the detections | 637 | 114 | 0.179 | 0.8275 | 93.7 | 1.217 | 0.2176 |  |  |  |
+|  | confidence | 30 minutes | 2026 | comparison | level of the fusion | 754 | 107 | 0.1419 | 0.6462 |  |  |  |  |  |  |
+|  | confidence | 30 minutes | 2026 | comparison | number of detections | 754 | 107 | 0.1419 | 0.6459 |  |  |  |  |  |  |
+|  | confidence | 24 hours | 2026 | comparison | model | 732 | 92 | 0.1257 | 0.9035 | 91.8 | 1.002 | 0.3768 |  |  |  |
+|  | confidence | 24 hours | 2026 | comparison | percentage | 730 | 92 | 0.126 | 0.9035 | 82.7 | 1.1129 | 0.3689 |  |  |  |
+|  | confidence | 24 hours | 2026 | comparison | percentage, mark of the detections | 613 | 107 | 0.1746 | 0.9101 | 90.8 | 1.178 | 0.4297 |  |  |  |
+|  | confidence | 24 hours | 2026 | comparison | level of the fusion | 732 | 92 | 0.1257 | 0.8091 |  |  |  |  |  |  |
+|  | confidence | 24 hours | 2026 | comparison | number of detections | 732 | 92 | 0.1257 | 0.8615 |  |  |  |  |  |  |
+|  | size | 30 minutes, 100 hectares | 2026 | comparison | model | 107 | 43 | 0.4019 | 0.7108 | 44.4 | 0.969 | 0.1433 |  |  |  |
+|  | size | 30 minutes, 100 hectares | 2026 | comparison | number of detections | 107 | 43 | 0.4019 | 0.6027 |  |  |  |  |  |  |
+|  | size | 30 minutes, 1000 hectares | 2026 | comparison | model | 107 | 14 | 0.1308 | 0.7665 | 14.5 | 0.968 | 0.1201 |  |  |  |
+|  | size | 30 minutes, 1000 hectares | 2026 | comparison | number of detections | 107 | 14 | 0.1308 | 0.6797 |  |  |  |  |  |  |
+|  | size | 24 hours, 100 hectares | 2026 | comparison | model | 92 | 36 | 0.3913 | 0.8234 | 39.6 | 0.908 | 0.324 |  |  |  |
+|  | size | 24 hours, 100 hectares | 2026 | comparison | number of detections | 92 | 36 | 0.3913 | 0.8013 |  |  |  |  |  |  |
+|  | size | 24 hours, 100 hectares | 2026 | comparison | advance of the newest step | 92 | 36 | 0.3913 | 0.5759 |  |  |  |  |  |  |
+|  | size | 24 hours, 1000 hectares | 2026 | comparison | model | 92 | 12 | 0.1304 | 0.8812 | 13.9 | 0.8659 | 0.2835 |  |  |  |
+|  | size | 24 hours, 1000 hectares | 2026 | comparison | number of detections | 92 | 12 | 0.1304 | 0.8995 |  |  |  |  |  |  |
+|  | size | 24 hours, 1000 hectares | 2026 | comparison | advance of the newest step | 92 | 12 | 0.1304 | 0.6135 |  |  |  |  |  |  |
+|  | front_chance | 30 minutes | 2026 | comparison | model | 294 | 164 | 0.5578 | 0.7625 | 144.8 | 1.1324 | 0.3438 |  |  |  |
+|  | front_chance | 30 minutes | 2026 | comparison | number of detections | 294 | 164 | 0.5578 | 0.672 |  |  |  |  |  |  |
+|  | front_chance | 30 minutes | 2026 | comparison | hour of the first detection | 294 | 164 | 0.5578 | 0.5269 |  |  |  |  |  |  |
+| 4 | reach | buildings, 12 hours | 2026 | comparison | model | 85 | 5 | 0.0588 | 0.96 | 4.9 | 1.0154 | 0.2578 |  |  |  |
+|  | reach | buildings, 12 hours | 2026 | comparison | distance to the zone | 85 | 5 | 0.0588 | 0.9175 |  |  |  |  |  |  |
+| 4 | reach | buildings, 24 hours | 2026 | comparison | model | 85 | 8 | 0.0941 | 0.8604 | 7.1 | 1.1279 | 0.1685 |  |  |  |
+|  | reach | buildings, 24 hours | 2026 | comparison | distance to the zone | 85 | 8 | 0.0941 | 0.8425 |  |  |  |  |  |  |
+| 4 | reach | buildings, 72 hours | 2026 | comparison | model | 85 | 13 | 0.1529 | 0.6448 | 11.6 | 1.1239 | 0.0252 |  |  |  |
+|  | reach | buildings, 72 hours | 2026 | comparison | distance to the zone | 85 | 13 | 0.1529 | 0.6993 |  |  |  |  |  |  |
+| 4 | reach | buildings, 168 hours | 2026 | comparison | model | 85 | 16 | 0.1882 | 0.6322 | 14.1 | 1.1324 | 0.025 |  |  |  |
+|  | reach | buildings, 168 hours | 2026 | comparison | distance to the zone | 85 | 16 | 0.1882 | 0.6332 |  |  |  |  |  |  |
+| 1 | reach | roads, 12 hours | 2026 | comparison | model | 93 | 3 | 0.0323 | 0.7907 | 2.9 | 1.0231 | -0.0293 |  |  |  |
+|  | reach | roads, 12 hours | 2026 | comparison | distance to the zone | 93 | 3 | 0.0323 | 0.7648 |  |  |  |  |  |  |
+| 1 | reach | roads, 24 hours | 2026 | comparison | model | 93 | 4 | 0.043 | 0.7978 | 4.7 | 0.858 | 0.0492 |  |  |  |
+|  | reach | roads, 24 hours | 2026 | comparison | distance to the zone | 93 | 4 | 0.043 | 0.8244 |  |  |  |  |  |  |
+| 1 | reach | roads, 72 hours | 2026 | comparison | model | 93 | 6 | 0.0645 | 0.7395 | 6.7 | 0.8986 | 0.0132 |  |  |  |
+|  | reach | roads, 72 hours | 2026 | comparison | distance to the zone | 93 | 6 | 0.0645 | 0.7433 |  |  |  |  |  |  |
+| 1 | reach | roads, 168 hours | 2026 | comparison | model | 93 | 7 | 0.0753 | 0.7924 | 8.9 | 0.7853 | 0.1094 |  |  |  |
+|  | reach | roads, 168 hours | 2026 | comparison | distance to the zone | 93 | 7 | 0.0753 | 0.7824 |  |  |  |  |  |  |
+| 0 | reach | power_lines, 12 hours | 2026 | comparison | model | 107 | 0 | 0.0 |  | 0.5 | 0.0 | -79.0068 |  |  |  |
+|  | reach | power_lines, 12 hours | 2026 | comparison | distance to the zone | 107 | 0 | 0.0 |  |  |  |  |  |  |  |
+| 0 | reach | power_lines, 24 hours | 2026 | comparison | model | 107 | 0 | 0.0 |  | 0.6 | 0.0 | -40.3346 |  |  |  |
+|  | reach | power_lines, 24 hours | 2026 | comparison | distance to the zone | 107 | 0 | 0.0 |  |  |  |  |  |  |  |
+| 0 | reach | power_lines, 72 hours | 2026 | comparison | model | 107 | 0 | 0.0 |  | 0.8 | 0.0 | -21.7651 |  |  |  |
+|  | reach | power_lines, 72 hours | 2026 | comparison | distance to the zone | 107 | 0 | 0.0 |  |  |  |  |  |  |  |
+| 0 | reach | power_lines, 168 hours | 2026 | comparison | model | 107 | 0 | 0.0 |  | 2.0 | 0.0 | -92.6501 |  |  |  |
+|  | reach | power_lines, 168 hours | 2026 | comparison | distance to the zone | 107 | 0 | 0.0 |  |  |  |  |  |  |  |
+| 0 | reach | protected, 12 hours | 2026 | comparison | model | 73 | 1 | 0.0137 | 1.0 | 0.3 | 2.859 | 0.1803 |  |  |  |
+|  | reach | protected, 12 hours | 2026 | comparison | distance to the zone | 73 | 1 | 0.0137 | 1.0 |  |  |  |  |  |  |
+| 0 | reach | protected, 24 hours | 2026 | comparison | model | 73 | 3 | 0.0411 | 0.9857 | 1.6 | 1.8713 | 0.3833 |  |  |  |
+|  | reach | protected, 24 hours | 2026 | comparison | distance to the zone | 73 | 3 | 0.0411 | 0.9571 |  |  |  |  |  |  |
+| 0 | reach | protected, 72 hours | 2026 | comparison | model | 73 | 4 | 0.0548 | 1.0 | 2.7 | 1.4977 | 0.5532 |  |  |  |
+|  | reach | protected, 72 hours | 2026 | comparison | distance to the zone | 73 | 4 | 0.0548 | 0.9511 |  |  |  |  |  |  |
+| 0 | reach | protected, 168 hours | 2026 | comparison | model | 73 | 4 | 0.0548 | 1.0 | 2.9 | 1.3905 | 0.5492 |  |  |  |
+|  | reach | protected, 168 hours | 2026 | comparison | distance to the zone | 73 | 4 | 0.0548 | 0.9511 |  |  |  |  |  |  |
 
 Limits of these results:
 

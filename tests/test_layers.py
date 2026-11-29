@@ -9,9 +9,9 @@ import sys
 from pathlib import Path
 
 SRC = Path(__file__).parent.parent / "src" / "chispa"
-LIVE = ("fronts", "front_inputs", "forecast_model", "forecast_live", "forecast_files", "record")
-LIVE += ("config_hash", "risk", "risk_files", "weather_fetch", "risk_live", "front_chance")
-LIVE += ("reach", "reach_live")
+LIVE = ("fronts", "forecast_model", "forecast_live", "forecast_files", "record")
+LIVE += ("config_hash", "risk", "risk_files", "risk_live", "front_chance")
+LIVE += ("reach", "reach_live", "pool", "weather_fetch")
 # What a module of the folder `inputs` must not import: a model, a live step, the record or
 # the evaluation. A model imports the inputs, and not the other way.
 ABOVE = ("confidence", "risk", "severity", "reach", "front_chance", "forecast", "record")
@@ -49,7 +49,7 @@ def test_the_live_paths_and_the_record_load_with_the_evaluation_blocked():
 
 def test_the_modules_of_the_inputs_import_no_model():
     modules = sorted((SRC / "inputs").glob("*.py"))
-    assert len(modules) >= 6  # The five modules of an alert, and the text of the folder.
+    assert len(modules) >= 7  # The five modules of an alert, that of a front, and the text.
     for path in modules:
         used = {
             module

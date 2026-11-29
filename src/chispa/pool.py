@@ -19,7 +19,9 @@ HEAD += ("first_lon", "lat", "lon", "detections")
 # An alert at a group of assets has a mark: the question of the reach is not for it.
 AT_GROUP = tuple(f"at_{group}" for group in config.REACH_GROUPS)
 MARKS = ("level", "advance_m", "only_inpe_goes", "near_earlier", "known", *AT_GROUP)
-OUTCOMES = ("matched", "size_ha", "front_24h")
+# The hours from the moment of a row to the first VIIRS pixel of its fire at each group of assets.
+HOURS = tuple(f"hours_{group}" for group in config.REACH_GROUPS)
+OUTCOMES = ("matched", "size_ha", "front_24h", *HOURS)
 YES_OR_NO = ("only_inpe_goes", "near_earlier", "known", "matched", "front_24h", *AT_GROUP)
 WHOLE = ("year", "alert", "first_available", "first_observed", "detections", "level")
 
@@ -45,7 +47,7 @@ def _text(name: str, value: object) -> str:
     return value if name == "moment_h" else repr(float(value))
 
 
-def read(folder: Path, year: int) -> list[dict]:
+def read(folder: Path, year: int | str) -> list[dict]:
     """Return the rows of one year from its file, with the values as `year_rows` gave them."""
     path = folder / f"{year}.csv"
     if not path.exists():
@@ -66,11 +68,22 @@ def _value(name: str, text: str) -> object:
     return text if name == "moment_h" else float(text)
 
 
+AFTER = "{year}_after.csv"  # The rows of the test year after the time of the test.
+
+
+def read_after(folder: Path, year: int) -> list[dict]:
+    """Return the rows of the test year after the time of the test, with the outcomes that the
+    Monitor map has now. No file: the map has no outcome after that time yet."""
+    path = folder / AFTER.format(year=year)
+    return read(folder, f"{year}_after") if path.exists() else []
+
+
 def write_years(year_rows: Callable, folder: Path) -> list[str]:
     """Make the file of each year with fires, and return one line for each year.
 
     `year_rows` gives the rows of a year and its number of alerts that are not units
-    (`pool_rows.year_rows`, with the store and the raw files).
+    (`pool_rows.year_rows`, with the store and the raw files). The test year also has a file of
+    its rows after the time of the test: the factor of a live alert reads their outcomes.
     """
     lines = []
     for year in (*config.YEAR_ROLES, config.RISK_TEST_YEAR):
@@ -83,4 +96,10 @@ def write_years(year_rows: Callable, folder: Path) -> list[str]:
         lines.append(
             line + f"{out} alerts are not units: their first detection is not in the region."
         )
+    year = config.RISK_TEST_YEAR
+    rows, path = year_rows(year, after=True)[0], folder / AFTER.format(year=year)
+    path.unlink(missing_ok=True)
+    if rows:
+        write(rows, path)
+    lines.append(f"{year}, after the time of the test: {len(rows)} rows with a known outcome.")
     return lines

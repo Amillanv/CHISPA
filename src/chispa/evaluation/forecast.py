@@ -13,10 +13,11 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import config, forecast_model, front_inputs, fronts
+from chispa import config, forecast_model, fronts
 from chispa.evaluation import fronts as steps
 from chispa.evaluation.confidence import separation
 from chispa.evaluation.risk import average_precision
+from chispa.inputs import front_inputs
 
 
 def year_rows(year: int, store_path: Path, raw_dir: Path, in_biome: np.ndarray) -> dict:

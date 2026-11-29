@@ -8,8 +8,8 @@ import pytest
 
 from chispa import forecast_live, forecast_model, fronts
 from chispa.evaluation import forecast_trees
-from chispa.front_inputs import Layers
 from chispa.grid import pantanal_grid
+from chispa.inputs.front_inputs import Layers
 from chispa.store import open_store, to_text
 
 SAMPLE = Path(__file__).parent / "samples" / "openmeteo" / "two_cells.json"

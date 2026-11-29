@@ -21,8 +21,11 @@ NAME = "confidence"
 CONDITION = "the alert is not on a known fire"
 OUTCOME = "a new fire of the minimum area of a counted fire or more"
 DAY_S = 86_400
-# The decimals of a value in a saved file.
-DIGITS = 6
+DIGITS = models.DIGITS
+# Why an alert gets a rank and no percentage (`docs/method.md` section 11.35, rule 4).
+ONLY_GOES = "only GOES rows of INPE"
+NEAR_EARLIER = "near an earlier alert"
+NO_TEST = "the level of the value does not keep the conditions of a percentage"
 # The inputs of each moment. The two last are of the second moment only.
 DETECTIONS = ("detections_log", "families", *(f"has_{family}" for family in alert_inputs.FAMILIES))
 PLACE = ("has_high", "night", *(f"on_{cover}" for cover in alert_inputs.COVERS), "people_log")
@@ -43,6 +46,11 @@ def name_of(key: str) -> str:
     return key
 
 
+def label(key: str) -> str:
+    """Return the name of a model in a table."""
+    return models.MOMENT_NAMES[key]
+
+
 def names(moment: str) -> tuple[str, ...]:
     """Return the names of the inputs of the model of one moment."""
     later = LATER if moment == alert_moments.MOMENTS[-1] else ()
@@ -60,6 +68,13 @@ def question() -> dict:
 def asked(rows: list[dict], moment: str) -> list[dict]:
     """Return the rows of one moment that the question is for: not on a known fire."""
     return [row for row in rows if row["moment_h"] == moment and not row["known"]]
+
+
+def asked_live(rows: list[dict], moment: str) -> list[dict]:
+    """Return the rows of one moment that a live alert can be when it gets a percentage: not
+    near an earlier alert. A live alert does not have the map, thus it does not know if it is
+    on a known fire: the mark of the detections stands in for that."""
+    return [row for row in rows if row["moment_h"] == moment and not row["near_earlier"]]
 
 
 def outcomes(rows: list[dict], key: str) -> np.ndarray:
@@ -116,3 +131,47 @@ def factors(times: np.ndarray, past: dict[str, np.ndarray]) -> np.ndarray:
 def recalibrate(found: np.ndarray, factor: np.ndarray) -> np.ndarray:
     """Return the values with their odds multiplied by the factor."""
     return found * factor / (1 - found + found * factor)
+
+
+def past(fitted: dict, rows: list[dict]) -> dict[str, dict]:
+    """Return, for each moment, the older alerts that the factor of a live alert reads: the
+    time, the value and the outcome of each row that a live alert with a percentage can be.
+    `rows` has the rows of the pool of the last years, with their outcomes."""
+    found = {}
+    for moment in alert_moments.MOMENTS:
+        group = [row for row in asked_live(rows, moment) if not row["only_inpe_goes"]]
+        found[moment] = {
+            "time": np.array([row["at"] for row in group], dtype=float),
+            "value": values(fitted, group, moment),
+            "large": outcomes(group, moment),
+        }
+    return found
+
+
+def answer(fitted: dict, row: dict, older: dict[str, dict]) -> dict:
+    """Return the answer of this part for the row of one alert at one moment.
+
+    The rank is for each alert. The chance is the value with the factor of the older alerts at
+    the time of the moment (`past`). An alert near an earlier alert, or with only GOES rows of
+    INPE, gets no chance, and so does a moment whose percentage does not keep its conditions
+    in the table `scores`. The answer names the three inputs with the largest effect.
+    """
+    moment = row["moment_h"]
+    model, value = fitted["models"][moment], float(values(fitted, [row], moment)[0])
+    reason = ONLY_GOES if row["only_inpe_goes"] else NEAR_EARLIER if row["near_earlier"] else None
+    if fitted["answers"][moment] != models.PERCENTAGE:
+        reason = reason or NO_TEST
+    factor = float(factors(np.array([row["at"]], dtype=float), older[moment])[0])
+    chance = None if reason else round(float(recalibrate(np.array([value]), factor)[0]), 4)
+    found = {"chance": chance, "no_percentage": reason, "rank": models.rank(model, value)}
+    return found | {"factor": round(factor, 4), "largest_effects": effects(model, row)}
+
+
+def effects(model: dict, row: dict) -> list[dict]:
+    """Return the three inputs of a row with the largest effect on its value: the weight of an
+    input, times its distance from the mean of the rows of the fit."""
+    inputs = models.table([row], tuple(model["inputs"]))[0]
+    found = (inputs - np.array(model["mean"])) / np.array(model["spread"])
+    found = found * np.array(model["weights"])
+    largest = np.argsort(-np.abs(found))[:3]
+    return [{"input": model["inputs"][i], "effect": round(float(found[i]), 2)} for i in largest]

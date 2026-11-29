@@ -14,10 +14,13 @@ from pathlib import Path
 
 import numpy as np
 import sklearn
-from sklearn.ensemble import HistGradientBoostingClassifier
 
-from chispa import config, front_inputs, fronts
+from chispa import config, fronts
 from chispa.config_hash import config_hash
+from chispa.inputs import front_inputs
+from chispa.parts.fit import trees as fit_trees
+
+__all__ = ["fit_trees"]  # The trees are those of the parts.
 
 QUESTIONS = ("new_ground", "large_growth", "sector")
 # For the baselines and the tables: they are not inputs.
@@ -39,36 +42,6 @@ def has_inputs(inputs: dict) -> np.ndarray:
     """Return True for each front with the inputs that a row needs: the weather before its look
     on disk, and a pixel with a fire power. The trees have no row and no score for the others."""
     return ~np.isnan(inputs["past_vpd"]) & ~np.isnan(inputs["log_frp_mean"])
-
-
-def _trees(leaves: int, number: int) -> HistGradientBoostingClassifier:
-    return HistGradientBoostingClassifier(
-        learning_rate=config.FORECAST_RATE,
-        max_iter=number,
-        max_leaf_nodes=leaves,
-        min_samples_leaf=config.FORECAST_MIN_LEAF,
-        l2_regularization=config.FORECAST_PENALTY,
-        early_stopping=False,
-        random_state=0,
-    )
-
-
-def fit_trees(table: np.ndarray, label: np.ndarray, years: np.ndarray):
-    """Return the trees of one question.
-
-    One training year gives the number of trees and of leaves: the year with the second-largest
-    number of rows. The first fits do not read it. The last fit reads each training year.
-    """
-    values, counts = np.unique(years, return_counts=True)
-    hold = years == values[np.argsort(counts)[-2]]
-    best = (np.inf, 0, 0)
-    for leaves in config.FORECAST_LEAVES:
-        model = _trees(leaves, config.FORECAST_MAX_TREES).fit(table[~hold], label[~hold])
-        for number, chance in enumerate(model.staged_predict_proba(table[hold]), start=1):
-            limited = np.clip(chance[:, 1], 1e-6, 1 - 1e-6)
-            loss = -np.mean(label[hold] * np.log(limited) + (1 - label[hold]) * np.log(1 - limited))
-            best = min(best, (float(loss), leaves, number))
-    return _trees(best[1], best[2]).fit(table, label)
 
 
 def inputs_mark() -> str:
