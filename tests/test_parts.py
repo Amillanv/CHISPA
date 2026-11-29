@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from chispa.parts import confidence
+from chispa.parts import confidence, size
 from chispa.parts import fit as models
 
 
@@ -34,7 +34,7 @@ def test_confidence_learns_only_from_the_alerts_of_its_condition(monkeypatch):
     rows += [row("0", 500.0, known=True), row("0", 0.0, known=True)]
     rows += [row("24", 9.0, detections_log=1.0), row("24", 0.0)]
     assert len(confidence.asked(rows, "0")) == 20
-    assert confidence.outcomes(confidence.asked(rows, "24")).tolist() == [0.0, 0.0]
+    assert confidence.outcomes(confidence.asked(rows, "24"), "24").tolist() == [0.0, 0.0]
     fitted = confidence.fit(rows)
     model = fitted["models"]["0"]
     assert model["base_rate"] == 0.5 and len(model["reference"]) == 20
@@ -74,3 +74,27 @@ def test_live_answer_uses_a_file_only_with_the_mark_of_the_question_of_now(tmp_p
     # The file of a different part stays as it is.
     models.save("size", {"models": {}}, {"part": "size"})
     assert models.load("confidence", asked) is not None
+
+
+def test_size_learns_only_from_the_alerts_with_a_new_fire(monkeypatch):
+    monkeypatch.setattr("chispa.config.EVAL_MIN_FIRE_HA", 10.0)
+    monkeypatch.setattr("chispa.config.RISK_LIMITS_HA", (100.0, 1000.0))
+    monkeypatch.setattr("chispa.config.CONFIDENCE_PENALTY", 0.001)
+    assert size.keys() == [("0", 100.0), ("0", 1000.0), ("24", 100.0), ("24", 1000.0)]
+    assert size.name_of(("24", 1000.0)) == "24h_1000ha"
+    # 20 alerts with a new fire: the fires with many detections ended with 500 hectares.
+    rows = [row("0", 500.0 if i % 2 else 20.0, detections_log=float(i % 2)) for i in range(20)]
+    # The question is not for an alert with no fire, with a fire below the minimum area, or
+    # on a known fire.
+    rows += [row("0", 0.0), row("0", 9.0), row("0", 5000.0, known=True)]
+    rows += [row("24", 20.0), row("24", 2000.0, detections_log=1.0)]
+    key = ("0", 100.0)
+    assert len(size.asked(rows, key)) == 20
+    assert size.outcomes(size.asked(rows, key), key).sum() == 10
+    assert size.outcomes(size.asked(rows, ("0", 1000.0)), ("0", 1000.0)).sum() == 0
+    fitted = size.fit(rows)
+    assert fitted["models"]["0h_100ha"]["base_rate"] == 0.5
+    value = size.values(fitted, [row("0", 20.0, detections_log=1.0), row("0", 20.0)], key)
+    assert value[0] > 0.9 and value[1] < 0.1
+    # The inputs are those of the confidence at the same moment.
+    assert size.question()["inputs"]["24h_100ha"] == confidence.names("24")

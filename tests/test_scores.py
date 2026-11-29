@@ -81,3 +81,20 @@ def test_percentage_of_a_year_reads_the_outcomes_of_the_year_before(monkeypatch)
     assert np.isclose(scores.percentages(facts, 2020)[0], 0.4)
     # The first year has no year before it: its own alert is not known at its time.
     assert np.isclose(scores.percentages(facts, 2019)[0], 0.5)
+
+
+def test_each_model_has_its_name_and_its_baselines():
+    from chispa.parts import confidence, size
+
+    assert scores.label("0") == "30 minutes"
+    assert scores.label(("24", 1000.0)) == "24 hours, 1000 hectares"
+    assert list(scores.baselines(confidence, "0")) == [
+        "level of the fusion",
+        "number of detections",
+    ]
+    # The advance of the newest step is a baseline only at the second moment.
+    assert list(scores.baselines(size, ("0", 100.0))) == ["number of detections"]
+    assert list(scores.baselines(size, ("24", 100.0))) == [
+        "number of detections",
+        "advance of the newest step",
+    ]

@@ -7,6 +7,16 @@ confidence,24 hours,2024,cross-validation by year,model,3824,339,0.0887,0.7905,3
 confidence,24 hours,2024,cross-validation by year,percentage,3071,303,0.0987,0.7914,229.3,1.3215,0.1679,,,
 confidence,24 hours,2024,cross-validation by year,level of the fusion,3824,339,0.0887,0.669,,,,,,
 confidence,24 hours,2024,cross-validation by year,number of detections,3824,339,0.0887,0.6731,,,,,,
+size,"30 minutes, 100 hectares",2024,cross-validation by year,model,398,176,0.4422,0.6151,177.5,0.9916,0.0495,,,
+size,"30 minutes, 100 hectares",2024,cross-validation by year,number of detections,398,176,0.4422,0.5744,,,,,,
+size,"30 minutes, 1000 hectares",2024,cross-validation by year,model,398,70,0.1759,0.6193,67.2,1.0413,0.014,,,
+size,"30 minutes, 1000 hectares",2024,cross-validation by year,number of detections,398,70,0.1759,0.609,,,,,,
+size,"24 hours, 100 hectares",2024,cross-validation by year,model,339,141,0.4159,0.7104,141.1,0.9991,0.1667,,,
+size,"24 hours, 100 hectares",2024,cross-validation by year,number of detections,339,141,0.4159,0.6833,,,,,,
+size,"24 hours, 100 hectares",2024,cross-validation by year,advance of the newest step,339,141,0.4159,0.5158,,,,,,
+size,"24 hours, 1000 hectares",2024,cross-validation by year,model,339,57,0.1681,0.7004,53.1,1.0733,0.1161,,,
+size,"24 hours, 1000 hectares",2024,cross-validation by year,number of detections,339,57,0.1681,0.7108,,,,,,
+size,"24 hours, 1000 hectares",2024,cross-validation by year,advance of the newest step,339,57,0.1681,0.5299,,,,,,
 confidence,30 minutes,2019 to 2024,cross-validation by year,model,28850,3243,0.1124,0.762,3289.5,0.9859,-0.0422,0.3384,1.3565,a rank
 confidence,30 minutes,2019 to 2024,cross-validation by year,percentage,22666,2733,0.1206,0.7528,2795.1,0.9778,0.059,0.6999,1.3201,a percentage
 confidence,30 minutes,2019 to 2024,cross-validation by year,level of the fusion,28850,3243,0.1124,0.5851,,,,,,
@@ -15,3 +25,13 @@ confidence,24 hours,2019 to 2024,cross-validation by year,model,26805,2832,0.105
 confidence,24 hours,2019 to 2024,cross-validation by year,percentage,22203,2652,0.1194,0.8208,2663.5,0.9957,0.1679,0.6733,1.3215,a percentage
 confidence,24 hours,2019 to 2024,cross-validation by year,level of the fusion,26805,2832,0.1057,0.7083,,,,,,
 confidence,24 hours,2019 to 2024,cross-validation by year,number of detections,26805,2832,0.1057,0.7325,,,,,,
+size,"30 minutes, 100 hectares",2019 to 2024,cross-validation by year,model,3243,1180,0.3639,0.6417,1180.8,0.9993,-0.0627,0.7575,1.1429,a rank
+size,"30 minutes, 100 hectares",2019 to 2024,cross-validation by year,number of detections,3243,1180,0.3639,0.5424,,,,,,
+size,"30 minutes, 1000 hectares",2019 to 2024,cross-validation by year,model,3243,360,0.111,0.6879,378.7,0.9506,-0.015,0.6746,1.1621,a rank
+size,"30 minutes, 1000 hectares",2019 to 2024,cross-validation by year,number of detections,3243,360,0.111,0.5404,,,,,,
+size,"24 hours, 100 hectares",2019 to 2024,cross-validation by year,model,2832,965,0.3407,0.7359,977.0,0.9877,0.0486,0.7441,1.085,a percentage
+size,"24 hours, 100 hectares",2019 to 2024,cross-validation by year,number of detections,2832,965,0.3407,0.6972,,,,,,
+size,"24 hours, 100 hectares",2019 to 2024,cross-validation by year,advance of the newest step,2832,965,0.3407,0.5435,,,,,,
+size,"24 hours, 1000 hectares",2019 to 2024,cross-validation by year,model,2832,289,0.102,0.7459,308.0,0.9383,-0.0237,0.675,1.0774,a rank
+size,"24 hours, 1000 hectares",2019 to 2024,cross-validation by year,number of detections,2832,289,0.102,0.6943,,,,,,
+size,"24 hours, 1000 hectares",2019 to 2024,cross-validation by year,advance of the newest step,2832,289,0.102,0.5491,,,,,,

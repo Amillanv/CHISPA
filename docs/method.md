@@ -3428,6 +3428,54 @@ The result (table `scores` of 2019 to 2026, 2026-11-29). The outcome has the err
   live alert does not have the mark of the map, and the factor reads outcomes as if a map gave them after 60 days.
 - The years before August 2022 have GOES detections only from INPE. The part has satellite sources only.
 
+### 11.40 The parts from the pool: the size, if it is a fire
+
+`parts/size.py` has the second part in the form of section 11.39. It is the question of section 11.23 with the rows
+and the years of the pool. The confidence says if an alert has a new fire. This part does not put that question
+into its answer: a person reads the two values together.
+
+The question: for an alert at 30 minutes and at 24 hours with a new fire of 10 hectares or more, what is the
+chance that the fire ends with 100 hectares or more, and with 1000 hectares or more?
+
+The rules:
+
+1. The models are those of section 11.23, with no change: a logistic regression for each moment and each limit,
+   with the inputs of the confidence at that moment, and with no recalibration.
+2. A model learns only from the alerts with a new fire: the first alert on a mapped fire of 10 hectares or more.
+   The tables measure it on those alerts. The years are those of section 11.39, rule 2.
+3. The baselines are the number of detections and, at 24 hours, the advance of the newest step.
+
+What we expected, written in `PLAN.md` on 2026-11-29 before the first run: (1) the mean AUC of the six years is
+not farther than 0.02 from that of the same years in tables `risk_fire`: 0.6426 and 0.6914 at 30 minutes for 100
+and 1000 hectares, 0.7401 and 0.7489 at 24 hours; (2) the mean AUC of each model is larger than that of each
+baseline; (3) the three conditions of a percentage are true for the two models at 24 hours, and false at
+30 minutes; (4) in 2025 at 24 hours the Brier skill score is more than 0, and observed to expected is from 0.5 to 2.
+
+The result (table `scores` of 2019 to 2026, 2026-11-29). The outcome has the errors of the map (section 11.5).
+
+| Model | Alerts with a new fire, and large | Mean AUC: model, detections, advance | Came, and expected | In one year | Smallest Brier skill score | Answer |
+|---|---|---|---|---|---|---|
+| 30 minutes, 100 hectares | 3243, 1180 | 0.6417, 0.5424 | 1180 for 1180.8: 0.9993 | 0.7575 to 1.1429 | -0.0627 | a rank |
+| 30 minutes, 1000 hectares | 3243, 360 | 0.6879, 0.5404 | 360 for 378.7: 0.9506 | 0.6746 to 1.1621 | -0.0150 | a rank |
+| 24 hours, 100 hectares | 2832, 965 | 0.7359, 0.6972, 0.5435 | 965 for 977.0: 0.9877 | 0.7441 to 1.0850 | 0.0486 | a percentage |
+| 24 hours, 1000 hectares | 2832, 289 | 0.7459, 0.6943, 0.5491 | 289 for 308.0: 0.9383 | 0.6750 to 1.0774 | -0.0237 | a rank |
+
+- (1) is true: the largest difference is 0.0042. (2) is true for the mean of the six years. In one year a
+  baseline is above the model: 2024 at 24 hours for 1000 hectares, 0.7108 against 0.7004.
+- (3) is false for 1000 hectares at 24 hours: the Brier skill score of 2023 is -0.0237, thus the answer is a
+  rank. It is true for 100 hectares at 24 hours, and the two models at 30 minutes are ranks, as we expected.
+  The year below 0 is 2023 in each of the three: the year with the fewest alerts with a new fire.
+- (4) is true. For 100 hectares: 49 large alerts for 60.8 expected (Brier skill score 0.2745). For 1000
+  hectares: 10 for 19.4, an observed to expected of 0.5149 (0.2127). In 2026 to 1 September: 36 for 39.6, and
+  12 for 13.9.
+- The sequence of the sizes is the weak part of each value, as in section 11.21: an AUC of 0.64 to 0.75.
+
+- No alert gives this value yet: the event record has the growth risk of section 11.35 until the live answer
+  of this part is built (`PLAN.md`). That growth risk is the chance of a fire and of its size together.
+- The condition needs the map: a live alert does not know if it has a new fire. The value is for a person who
+  reads it beside the confidence. The label is the final size in the map (section 11.21).
+- The part has satellite sources only.
+
 ## 12. Agent and MCP rules
 
 ### 12.1 Tools

@@ -33,6 +33,16 @@ CONFIG = ("CONFIDENCE_PENALTY", "EVAL_MIN_FIRE_HA", "RISK_RECALIBRATION_DELAY_DA
 CONFIG += ("RISK_RECALIBRATION_WINDOW_DAYS", "RISK_RECALIBRATION_PRIOR", "POOL_FIT_YEARS")
 
 
+def keys() -> tuple[str, ...]:
+    """Return the moment of each model."""
+    return alert_moments.MOMENTS
+
+
+def name_of(key: str) -> str:
+    """Return the name of the model of one moment in a saved file."""
+    return key
+
+
 def names(moment: str) -> tuple[str, ...]:
     """Return the names of the inputs of the model of one moment."""
     later = LATER if moment == alert_moments.MOMENTS[-1] else ()
@@ -52,8 +62,9 @@ def asked(rows: list[dict], moment: str) -> list[dict]:
     return [row for row in rows if row["moment_h"] == moment and not row["known"]]
 
 
-def outcomes(rows: list[dict]) -> np.ndarray:
-    """Return the outcome of each row: 1 for a new fire of the minimum area or more."""
+def outcomes(rows: list[dict], key: str) -> np.ndarray:
+    """Return the outcome of each row: 1 for a new fire of the minimum area or more. It is the
+    same for each moment."""
     return np.array([row["size_ha"] >= config.EVAL_MIN_FIRE_HA for row in rows], dtype=float)
 
 
@@ -64,7 +75,7 @@ def fit(rows: list[dict]) -> dict:
     for moment in alert_moments.MOMENTS:
         of_moment = asked(rows, moment)
         inputs = models.table(of_moment, names(moment))
-        model = models.logistic(inputs, outcomes(of_moment), names(moment))
+        model = models.logistic(inputs, outcomes(of_moment, moment), names(moment))
         values = np.sort(models.probability(model, inputs).round(DIGITS))
         fitted[moment] = model | {"reference": values.tolist()}
     return {"models": fitted}

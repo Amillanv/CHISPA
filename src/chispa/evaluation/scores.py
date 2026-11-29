@@ -16,10 +16,10 @@ import numpy as np
 from chispa import config
 from chispa.evaluation import pool, pool_rows
 from chispa.evaluation.report import separation, share, write_summary, write_tables
-from chispa.parts import confidence
+from chispa.parts import confidence, size
 from chispa.parts import fit as models
 
-PARTS = (confidence,)
+PARTS = (confidence, size)
 # The commands of the pool, with the text of their help.
 COMMANDS = {
     "pool": "Make the rows that each model of an alert reads.",
@@ -32,13 +32,24 @@ CROSS, COMPARISON = "cross-validation by year", "comparison"
 NO_LEVEL = dict.fromkeys(("expected", "observed_to_expected", "brier_skill"))
 # The columns that only the row of the years together has.
 TOGETHER = dict.fromkeys(("level_smallest_year", "level_largest_year", "answer"))
-# The baselines of each part: the values that its model must put in a better sequence.
-BASELINES = {
-    "confidence": {
-        "level of the fusion": "level",
-        "number of detections": "detections_log",
-    }
-}
+DETECTIONS = {"number of detections": "detections_log"}
+# The persistence rule: a fire with no measured advance in the newest step does not grow.
+ADVANCE = {"advance of the newest step": "advance_m"}
+
+
+def baselines(part: object, key: object) -> dict[str, str]:
+    """Return the baselines of one model of a part: the name of each value that the model must
+    put in a better sequence, and the field of a row that has it."""
+    if part is confidence:
+        return {"level of the fusion": "level"} | DETECTIONS
+    return DETECTIONS | (ADVANCE if key[0] == list(MOMENT_NAMES)[-1] else {})
+
+
+def label(key: object) -> str:
+    """Return the name of a model in the table: its moment and, if it has one, its limit."""
+    if isinstance(key, str):
+        return MOMENT_NAMES[key]
+    return f"{MOMENT_NAMES[key[0]]}, {key[1]:g} hectares"
 
 
 def read_pool(folder: Path) -> dict[int, list[dict]]:
@@ -90,27 +101,21 @@ def level(chance: np.ndarray, yes: np.ndarray, constant: float) -> dict:
     }
 
 
-def confidence_facts(rows_of: dict[int, list[dict]], fitted: dict[int, dict], moment: str) -> dict:
-    """Return, for each year, what the scores of the confidence at one moment read: the rows of
-    its question, their values and outcomes, and the rows that can get a percentage."""
+def facts_of(part: object, rows_of: dict[int, list[dict]], fitted: dict, key: object) -> dict:
+    """Return, for each year, what the scores of one model of a part read: the rows of its
+    question, their values and their outcomes. A part with a recalibration also has the alerts
+    that can get a percentage: the factor of a later alert reads them."""
     facts = {}
     for year, rows in rows_of.items():
-        asked = confidence.asked(rows, moment)
-        value, yes = confidence.values(fitted[year], asked, moment), confidence.outcomes(asked)
-        keep = confidence.with_percentage(asked)
-        facts[year] = {
-            "rows": asked,
-            "value": value,
-            "yes": yes,
-            "keep": keep,
-            "constant": fitted[year]["models"][moment]["base_rate"],
-            # The alerts that can get a percentage: the factor of a later alert reads them.
-            "past": {
-                "time": np.array([row["at"] for row in asked])[keep],
-                "value": value[keep],
-                "large": yes[keep],
-            },
-        }
+        asked = part.asked(rows, key)
+        value, yes = part.values(fitted[year], asked, key), part.outcomes(asked, key)
+        constant = fitted[year]["models"][part.name_of(key)]["base_rate"]
+        facts[year] = {"rows": asked, "value": value, "yes": yes, "constant": constant}
+        if part is confidence:
+            keep = confidence.with_percentage(asked)
+            time = np.array([row["at"] for row in asked])[keep]
+            facts[year] |= {"keep": keep}
+            facts[year] |= {"past": {"time": time, "value": value[keep], "large": yes[keep]}}
     return facts
 
 
@@ -124,21 +129,23 @@ def percentages(facts: dict[int, dict], year: int) -> np.ndarray:
     return confidence.recalibrate(own["value"], confidence.factors(own["time"], past))
 
 
-def confidence_rows(rows_of: dict[int, list[dict]], fitted: dict[int, dict], moment: str) -> list:
-    """Return the rows of the table for the confidence at one moment: for each year, the model,
-    the percentage and each baseline."""
-    facts, table = confidence_facts(rows_of, fitted, moment), []
+def model_rows(part: object, rows_of: dict[int, list[dict]], fitted: dict, key: object) -> list:
+    """Return the rows of the table for one model of a part: for each year, the model, its
+    percentage if the part has a recalibration, and each baseline."""
+    facts, table = facts_of(part, rows_of, fitted, key), []
     for year, one in facts.items():
         role = CROSS if year in config.POOL_FIT_YEARS else COMPARISON
-        head = {"part": confidence.NAME, "model": MOMENT_NAMES[moment], "year": year, "role": role}
-        value, yes, keep = one["value"], one["yes"], one["keep"]
+        head = {"part": part.NAME, "model": label(key), "year": year, "role": role}
+        value, yes = one["value"], one["yes"]
         found = measures(value, yes) | level(value, yes, one["constant"])
         table.append(head | {"value": "model"} | found)
-        chance = percentages(facts, year)
-        found = measures(chance, yes[keep]) | level(chance, yes[keep], one["constant"])
-        table.append(head | {"value": "percentage"} | found)
-        for name, field in BASELINES[confidence.NAME].items():
-            other = np.array([row[field] for row in one["rows"]], dtype=float)
+        if "past" in one:
+            chance, kept = percentages(facts, year), yes[one["keep"]]
+            found = measures(chance, kept) | level(chance, kept, one["constant"])
+            table.append(head | {"value": "percentage"} | found)
+        for name, field in baselines(part, key).items():
+            # A row with no value of a baseline gets the lowest place.
+            other = np.array([row[field] or 0.0 for row in one["rows"]], dtype=float)
             table.append(head | {"value": name} | measures(other, yes) | NO_LEVEL)
     return [row | TOGETHER for row in table]
 
@@ -182,10 +189,11 @@ def _level_of_years(rows: list[dict], yes: int) -> dict:
 def tables(rows_of: dict[int, list[dict]]) -> dict[int, dict[str, list[dict]]]:
     """Return the table `scores` of each year of the pool. The table of the last year of the
     fit also has the rows of the years of the fit together."""
-    fitted = fitted_of_years(confidence, rows_of)
     table = []
-    for moment in MOMENT_NAMES:
-        table += confidence_rows(rows_of, fitted, moment)
+    for part in PARTS:
+        fitted = fitted_of_years(part, rows_of)
+        for key in part.keys():
+            table += model_rows(part, rows_of, fitted, key)
     found = {year: {"scores": [row for row in table if row["year"] == year]} for year in rows_of}
     found[config.POOL_FIT_YEARS[-1]]["scores"] += together(table)
     return found

@@ -764,6 +764,16 @@ Configuration `15245d74f775`, run on 2026-11-29.
 | confidence | 24 hours | 2019 | cross-validation by year | percentage | 5402 | 849 | 0.1572 | 0.803 | 828.6 | 1.0246 | 0.2385 |  |  |  |
 | confidence | 24 hours | 2019 | cross-validation by year | level of the fusion | 5608 | 876 | 0.1562 | 0.7231 |  |  |  |  |  |  |
 | confidence | 24 hours | 2019 | cross-validation by year | number of detections | 5608 | 876 | 0.1562 | 0.7722 |  |  |  |  |  |  |
+| size | 30 minutes, 100 hectares | 2019 | cross-validation by year | model | 1023 | 351 | 0.3431 | 0.6488 | 359.7 | 0.9759 | 0.0707 |  |  |  |
+| size | 30 minutes, 100 hectares | 2019 | cross-validation by year | number of detections | 1023 | 351 | 0.3431 | 0.5394 |  |  |  |  |  |  |
+| size | 30 minutes, 1000 hectares | 2019 | cross-validation by year | model | 1023 | 94 | 0.0919 | 0.6131 | 118.3 | 0.7947 | 0.0115 |  |  |  |
+| size | 30 minutes, 1000 hectares | 2019 | cross-validation by year | number of detections | 1023 | 94 | 0.0919 | 0.4761 |  |  |  |  |  |  |
+| size | 24 hours, 100 hectares | 2019 | cross-validation by year | model | 876 | 276 | 0.3151 | 0.7261 | 287.9 | 0.9588 | 0.1697 |  |  |  |
+| size | 24 hours, 100 hectares | 2019 | cross-validation by year | number of detections | 876 | 276 | 0.3151 | 0.6802 |  |  |  |  |  |  |
+| size | 24 hours, 100 hectares | 2019 | cross-validation by year | advance of the newest step | 876 | 276 | 0.3151 | 0.5593 |  |  |  |  |  |  |
+| size | 24 hours, 1000 hectares | 2019 | cross-validation by year | model | 876 | 71 | 0.0811 | 0.6447 | 85.7 | 0.8285 | 0.0287 |  |  |  |
+| size | 24 hours, 1000 hectares | 2019 | cross-validation by year | number of detections | 876 | 71 | 0.0811 | 0.574 |  |  |  |  |  |  |
+| size | 24 hours, 1000 hectares | 2019 | cross-validation by year | advance of the newest step | 876 | 71 | 0.0811 | 0.5273 |  |  |  |  |  |  |
 
 ## 2020 (year before the development year)
 
@@ -1665,6 +1675,16 @@ Configuration `15245d74f775`, run on 2026-11-29.
 | confidence | 24 hours | 2020 | cross-validation by year | percentage | 5350 | 755 | 0.1411 | 0.8029 | 716.5 | 1.0538 | 0.2455 |  |  |  |
 | confidence | 24 hours | 2020 | cross-validation by year | level of the fusion | 6168 | 802 | 0.13 | 0.7237 |  |  |  |  |  |  |
 | confidence | 24 hours | 2020 | cross-validation by year | number of detections | 6168 | 802 | 0.13 | 0.7511 |  |  |  |  |  |  |
+| size | 30 minutes, 100 hectares | 2020 | cross-validation by year | model | 921 | 330 | 0.3583 | 0.6345 | 288.7 | 1.1429 | 0.0351 |  |  |  |
+| size | 30 minutes, 100 hectares | 2020 | cross-validation by year | number of detections | 921 | 330 | 0.3583 | 0.5197 |  |  |  |  |  |  |
+| size | 30 minutes, 1000 hectares | 2020 | cross-validation by year | model | 921 | 93 | 0.101 | 0.6857 | 80.0 | 1.1621 | 0.0443 |  |  |  |
+| size | 30 minutes, 1000 hectares | 2020 | cross-validation by year | number of detections | 921 | 93 | 0.101 | 0.5212 |  |  |  |  |  |  |
+| size | 24 hours, 100 hectares | 2020 | cross-validation by year | model | 802 | 267 | 0.3329 | 0.7554 | 246.1 | 1.085 | 0.2002 |  |  |  |
+| size | 24 hours, 100 hectares | 2020 | cross-validation by year | number of detections | 802 | 267 | 0.3329 | 0.7062 |  |  |  |  |  |  |
+| size | 24 hours, 100 hectares | 2020 | cross-validation by year | advance of the newest step | 802 | 267 | 0.3329 | 0.5513 |  |  |  |  |  |  |
+| size | 24 hours, 1000 hectares | 2020 | cross-validation by year | model | 802 | 73 | 0.091 | 0.7533 | 71.2 | 1.0255 | 0.1287 |  |  |  |
+| size | 24 hours, 1000 hectares | 2020 | cross-validation by year | number of detections | 802 | 73 | 0.091 | 0.7267 |  |  |  |  |  |  |
+| size | 24 hours, 1000 hectares | 2020 | cross-validation by year | advance of the newest step | 802 | 73 | 0.091 | 0.5827 |  |  |  |  |  |  |
 
 ## 2021 (year before the development year)
 
@@ -2654,6 +2674,16 @@ Configuration `15245d74f775`, run on 2026-11-29.
 | confidence | 24 hours | 2021 | cross-validation by year | percentage | 2990 | 338 | 0.113 | 0.8212 | 362.7 | 0.9319 | 0.236 |  |  |  |
 | confidence | 24 hours | 2021 | cross-validation by year | level of the fusion | 3408 | 378 | 0.1109 | 0.6729 |  |  |  |  |  |  |
 | confidence | 24 hours | 2021 | cross-validation by year | number of detections | 3408 | 378 | 0.1109 | 0.705 |  |  |  |  |  |  |
+| size | 30 minutes, 100 hectares | 2021 | cross-validation by year | model | 423 | 160 | 0.3783 | 0.6783 | 157.5 | 1.0162 | 0.0979 |  |  |  |
+| size | 30 minutes, 100 hectares | 2021 | cross-validation by year | number of detections | 423 | 160 | 0.3783 | 0.5696 |  |  |  |  |  |  |
+| size | 30 minutes, 1000 hectares | 2021 | cross-validation by year | model | 423 | 49 | 0.1158 | 0.7519 | 48.3 | 1.0145 | 0.1127 |  |  |  |
+| size | 30 minutes, 1000 hectares | 2021 | cross-validation by year | number of detections | 423 | 49 | 0.1158 | 0.5727 |  |  |  |  |  |  |
+| size | 24 hours, 100 hectares | 2021 | cross-validation by year | model | 378 | 135 | 0.3571 | 0.7317 | 128.1 | 1.054 | 0.1658 |  |  |  |
+| size | 24 hours, 100 hectares | 2021 | cross-validation by year | number of detections | 378 | 135 | 0.3571 | 0.7174 |  |  |  |  |  |  |
+| size | 24 hours, 100 hectares | 2021 | cross-validation by year | advance of the newest step | 378 | 135 | 0.3571 | 0.5635 |  |  |  |  |  |  |
+| size | 24 hours, 1000 hectares | 2021 | cross-validation by year | model | 378 | 40 | 0.1058 | 0.7976 | 40.1 | 0.9979 | 0.1573 |  |  |  |
+| size | 24 hours, 1000 hectares | 2021 | cross-validation by year | number of detections | 378 | 40 | 0.1058 | 0.7315 |  |  |  |  |  |  |
+| size | 24 hours, 1000 hectares | 2021 | cross-validation by year | advance of the newest step | 378 | 40 | 0.1058 | 0.549 |  |  |  |  |  |  |
 
 ## 2022 (year before the development year)
 
@@ -3643,6 +3673,16 @@ Configuration `15245d74f775`, run on 2026-11-29.
 | confidence | 24 hours | 2022 | cross-validation by year | percentage | 2619 | 216 | 0.0825 | 0.8463 | 242.7 | 0.8901 | 0.2544 |  |  |  |
 | confidence | 24 hours | 2022 | cross-validation by year | level of the fusion | 2872 | 227 | 0.079 | 0.6777 |  |  |  |  |  |  |
 | confidence | 24 hours | 2022 | cross-validation by year | number of detections | 2872 | 227 | 0.079 | 0.706 |  |  |  |  |  |  |
+| size | 30 minutes, 100 hectares | 2022 | cross-validation by year | model | 241 | 83 | 0.3444 | 0.6893 | 91.8 | 0.9043 | 0.1131 |  |  |  |
+| size | 30 minutes, 100 hectares | 2022 | cross-validation by year | number of detections | 241 | 83 | 0.3444 | 0.5232 |  |  |  |  |  |  |
+| size | 30 minutes, 1000 hectares | 2022 | cross-validation by year | model | 241 | 28 | 0.1162 | 0.758 | 26.4 | 1.0612 | 0.1094 |  |  |  |
+| size | 30 minutes, 1000 hectares | 2022 | cross-validation by year | number of detections | 241 | 28 | 0.1162 | 0.5953 |  |  |  |  |  |  |
+| size | 24 hours, 100 hectares | 2022 | cross-validation by year | model | 227 | 75 | 0.3304 | 0.7847 | 78.4 | 0.957 | 0.2383 |  |  |  |
+| size | 24 hours, 100 hectares | 2022 | cross-validation by year | number of detections | 227 | 75 | 0.3304 | 0.7298 |  |  |  |  |  |  |
+| size | 24 hours, 100 hectares | 2022 | cross-validation by year | advance of the newest step | 227 | 75 | 0.3304 | 0.5527 |  |  |  |  |  |  |
+| size | 24 hours, 1000 hectares | 2022 | cross-validation by year | model | 227 | 24 | 0.1057 | 0.8578 | 22.3 | 1.0774 | 0.1941 |  |  |  |
+| size | 24 hours, 1000 hectares | 2022 | cross-validation by year | number of detections | 227 | 24 | 0.1057 | 0.7895 |  |  |  |  |  |  |
+| size | 24 hours, 1000 hectares | 2022 | cross-validation by year | advance of the newest step | 227 | 24 | 0.1057 | 0.5827 |  |  |  |  |  |  |
 
 ## 2023 (development year)
 
@@ -5104,6 +5144,16 @@ Configuration `15245d74f775`, run on 2026-11-29.
 | confidence | 24 hours | 2023 | cross-validation by year | percentage | 2771 | 191 | 0.0689 | 0.86 | 283.7 | 0.6733 | 0.1941 |  |  |  |
 | confidence | 24 hours | 2023 | cross-validation by year | level of the fusion | 4925 | 210 | 0.0426 | 0.7836 |  |  |  |  |  |  |
 | confidence | 24 hours | 2023 | cross-validation by year | number of detections | 4925 | 210 | 0.0426 | 0.7876 |  |  |  |  |  |  |
+| size | 30 minutes, 100 hectares | 2023 | cross-validation by year | model | 237 | 80 | 0.3376 | 0.584 | 105.6 | 0.7575 | -0.0627 |  |  |  |
+| size | 30 minutes, 100 hectares | 2023 | cross-validation by year | number of detections | 237 | 80 | 0.3376 | 0.5282 |  |  |  |  |  |  |
+| size | 30 minutes, 1000 hectares | 2023 | cross-validation by year | model | 237 | 26 | 0.1097 | 0.6996 | 38.5 | 0.6746 | -0.015 |  |  |  |
+| size | 30 minutes, 1000 hectares | 2023 | cross-validation by year | number of detections | 237 | 26 | 0.1097 | 0.4683 |  |  |  |  |  |  |
+| size | 24 hours, 100 hectares | 2023 | cross-validation by year | model | 210 | 71 | 0.3381 | 0.7073 | 95.4 | 0.7441 | 0.0486 |  |  |  |
+| size | 24 hours, 100 hectares | 2023 | cross-validation by year | number of detections | 210 | 71 | 0.3381 | 0.6663 |  |  |  |  |  |  |
+| size | 24 hours, 100 hectares | 2023 | cross-validation by year | advance of the newest step | 210 | 71 | 0.3381 | 0.5186 |  |  |  |  |  |  |
+| size | 24 hours, 1000 hectares | 2023 | cross-validation by year | model | 210 | 24 | 0.1143 | 0.7216 | 35.6 | 0.675 | -0.0237 |  |  |  |
+| size | 24 hours, 1000 hectares | 2023 | cross-validation by year | number of detections | 210 | 24 | 0.1143 | 0.6334 |  |  |  |  |  |  |
+| size | 24 hours, 1000 hectares | 2023 | cross-validation by year | advance of the newest step | 210 | 24 | 0.1143 | 0.5233 |  |  |  |  |  |  |
 
 ### 2023 severity
 
@@ -6511,6 +6561,16 @@ Configuration `15245d74f775`, run on 2026-11-29.
 | confidence | 24 hours | 2024 | cross-validation by year | percentage | 3071 | 303 | 0.0987 | 0.7914 | 229.3 | 1.3215 | 0.1679 |  |  |  |
 | confidence | 24 hours | 2024 | cross-validation by year | level of the fusion | 3824 | 339 | 0.0887 | 0.669 |  |  |  |  |  |  |
 | confidence | 24 hours | 2024 | cross-validation by year | number of detections | 3824 | 339 | 0.0887 | 0.6731 |  |  |  |  |  |  |
+| size | 30 minutes, 100 hectares | 2024 | cross-validation by year | model | 398 | 176 | 0.4422 | 0.6151 | 177.5 | 0.9916 | 0.0495 |  |  |  |
+| size | 30 minutes, 100 hectares | 2024 | cross-validation by year | number of detections | 398 | 176 | 0.4422 | 0.5744 |  |  |  |  |  |  |
+| size | 30 minutes, 1000 hectares | 2024 | cross-validation by year | model | 398 | 70 | 0.1759 | 0.6193 | 67.2 | 1.0413 | 0.014 |  |  |  |
+| size | 30 minutes, 1000 hectares | 2024 | cross-validation by year | number of detections | 398 | 70 | 0.1759 | 0.609 |  |  |  |  |  |  |
+| size | 24 hours, 100 hectares | 2024 | cross-validation by year | model | 339 | 141 | 0.4159 | 0.7104 | 141.1 | 0.9991 | 0.1667 |  |  |  |
+| size | 24 hours, 100 hectares | 2024 | cross-validation by year | number of detections | 339 | 141 | 0.4159 | 0.6833 |  |  |  |  |  |  |
+| size | 24 hours, 100 hectares | 2024 | cross-validation by year | advance of the newest step | 339 | 141 | 0.4159 | 0.5158 |  |  |  |  |  |  |
+| size | 24 hours, 1000 hectares | 2024 | cross-validation by year | model | 339 | 57 | 0.1681 | 0.7004 | 53.1 | 1.0733 | 0.1161 |  |  |  |
+| size | 24 hours, 1000 hectares | 2024 | cross-validation by year | number of detections | 339 | 57 | 0.1681 | 0.7108 |  |  |  |  |  |  |
+| size | 24 hours, 1000 hectares | 2024 | cross-validation by year | advance of the newest step | 339 | 57 | 0.1681 | 0.5299 |  |  |  |  |  |  |
 | confidence | 30 minutes | 2019 to 2024 | cross-validation by year | model | 28850 | 3243 | 0.1124 | 0.762 | 3289.5 | 0.9859 | -0.0422 | 0.3384 | 1.3565 | a rank |
 | confidence | 30 minutes | 2019 to 2024 | cross-validation by year | percentage | 22666 | 2733 | 0.1206 | 0.7528 | 2795.1 | 0.9778 | 0.059 | 0.6999 | 1.3201 | a percentage |
 | confidence | 30 minutes | 2019 to 2024 | cross-validation by year | level of the fusion | 28850 | 3243 | 0.1124 | 0.5851 |  |  |  |  |  |  |
@@ -6519,6 +6579,16 @@ Configuration `15245d74f775`, run on 2026-11-29.
 | confidence | 24 hours | 2019 to 2024 | cross-validation by year | percentage | 22203 | 2652 | 0.1194 | 0.8208 | 2663.5 | 0.9957 | 0.1679 | 0.6733 | 1.3215 | a percentage |
 | confidence | 24 hours | 2019 to 2024 | cross-validation by year | level of the fusion | 26805 | 2832 | 0.1057 | 0.7083 |  |  |  |  |  |  |
 | confidence | 24 hours | 2019 to 2024 | cross-validation by year | number of detections | 26805 | 2832 | 0.1057 | 0.7325 |  |  |  |  |  |  |
+| size | 30 minutes, 100 hectares | 2019 to 2024 | cross-validation by year | model | 3243 | 1180 | 0.3639 | 0.6417 | 1180.8 | 0.9993 | -0.0627 | 0.7575 | 1.1429 | a rank |
+| size | 30 minutes, 100 hectares | 2019 to 2024 | cross-validation by year | number of detections | 3243 | 1180 | 0.3639 | 0.5424 |  |  |  |  |  |  |
+| size | 30 minutes, 1000 hectares | 2019 to 2024 | cross-validation by year | model | 3243 | 360 | 0.111 | 0.6879 | 378.7 | 0.9506 | -0.015 | 0.6746 | 1.1621 | a rank |
+| size | 30 minutes, 1000 hectares | 2019 to 2024 | cross-validation by year | number of detections | 3243 | 360 | 0.111 | 0.5404 |  |  |  |  |  |  |
+| size | 24 hours, 100 hectares | 2019 to 2024 | cross-validation by year | model | 2832 | 965 | 0.3407 | 0.7359 | 977.0 | 0.9877 | 0.0486 | 0.7441 | 1.085 | a percentage |
+| size | 24 hours, 100 hectares | 2019 to 2024 | cross-validation by year | number of detections | 2832 | 965 | 0.3407 | 0.6972 |  |  |  |  |  |  |
+| size | 24 hours, 100 hectares | 2019 to 2024 | cross-validation by year | advance of the newest step | 2832 | 965 | 0.3407 | 0.5435 |  |  |  |  |  |  |
+| size | 24 hours, 1000 hectares | 2019 to 2024 | cross-validation by year | model | 2832 | 289 | 0.102 | 0.7459 | 308.0 | 0.9383 | -0.0237 | 0.675 | 1.0774 | a rank |
+| size | 24 hours, 1000 hectares | 2019 to 2024 | cross-validation by year | number of detections | 2832 | 289 | 0.102 | 0.6943 |  |  |  |  |  |  |
+| size | 24 hours, 1000 hectares | 2019 to 2024 | cross-validation by year | advance of the newest step | 2832 | 289 | 0.102 | 0.5491 |  |  |  |  |  |  |
 
 ### 2024 severity
 
@@ -7854,6 +7924,16 @@ Configuration `15245d74f775`, run on 2026-11-29.
 | confidence | 24 hours | 2025 | comparison | percentage | 1507 | 138 | 0.0916 | 0.8737 | 157.2 | 0.8776 | 0.31 |  |  |  |
 | confidence | 24 hours | 2025 | comparison | level of the fusion | 1510 | 138 | 0.0914 | 0.7391 |  |  |  |  |  |  |
 | confidence | 24 hours | 2025 | comparison | number of detections | 1510 | 138 | 0.0914 | 0.7484 |  |  |  |  |  |  |
+| size | 30 minutes, 100 hectares | 2025 | comparison | model | 149 | 54 | 0.3624 | 0.7515 | 67.0 | 0.8063 | 0.1231 |  |  |  |
+| size | 30 minutes, 100 hectares | 2025 | comparison | number of detections | 149 | 54 | 0.3624 | 0.5709 |  |  |  |  |  |  |
+| size | 30 minutes, 1000 hectares | 2025 | comparison | model | 149 | 13 | 0.0872 | 0.8326 | 21.3 | 0.6108 | 0.1105 |  |  |  |
+| size | 30 minutes, 1000 hectares | 2025 | comparison | number of detections | 149 | 13 | 0.0872 | 0.6162 |  |  |  |  |  |  |
+| size | 24 hours, 100 hectares | 2025 | comparison | model | 138 | 49 | 0.3551 | 0.8244 | 60.8 | 0.8062 | 0.2745 |  |  |  |
+| size | 24 hours, 100 hectares | 2025 | comparison | number of detections | 138 | 49 | 0.3551 | 0.7381 |  |  |  |  |  |  |
+| size | 24 hours, 100 hectares | 2025 | comparison | advance of the newest step | 138 | 49 | 0.3551 | 0.5412 |  |  |  |  |  |  |
+| size | 24 hours, 1000 hectares | 2025 | comparison | model | 138 | 10 | 0.0725 | 0.8797 | 19.4 | 0.5149 | 0.2127 |  |  |  |
+| size | 24 hours, 1000 hectares | 2025 | comparison | number of detections | 138 | 10 | 0.0725 | 0.8332 |  |  |  |  |  |  |
+| size | 24 hours, 1000 hectares | 2025 | comparison | advance of the newest step | 138 | 10 | 0.0725 | 0.5461 |  |  |  |  |  |  |
 
 ### 2025 severity
 
@@ -8403,6 +8483,16 @@ Configuration `15245d74f775`, run on 2026-11-29.
 | confidence | 24 hours | 2026 | comparison | percentage | 730 | 92 | 0.126 | 0.9035 | 82.7 | 1.1129 | 0.3689 |  |  |  |
 | confidence | 24 hours | 2026 | comparison | level of the fusion | 732 | 92 | 0.1257 | 0.8091 |  |  |  |  |  |  |
 | confidence | 24 hours | 2026 | comparison | number of detections | 732 | 92 | 0.1257 | 0.8615 |  |  |  |  |  |  |
+| size | 30 minutes, 100 hectares | 2026 | comparison | model | 107 | 43 | 0.4019 | 0.7108 | 44.4 | 0.969 | 0.1433 |  |  |  |
+| size | 30 minutes, 100 hectares | 2026 | comparison | number of detections | 107 | 43 | 0.4019 | 0.6027 |  |  |  |  |  |  |
+| size | 30 minutes, 1000 hectares | 2026 | comparison | model | 107 | 14 | 0.1308 | 0.7665 | 14.5 | 0.968 | 0.1201 |  |  |  |
+| size | 30 minutes, 1000 hectares | 2026 | comparison | number of detections | 107 | 14 | 0.1308 | 0.6797 |  |  |  |  |  |  |
+| size | 24 hours, 100 hectares | 2026 | comparison | model | 92 | 36 | 0.3913 | 0.8234 | 39.6 | 0.908 | 0.324 |  |  |  |
+| size | 24 hours, 100 hectares | 2026 | comparison | number of detections | 92 | 36 | 0.3913 | 0.8013 |  |  |  |  |  |  |
+| size | 24 hours, 100 hectares | 2026 | comparison | advance of the newest step | 92 | 36 | 0.3913 | 0.5759 |  |  |  |  |  |  |
+| size | 24 hours, 1000 hectares | 2026 | comparison | model | 92 | 12 | 0.1304 | 0.8812 | 13.9 | 0.8659 | 0.2835 |  |  |  |
+| size | 24 hours, 1000 hectares | 2026 | comparison | number of detections | 92 | 12 | 0.1304 | 0.8995 |  |  |  |  |  |  |
+| size | 24 hours, 1000 hectares | 2026 | comparison | advance of the newest step | 92 | 12 | 0.1304 | 0.6135 |  |  |  |  |  |  |
 
 Limits of these results:
 
