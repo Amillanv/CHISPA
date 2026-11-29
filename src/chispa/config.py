@@ -573,7 +573,8 @@ REACH_COVER = ("built", "farming")
 # --- The chance that a fire comes to an asset ---
 
 # A part with a model (`docs/method.md` section 11.37). Each group joins kinds of the table
-# `reach_assets`. An alert gets a chance for each group and each number of hours after its moment.
+# `reach_assets`. An alert gets the facts of each group, and for a group with a rank, the rank of
+# the chance that its fire comes to the group in each number of hours, if the alert is a fire.
 REACH_GROUPS = {
     "buildings": ("buildings_1",),
     "roads": ("main_roads", "rural_roads"),
@@ -586,24 +587,17 @@ REACH_HOURS = (12, 24, 72, 168)
 REACH_ZONE_CELLS = 1
 # The cells of a group near an alert are in a square with this side in layer cells (about 10 km).
 REACH_COUNT_CELLS = 33
-# A question gets a chance only with this number of rows with the answer yes or more in the
-# development years. The model of each question: the owner chose one model for all questions on
-# 2026-11-28, after the comparison of the development years. The recalibration has the settings
-# of the growth risk (RISK_RECALIBRATION_*), and a percentage its conditions (RISK_LEVEL_*).
+# A question gets a rank only with this number of rows with the answer yes or more in the
+# development years, and with the hypothesis true: of the rows with a mapped fire, the model is
+# above the distance alone in this number of development years or more.
 REACH_MIN_YES = 100
-REACH_MODEL = "trees"
-# The baseline of the growth risk is its chance of this many hectares. The chosen candidate must
-# have the higher AUC in this many development years or more (hypothesis 1).
-REACH_BASELINE_HA = 100.0
 REACH_MIN_YEARS = 5
-# Hypothesis 2 counts the answers that came more than this number of hours after the moment:
-# the bands of the table `reach_arrivals` have the same limit.
-REACH_LATER_H = 24
-# The live answer (section 11.38), from the result of 2019 to 2024 with the rules of 2026-11-28:
-# the groups with trees, and the questions of those groups with hypothesis 1 false. Such a
-# question has trees for rule 9, and no rank. No question has a percentage: each gives a rank.
-REACH_CHANCE_GROUPS = ("buildings", "roads")
-REACH_NO_CHANCE = (("roads", 12),)
+# The baseline of the growth risk is its chance of this many hectares.
+REACH_BASELINE_HA = 100.0
+# The live answer (section 11.38), from the result of 2019 to 2024 (table `reach_rank`): the
+# groups with a rank, and the groups for which the distance alone is the answer.
+REACH_RANK_GROUPS = ("buildings",)
+REACH_DISTANCE_GROUPS = ("roads",)
 
 # === The values above this line can change a result. The configuration hash covers them. ===
 # The values below this line change no number in a result table.
@@ -621,6 +615,8 @@ STORE_PATH = DATA_DIR / "chispa.sqlite"
 BUCKET = "chispa_raw"
 
 RESULTS_DIR = Path("results")
+# The model of the live confidence: the weights of the development year (section 11.15).
+CONFIDENCE_MODEL_PATH = RESULTS_DIR / str(DEVELOPMENT_YEAR) / "confidence" / "model.json"
 
 # The pictures of the image check. Earth Engine can make them again, thus they are not raw files.
 IMAGE_DIR = DATA_DIR / "images"

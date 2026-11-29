@@ -185,6 +185,8 @@ def test_each_detection_gets_its_counted_fires():
 
 def test_record_gives_the_rank_with_its_number_of_reference_alerts(tmp_path, monkeypatch):
     monkeypatch.setattr("chispa.config.RESULTS_DIR", tmp_path)
+    model_path = tmp_path / "2023" / "confidence" / "model.json"
+    monkeypatch.setattr("chispa.config.CONFIDENCE_MODEL_PATH", model_path)
     # One input: log(1 + 1 detection) = 0.693. The probability is 1 / (1 + e^-0.693) = 0.667.
     # Two of the four reference values are smaller, thus the rank is 2 of 4.
     model = {"inputs": ["detections_log"], "mean": [0.0], "spread": [1.0], "weights": [1.0]}

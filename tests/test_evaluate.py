@@ -229,3 +229,14 @@ def test_stamp_of_a_table_is_in_the_file_of_the_year_and_not_in_its_rows(tmp_pat
     assert "### 2024 a\n\nConfiguration `first`" in summary
     assert "### 2024 b\n\nConfiguration `second`" in summary
     assert "stamps" not in summary
+
+
+def test_a_table_with_no_row_removes_the_file_of_an_older_run(tmp_path, monkeypatch):
+    from chispa.evaluation import report
+
+    monkeypatch.setattr(report, "config_hash", lambda: "first")
+    report.write_tables({"a": [{"x": 1}], "b": [{"y": 2}]}, 2024, tmp_path)
+    # The second run makes the table `a` with no row: the file of the first run must go.
+    report.write_tables({"a": [], "b": [{"y": 3}]}, 2024, tmp_path)
+    assert not (tmp_path / "2024" / "a.csv").exists()
+    assert set(report.read_stamps(tmp_path / "2024")) == {"b"}

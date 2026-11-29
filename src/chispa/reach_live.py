@@ -1,11 +1,12 @@
 """The chance that the fire of an alert of now comes to an asset, from the saved trees.
 
-The evaluation scores the chance on recorded years (`evaluation/reach_choice.py`). This module
-gives each new alert, at its first moment, the facts of each group of assets and, for each
-question with a model, the rank of the value of the trees. The inputs of the growth risk come
-from the file of the growth risk of the alert at that moment (`risk_live.py`): the two answers
-read the same inputs. The answer of an alert is one JSON object in a file that does not change,
-and the event record reads it. This module imports no module of the evaluation.
+The evaluation scores the chance on recorded years (`evaluation/reach_run.py`). This module
+gives each new alert, at its first moment, the facts of each group of assets and, for a group with
+a rank, the rank of the chance that its fire comes to the group if the alert is a fire. The
+confidence says if the alert is a fire. The inputs come from the file of the growth risk of the
+alert at that moment (`risk_live.py`): the two answers read the same inputs. The answer of an
+alert is one JSON object in a file that does not change, and the event record reads it. This
+module imports no module of the evaluation.
 `docs/method.md` section 11.38 gives the rules.
 """
 
@@ -27,9 +28,10 @@ FIRST = "0"  # The first moment of an alert: 30 minutes after its first detectio
 # The fields of the growth risk at the first moment that the answer also has.
 COPIED = ("moment_at", "detections", "lat", "lon", "no_percentage")
 LAT_LON = ("lat", "lon")
+# Why a group has no rank (section 11.37).
 FEW_ANSWERS = "fewer than 100 answers yes in 2019 to 2024"
+DISTANCE_ONLY = "the distance alone puts the fires in a sequence as well as the model"
 AT_GROUP = "the alert is at the group"
-NOT_TESTED = {"not_tested": True}
 
 
 def update(store_path: Path, raw_dir: Path, now: datetime, refresh: Callable | None) -> str:
@@ -110,8 +112,8 @@ def head(alert: int, first: risk_files.First) -> dict:
 
 
 def group_answers(saved: dict, facts: dict, index: int, inputs: dict[str, float]) -> dict:
-    """Return the facts of each group for one alert and, for a group with trees that the alert
-    is not at, the rank of the value of each number of hours. The inputs of the groups also."""
+    """Return the facts of each group for one alert and, for a group with a rank that the alert
+    is not at, the rank of each number of hours if the alert is a fire. The inputs also."""
     groups, added = [], {}
     for group, of_group in facts.items():
         km, direction = float(of_group["km"][index]), float(of_group["direction_deg"][index])
@@ -124,29 +126,33 @@ def group_answers(saved: dict, facts: dict, index: int, inputs: dict[str, float]
             name: float(value[index]) for name, value in reach.asset_inputs(facts, group).items()
         }
         added |= {name: round(value, risk.DIGITS) for name, value in own.items()}
-        reason = None if group in saved["trees"] else FEW_ANSWERS
-        reason = AT_GROUP if entry["at_group"] else reason
-        entry["no_chance"], entry["chances"] = reason, None
-        if reason is None:
+        entry["no_rank"], entry["ranks_if_fire"] = no_rank(group, entry["at_group"]), None
+        if entry["no_rank"] is None:
             row = np.array([[(inputs | own)[name] for name in saved["names"][group]]])
-            entry["chances"] = ranks(saved, group, reach.tree_values(saved["trees"][group], row))
+            values = reach.tree_values(saved["trees"][group], row)
+            entry["ranks_if_fire"] = ranks(saved, group, values)
         groups.append(entry)
     return {"groups": groups, "inputs": added, "models_made_at": saved["made_at"]}
 
 
+def no_rank(group: str, at_group: bool) -> str | None:
+    """Return why a group has no rank for an alert, or None: it has a rank."""
+    if at_group:
+        return AT_GROUP
+    if group in config.REACH_RANK_GROUPS:
+        return None
+    return DISTANCE_ONLY if group in config.REACH_DISTANCE_GROUPS else FEW_ANSWERS
+
+
 def ranks(saved: dict, group: str, values: dict[int, np.ndarray]) -> list[dict]:
-    """Return, for each number of hours, the rank of the value: the share of the alerts that
-    gave the trees with a smaller value. No question has a percentage (section 11.37), and a
-    question with hypothesis 1 false has no rank: its trees only give rule 9 to more hours."""
+    """Return, for each number of hours, the rank of the value: the share of the past alerts with
+    a mapped fire that had a smaller value. It is a rank, not a percentage, and it has no test
+    yet (section 11.37)."""
     found = []
     for hours, value in values.items():
-        if (group, hours) in config.REACH_NO_CHANCE:
-            found.append({"hours": hours, "kind": None, "chance": None, "rank": None})
-            continue
         reference = saved["reference"][group][hours]
         # The reference has its values with the decimals of a saved file: so has the value here.
         smaller = float(np.searchsorted(reference, round(float(value[0]), risk.DIGITS)))
         rank = round(smaller / len(reference), 3)
-        # The test of 2025 and 2026 had too few answers yes: no question is tested (11.37).
-        found.append({"hours": hours, "kind": "rank", "chance": None, "rank": rank} | NOT_TESTED)
+        found.append({"hours": hours, "kind": "rank", "rank": rank, "not_tested": True})
     return found

@@ -189,6 +189,8 @@ def test_tables_of_a_year_come_from_models_of_the_other_years(tmp_path, monkeypa
     monkeypatch.setattr("chispa.config.YEAR_ROLES", {2001: "a", 2002: "b", 2003: "c"})
     monkeypatch.setattr("chispa.config.RISK_LIMITS_HA", (100.0,))
     monkeypatch.setattr("chispa.config.RESULTS_DIR", tmp_path)
+    model_path = tmp_path / "2023" / "confidence" / "model.json"
+    monkeypatch.setattr("chispa.config.CONFIDENCE_MODEL_PATH", model_path)
     monkeypatch.setattr("chispa.evaluation.risk.names_of", lambda moment: ("x",))
     folder = tmp_path / "2023" / "confidence"
     folder.mkdir(parents=True)

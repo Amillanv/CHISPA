@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from chispa import config, reach_live
+from chispa import reach_live
 
 
 class Fixed:
@@ -37,35 +37,27 @@ def _facts(at_group: list[bool]) -> dict:
             "detections_in_zone": np.array([int(at) for at in at_group]),
             "at_group": np.array(at_group),
         }
-        for group in ("buildings", "roads")
+        for group in ("buildings", "roads", "power_lines")
     }
 
 
-def test_each_group_has_its_facts_and_a_group_with_trees_has_a_rank_for_each_hours():
+def test_each_group_has_its_facts_and_a_group_with_a_rank_has_a_rank_for_each_hours():
     found = reach_live.group_answers(_saved(), _facts([False]), 0, {"detections_log": 0.7})
-    buildings, roads = found["groups"]
+    buildings, roads, power_lines = found["groups"]
     assert (buildings["km"], buildings["direction_deg"], buildings["cells_near"]) == (2.0, 90, 3)
     # The value for 24 hours is that of 12 hours, and for 168 hours that of 72 hours (rule 9).
     # 0.1 has 1 of 4 values below it, and 0.3 has 3 of 4.
-    assert [one["rank"] for one in buildings["chances"]] == [0.25, 0.25, 0.75, 0.75]
-    assert {one["kind"] for one in buildings["chances"]} == {"rank"}
-    assert all(one["chance"] is None and one["not_tested"] for one in buildings["chances"])
-    # Roads has no trees in this file: the facts only.
-    assert roads["chances"] is None and roads["no_chance"] == reach_live.FEW_ANSWERS
+    ranks = buildings["ranks_if_fire"]
+    assert [one["rank"] for one in ranks] == [0.25, 0.25, 0.75, 0.75]
+    assert all(one["kind"] == "rank" and one["not_tested"] for one in ranks)
+    # For roads the distance is the answer, and power lines have too few answers: facts only.
+    assert roads["ranks_if_fire"] is None and roads["no_rank"] == reach_live.DISTANCE_ONLY
+    assert power_lines["no_rank"] == reach_live.FEW_ANSWERS
     assert found["inputs"]["buildings_km_log"] == round(np.log1p(2.0), 6)
 
 
-def test_an_alert_at_a_group_gets_the_fact_and_no_chance():
+def test_an_alert_at_a_group_gets_the_fact_and_no_rank():
     found = reach_live.group_answers(_saved(), _facts([True]), 0, {"detections_log": 0.7})
     buildings = found["groups"][0]
     assert buildings["at_group"] is True and buildings["detections_in_zone"] == 1
-    assert buildings["chances"] is None and buildings["no_chance"] == reach_live.AT_GROUP
-
-
-def test_a_question_with_hypothesis_1_false_has_no_rank_and_still_lifts_more_hours(monkeypatch):
-    monkeypatch.setattr(config, "REACH_NO_CHANCE", (("buildings", 12),))
-    found = reach_live.group_answers(_saved(), _facts([False]), 0, {"detections_log": 0.7})
-    chances = found["groups"][0]["chances"]
-    assert chances[0] == {"hours": 12, "kind": None, "chance": None, "rank": None}
-    # The value of 24 hours is still that of 12 hours (0.1), above its own 0.05.
-    assert chances[1]["rank"] == 0.25
+    assert buildings["ranks_if_fire"] is None and buildings["no_rank"] == reach_live.AT_GROUP

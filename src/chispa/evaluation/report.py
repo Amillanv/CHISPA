@@ -58,17 +58,24 @@ def read_stamps(folder: Path) -> dict[str, dict[str, str]]:
 def write_tables(tables: dict[str, list[dict]], year: int, results_dir: Path) -> None:
     """Save each table of one year as a CSV file, and its stamp in the stamp file of the year.
 
-    The stamp of a table that this run does not make stays as it is.
+    The stamp of a table that this run does not make stays as it is. A table of this run with no
+    row has no file and no stamp: the file of an older run must not stay as if it were this one.
     """
     folder = results_dir / str(year)
     folder.mkdir(parents=True, exist_ok=True)
+    empty = {name for name, rows in tables.items() if not rows}
+    for name in empty:
+        (folder / f"{name}.csv").unlink(missing_ok=True)
     for name, rows in tables.items():
+        if name in empty:
+            continue
         with (folder / f"{name}.csv").open("w", newline="") as file:
             writer = csv.DictWriter(file, fieldnames=list(rows[0]))
             writer.writeheader()
             writer.writerows(rows)
     stamp = {"config": config_hash(), "run_date": datetime.now(UTC).date().isoformat()}
-    stamps = read_stamps(folder) | dict.fromkeys(tables, stamp)
+    stamps = read_stamps(folder) | dict.fromkeys(tables.keys() - empty, stamp)
+    stamps = {name: found for name, found in stamps.items() if name not in empty}
     with (folder / STAMPS).open("w", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=["table", *stamp])
         writer.writeheader()

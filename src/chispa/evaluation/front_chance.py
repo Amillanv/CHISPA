@@ -147,7 +147,7 @@ def chance_tables(store_path: Path, raw_dir: Path, test_run: bool) -> dict[int, 
     for year, rows in parts.items():
         if not rows:
             raise RuntimeError(f"The store has no alert of {year} that only GOES started.")
-    path = config.RESULTS_DIR / str(config.DEVELOPMENT_YEAR) / "confidence" / "model.json"
+    path = config.CONFIDENCE_MODEL_PATH
     baseline, tables = confidence.load(path)[MOMENT], {}
     for year in years:
         others = [other for other in config.FRONT_YEARS if other != year]

@@ -78,6 +78,6 @@ def curve_tables(year: int, store_path: Path, raw_dir: Path, burned: dict) -> di
     layers = severity.load_layers(raw_dir, severity.cover_year(year))
     merges = load_merges(sqlite3.connect(store_path), year)
     rows = moment_rows(detections, merges, links, layers)
-    path = config.RESULTS_DIR / str(config.DEVELOPMENT_YEAR) / "confidence" / "model.json"
+    path = config.CONFIDENCE_MODEL_PATH
     outcome_of = (burned, year in config.YEAR_ROLES)
     return {"confidence_curve": curve_table(rows, confidence.load(path), outcome_of)}
