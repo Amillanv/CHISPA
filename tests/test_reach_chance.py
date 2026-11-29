@@ -75,7 +75,7 @@ def _year(auc: dict, yes: int) -> list[dict]:
     return [
         {"group": "buildings", "hours": 168, "model": model, "yes": yes, "auc": value}
         | {"top_tenth_later": later.get(model, 0), "brier_skill": 0.1, "expected": float(yes)}
-        | {"auc_after_moment": value}
+        | {"auc_after_moment": value, "auc_with_fire": value}
         for model, value in auc.items()
     ]
 
@@ -108,6 +108,8 @@ def test_the_auc_after_the_moment_leaves_out_a_fire_that_was_there():
     # Row 1 came before the moment, row 2 at 10 hours, row 3 at exactly 24 hours, row 4 never.
     hours = np.array([-2.0, 10.0, 24.0, np.inf])
     found = {"hours": hours, "yes": hours <= 168, "base_rate": 0.5}
+    # Row 4 has no mapped fire: the AUC with a fire leaves it out.
+    found["fire"] = np.array([True, True, True, False])
     found["values"] = dict.fromkeys(
         (*reach_chance.BASELINES, *reach_chance.CANDIDATES), np.array([0.9, 0.1, 0.5, 0.2])
     )
@@ -118,6 +120,8 @@ def test_the_auc_after_the_moment_leaves_out_a_fire_that_was_there():
     assert row["yes_after_moment"] == 2 and row["auc_after_moment"] == 0.5
     # The answer at exactly 24 hours is not later than 24 hours: as in the bands.
     assert row["top_tenth_later"] == 0
+    # With a fire: 0.1 and 0.5 are rows yes, and no row is no. The AUC has no value.
+    assert row["rows_with_fire"] == 2 and row["auc_with_fire"] is None
 
 
 def test_a_chance_for_more_hours_is_not_smaller_and_a_row_at_the_group_is_left_out(monkeypatch):
@@ -154,6 +158,7 @@ def test_each_row_of_a_table_has_the_same_columns():
         "hours": np.array([5.0, 30.0, np.inf]),
         "yes": np.array([True, False, False]),
         "base_rate": 0.2,
+        "fire": np.array([True, True, False]),
         "values": {name: np.array([0.3, 0.2, 0.1]) for name in ("distance", "growth_risk")}
         | {name: np.array([0.5, 0.2, 0.1]) for name in reach_chance.CANDIDATES},
     }
@@ -206,3 +211,35 @@ def test_an_alert_with_a_detection_in_the_zone_is_at_the_group(monkeypatch):
     assert np.isclose(facts["direction_deg"][1], np.degrees(np.arctan2(1.1132, 1.10574)), atol=0.01)
     assert facts["km"][2] == 0 and np.isnan(facts["direction_deg"][2])
     assert facts["cells"].tolist() == [0, 0, 1]
+
+
+def test_a_year_with_each_alert_at_the_group_has_no_row_and_no_error(monkeypatch):
+    monkeypatch.setattr(config, "FORECAST_MAX_TREES", 5)
+    monkeypatch.setattr(config, "FORECAST_LEAVES", (4,))
+    monkeypatch.setattr(config, "REACH_GROUPS", {"buildings": ("buildings_1",)})
+    names = reach_chance.group_names("buildings")
+
+    def row(year: int, index: int, at_group: bool) -> dict:
+        return {
+            "inputs": {name: float(index % 7) for name in names},
+            "km": {"buildings": 1.0},
+            "at_group": {"buildings": at_group},
+            "hours": {"buildings": 5.0 if index % 3 == 0 else np.inf},
+            "size_ha": 50.0 if index % 2 else 0.0,
+            "matched": False,
+            "at": float(index),
+            "year": year,
+        }
+
+    training = [row(2019 + i % 3, i, False) for i in range(60)]
+    values = reach_chance.year_values(training, [row(2023, i, True) for i in range(5)])
+    assert len(values[("buildings", 12)]["yes"]) == 0
+    assert len(values[("buildings", 12)]["values"]["trees"]) == 0
+
+
+def test_a_second_test_run_stops_before_it_reads_a_row(monkeypatch, tmp_path):
+    (tmp_path / "2025").mkdir()
+    (tmp_path / "2025" / "reach_test.csv").write_text("group\n")
+    monkeypatch.setattr(config, "RESULTS_DIR", tmp_path)
+    with pytest.raises(SystemExit, match="ran one time"):
+        reach_choice.chance_tables(Path("store"), Path("raw"), test_run=True)

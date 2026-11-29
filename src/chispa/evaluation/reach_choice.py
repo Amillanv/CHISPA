@@ -19,14 +19,24 @@ from chispa.evaluation.reach_rows import arrival_table, reach_rows
 
 Tables = dict[str, list[dict]]
 # The AUC of the rows of a table: each choice reads them with their full precision.
-AUCS = ("auc", "auc_after_moment")
+AUCS = ("auc", "auc_after_moment", "auc_with_fire")
 # The test years: 2025 has an annual map, 2026 the Monitor map (section 11.37, the test).
 TEST_YEARS = (config.PART_TEST_YEAR, config.RISK_TEST_YEAR)
 
 
 def chance_tables(store_path: Path, raw_dir: Path, test_run: bool) -> dict[int, Tables]:
     """Return the tables of each development year, the choice and the level with the newest of
-    them, and with a test run the tables of the test years."""
+    them, and with a test run the tables of the test years.
+
+    The test ran one time (section 11.37). A test run stops if its tables exist: they stay those of
+    that run, and a second look is not a test.
+    """
+    done = [config.RESULTS_DIR / str(year) / "reach_test.csv" for year in TEST_YEARS]
+    if test_run and any(path.exists() for path in done):
+        raise SystemExit(
+            "The test of the reach ran one time on 2026-11-28 (docs/method.md section 11.37). "
+            "Its tables stay. Run `chispa reach-chance` with no --test-run."
+        )
     development = [year for year in config.YEAR_ROLES if year < config.PART_TEST_YEAR]
     years = development + (list(TEST_YEARS) if test_run else [])
     rows = {year: reach_rows(year, store_path, raw_dir) for year in years}
@@ -64,11 +74,14 @@ def score_table(values: dict) -> list[dict]:
     candidate the Brier skill score and the large answers that came against those expected.
 
     The AUC after the moment leaves out the rows with an answer before the moment: their fire
-    was at the group then. Each AUC has its full precision: `published` rounds it.
+    was at the group then. The AUC with a fire also leaves out the rows with no mapped fire: it
+    says if the model knows which fires come to the group, and not only which alerts are fires.
+    Each AUC has its full precision: `published` rounds it.
     """
     table = []
     for (group, hours), found in values.items():
         yes, after = found["yes"], found["hours"] >= 0
+        fire = after & found["fire"]
         later = yes & (found["hours"] > config.REACH_LATER_H)
         for model in (*BASELINES, *CANDIDATES):
             value = found["values"][model].astype(float)
@@ -78,6 +91,8 @@ def score_table(values: dict) -> list[dict]:
             row |= {"top_tenth_yes": int(yes[top].sum()), "top_tenth_later": int(later[top].sum())}
             row |= {"yes_after_moment": int(yes[after].sum())}
             row["auc_after_moment"] = full_auc(value[after], yes[after] * 1.0)
+            row |= {"rows_with_fire": int(fire.sum()), "yes_with_fire": int(yes[fire].sum())}
+            row["auc_with_fire"] = full_auc(value[fire], yes[fire] * 1.0)
             # A baseline is a value for a sequence, not a chance: it has no level.
             level = {"brier_skill": None, "expected": None}
             if model in CANDIDATES:
@@ -120,10 +135,8 @@ def choice_table(by_year: dict[int, list[dict]]) -> list[dict]:
         yes = sum(row["yes"] for row in of[CANDIDATES[0]])
         entry = {"group": group, "hours": hours, "yes": yes}
         entry |= {f"auc_{model}": _round(value) for model, value in mean.items()}
-        entry |= {
-            f"auc_after_moment_{model}": _round(_mean(found, "auc_after_moment"))
-            for model, found in of.items()
-        }
+        for name in AUCS[1:]:
+            entry |= {f"{name}_{model}": _round(_mean(found, name)) for model, found in of.items()}
         entry["chosen"] = config.REACH_MODEL if yes >= config.REACH_MIN_YES else None
         if entry["chosen"] is not None:
             entry |= _hypotheses(of, mean, entry["chosen"])

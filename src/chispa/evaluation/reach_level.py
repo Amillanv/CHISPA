@@ -9,9 +9,8 @@ years before the year of an alert: the form of the live use. `docs/method.md` se
 import numpy as np
 
 from chispa import config
-from chispa.evaluation.confidence import full_auc, separation
+from chispa.evaluation.confidence import full_auc
 from chispa.evaluation.reach_chance import BASELINES
-from chispa.evaluation.report import share
 from chispa.risk import factors, recalibrate
 
 Tables = dict[str, list[dict]]
@@ -47,7 +46,19 @@ def level_tables(earlier: Earlier, choice: list[dict]) -> dict[int, Tables]:
             tables[year]["reach_test"] = test_table(
                 earlier[year], tables[year]["reach_level"], percentage
             )
-    return tables
+    # Each decision above read the values with their full precision. The tables have them rounded.
+    return {
+        year: {name: [published(row) for row in rows] for name, rows in of_year.items()}
+        for year, of_year in tables.items()
+    }
+
+
+def published(row: dict) -> dict:
+    """Return a row with the expected answers rounded to 2 decimals and each other number to 4."""
+    return {
+        name: round(value, 2 if name == "expected" else 4) if isinstance(value, float) else value
+        for name, value in row.items()
+    }
 
 
 def recalibrated(earlier: Earlier, year: int) -> tuple[dict, dict]:
@@ -84,23 +95,23 @@ def level_row(found: dict, value: np.ndarray, factor: np.ndarray) -> dict:
     return {
         "rows": len(yes),
         "yes": int(yes.sum()),
-        "expected": round(float(value.sum()), 2),
-        "observed_to_expected": share(yes.sum(), value.sum()),
-        "observed_to_expected_before": share(yes.sum(), before.sum()),
+        "expected": float(value.sum()),
+        "observed_to_expected": _ratio(yes.sum(), value.sum()),
+        "observed_to_expected_before": _ratio(yes.sum(), before.sum()),
         "brier_skill": _skill(value, yes, constant),
         "brier_skill_before": _skill(before, yes, constant),
-        "auc": _round(separation(value, yes)),
-        "auc_before": _round(separation(before, yes)),
-        "factor_median": round(float(np.median(factor)), 4) if len(factor) else None,
+        "auc": full_auc(value, yes),
+        "auc_before": full_auc(before, yes),
+        "factor_median": float(np.median(factor)) if len(factor) else None,
     }
 
 
 def _skill(value: np.ndarray, yes: np.ndarray, constant: float) -> float | None:
-    return round(1 - float(((value - yes) ** 2).mean()) / constant, 4) if constant else None
+    return 1 - float(((value - yes) ** 2).mean()) / constant if constant else None
 
 
-def _round(value: float | None) -> float | None:
-    return None if value is None else round(float(value), 4)
+def _ratio(part: float, total: float) -> float | None:
+    return float(part) / float(total) if total else None
 
 
 def percentage_table(by_year: dict[int, list[dict]]) -> list[dict]:
@@ -116,7 +127,7 @@ def percentage_table(by_year: dict[int, list[dict]]) -> list[dict]:
         level = [row["observed_to_expected"] for row in of]
         skill = [row["brier_skill"] for row in of]
         yes, expected = sum(row["yes"] for row in of), sum(row["expected"] for row in of)
-        every = share(yes, expected)
+        every = _ratio(yes, expected)
         conditions = (
             all(found is not None and found > 0 for found in skill),
             all(found is not None and low <= found <= high for found in level),
@@ -125,7 +136,7 @@ def percentage_table(by_year: dict[int, list[dict]]) -> list[dict]:
         known = [found for found in level if found is not None]
         table.append(
             {"group": question[0], "hours": question[1], "years": len(of), "yes": yes}
-            | {"expected": round(expected, 2), "observed_to_expected": every}
+            | {"expected": expected, "observed_to_expected": every}
             | {
                 "level_smallest": min(known, default=None),
                 "level_largest": max(known, default=None),
@@ -160,7 +171,7 @@ def test_table(found: dict, level: list[dict], percentage: list[dict]) -> list[d
         enough = row["yes"] >= config.RISK_TEST_MIN_LARGE  # The minimum of the growth risk test.
         table.append(
             {"group": question[0], "hours": question[1], "rows": row["rows"], "yes": row["yes"]}
-            | {f"auc_{name}": _round(value) for name, value in auc.items()}
+            | {f"auc_{name}": value for name, value in auc.items()}
             | {"hypothesis_3": above if enough else None}
             | {"percentage_in_development": passed[question]}
             | {name: row[name] for name in ("expected", "observed_to_expected", "brier_skill")}

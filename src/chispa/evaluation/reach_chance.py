@@ -64,6 +64,7 @@ def group_values(group: str, learn: list[dict], rows: list[dict], sizes: dict) -
     """
     names = group_names(group)
     (table, _), (scored, _) = as_table(learn, names), as_table(rows, names)
+    scored = scored.reshape(len(rows), len(names))  # A group with no scored row has no row here.
     learned = {name: np.array([row[name][group] for row in learn]) for name in ("hours", "km")}
     learned["size_ha"] = np.array([row["size_ha"] for row in learn])
     hours = np.array([row["hours"][group] for row in rows])
@@ -77,7 +78,8 @@ def group_values(group: str, learn: list[dict], rows: list[dict], sizes: dict) -
             chances["regression"] = confidence.probability(
                 confidence.fit(table, label, names), scored
             )
-            chances["trees"] = fit_trees(table, label, years).predict_proba(scored)[:, 1]
+            trees = fit_trees(table, label, years)
+            chances["trees"] = trees.predict_proba(scored)[:, 1] if len(rows) else np.zeros(0)
         else:  # With one answer in the training rows, a model can only give that answer.
             chances |= dict.fromkeys(("regression", "trees"), np.full(len(rows), label.mean()))
         larger = {name: np.maximum(larger[name], chances[name]) for name in CANDIDATES}
@@ -87,6 +89,7 @@ def group_values(group: str, learn: list[dict], rows: list[dict], sizes: dict) -
             "hours": hours,
             "yes": hours <= limit_h,
             "base_rate": float(label.mean()) if len(label) else 0.0,
+            "fire": np.array([row["size_ha"] > 0 for row in rows], dtype=bool),
             "values": larger | baselines,
         }
     return found

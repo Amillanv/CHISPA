@@ -96,7 +96,8 @@ def test_a_higher_auc_in_the_test_is_higher_with_its_full_precision():
     found[("buildings", 168)]["values"] |= {"distance": baseline, "growth_risk": baseline}
     passed = [{"group": "buildings", "hours": 168, "percentage": False}]
     row = reach_level.test_table(found, [_level(30, 30.0, 0.2)], passed)[0]
-    assert row["auc_distance"] == row["auc_trees"] == 1.0 and row["hypothesis_3"] is True
+    shown = reach_level.published(row)
+    assert shown["auc_distance"] == shown["auc_trees"] == 1.0 and row["hypothesis_3"] is True
 
 
 def test_a_question_with_hypothesis_1_false_gets_no_level(monkeypatch):
@@ -111,3 +112,15 @@ def test_a_question_with_hypothesis_1_false_gets_no_level(monkeypatch):
     tables = reach_level.level_tables(earlier, choice)[2021]
     assert [row["hours"] for row in tables["reach_level"]] == [12]
     assert [row["hours"] for row in tables["reach_percentage"]] == [12]
+
+
+def test_a_small_positive_skill_is_positive_in_the_decision_and_rounded_in_the_table(monkeypatch):
+    monkeypatch.setattr(config, "REACH_GROUPS", {"buildings": ("buildings_1",)})
+    monkeypatch.setattr(config, "REACH_HOURS", (168,))
+    # No known outcome: the factor is 1. A value of 0.5 + e for the yes and 0.5 for the no give a
+    # Brier skill score of 2e - 2e^2 against a share of 0.5: 0.00004, which is 0.0 with 4 decimals.
+    one = _found([START_2021, START_2021], [0.50002, 0.5], [True, False])
+    choice = [{"group": "buildings", "hours": 168, "chosen": "trees", "hypothesis_1": True}]
+    tables = reach_level.level_tables({2021: {("buildings", 168): one}}, choice)[2021]
+    assert tables["reach_level"][0]["brier_skill"] == 0.0
+    assert tables["reach_percentage"][0]["percentage"] is True

@@ -3150,7 +3150,9 @@ The rules:
    the position of a VIIRS pixel has an error of some hundreds of metres.
 3. The answer of a row for a group: the hours from the moment of the alert to the first VIIRS pixel of its fire in the
    zone. The pixel matches the fire (section 11.4). A pixel before the moment gives a number less than zero: the fire
-   was there at the moment, and CHISPA did not have that pixel yet. The place of an alert is the mean of its
+   was there at the moment, and CHISPA did not have that pixel yet. The code does not use the time when CHISPA had
+   the pixel: a check outside the repository found such a pixel available at the moment for 0 of the 95 buildings
+   answers before the moment in 2019 to 2024 (second review of pull request 53). The place of an alert is the mean of its
    detections at the moment. An alert with its place, or one of its detections at the moment, in the zone of a
    group is not a row for that group: the alert gives that as a fact. The owner chose this rule on 2026-11-28,
    after the review of pull request 53. The first rule had only the place: then 107 of the 202 answers before the
@@ -3170,8 +3172,9 @@ The rules:
 8. The model of each question with 100 or more rows with the answer yes in the six years: the trees. The first rule
    chose the candidate with the highest mean AUC, or a simpler candidate in a margin of 0.01. It chose the trees for
    buildings, and the regression or the composed form for roads. The owner chose one model for all questions on
-   2026-11-28, after that result: the trees. The tables keep the comparison. A decision reads each AUC with its full
-   precision, and a table has it with 4 decimals: the review of pull request 53 found decisions on rounded values.
+   2026-11-28, after that result: the trees. The tables keep the comparison. A decision reads each AUC, Brier skill
+   score, expected count and observed to expected with its full precision, and a table has it rounded: the two
+   reviews of pull request 53 found decisions on rounded values.
 9. A chance for fewer hours cannot be larger: a value is the largest value of its hours and of the fewer hours.
 10. A percentage. The value of an alert comes from the trees of the years before its year. It gets the recalibration
     of section 11.24, with its settings: the outcomes of the alerts with a moment 60 to 365 days before the moment
@@ -3245,21 +3248,41 @@ Each AUC is the mean of the six years.
 - As a description, the AUC of the rows with no answer before the moment (`auc_after_moment`), trees against the
   distance and the growth risk. Buildings: 0.8948, 0.8683, 0.8487 and 0.8334 for 12 to 168 hours, against 0.7234,
   0.6973, 0.6634 and 0.6453, and 0.8149, 0.7871, 0.7689 and 0.7577. Roads: 0.8369, 0.8724, 0.8515 and 0.8295,
-  against 0.7947, 0.7701, 0.7307 and 0.7098, and 0.6962, 0.7312, 0.7246 and 0.7039. Thus the trees also put the
-  later arrivals in a sequence, and not only the fires that were there.
+  against 0.7947, 0.7701, 0.7307 and 0.7098, and 0.6962, 0.7312, 0.7246 and 0.7039.
+- These rows still have the alerts with no mapped fire, and each of them is a no: a model can rank well because it
+  finds the alerts that are fires. As a description, the AUC of the rows with a mapped fire and no answer before the
+  moment (`auc_with_fire`, second review of pull request 53): 2680 alerts for buildings, with 85, 156, 295 and 399
+  answers yes for 12 to 168 hours, and 2736 for roads, with 44, 93, 164 and 242. Trees, distance and growth risk:
+
+| Group | Hours | Trees | Distance | Growth risk |
+|---|---|---|---|---|
+| Buildings | 12 | 0.8274 | 0.7677 | 0.6244 |
+| Buildings | 24 | 0.7963 | 0.7480 | 0.5796 |
+| Buildings | 72 | 0.7573 | 0.7215 | 0.5601 |
+| Buildings | 168 | 0.7298 | 0.7055 | 0.5439 |
+| Roads | 12 | 0.8237 | 0.8642 | 0.4607 |
+| Roads | 24 | 0.8474 | 0.8516 | 0.5042 |
+| Roads | 72 | 0.8127 | 0.8277 | 0.5032 |
+| Roads | 168 | 0.7832 | 0.8162 | 0.4690 |
+
+- Thus, of the fires of the alerts, the trees put those that come to a building first a little better than the
+  distance alone (by 0.0243 to 0.0597), and those that come to a road less well than the distance (by 0.0042 to
+  0.0405). The large part of the lead of the trees over the distance in the first table is that the trees find the
+  alerts that are fires. The growth risk alone does not put these fires in a sequence (0.4607 to 0.6244). This is a
+  description after the result: the hypotheses did not ask it, and the next test can.
 
 The level, with the recalibration (tables `reach_level` of 2021 to 2024, and `reach_percentage` with 2024). The values
 come from the trees of the years before each year. The years 2021 to 2024 together:
 
 | Group | Hours | Answers yes | Expected | Observed to expected | In one year | Smallest Brier skill score | Percentage |
 |---|---|---|---|---|---|---|---|
-| Buildings | 12 | 79 | 86.23 | 0.9162 | 0.4508 to 2.1306 | -0.0856 | no: a rank |
+| Buildings | 12 | 79 | 86.23 | 0.9161 | 0.4508 to 2.1306 | -0.0856 | no: a rank |
 | Buildings | 24 | 110 | 133.38 | 0.8247 | 0.4203 to 1.7807 | -0.0905 | no: a rank |
-| Buildings | 72 | 177 | 190.66 | 0.9284 | 0.5705 to 1.8105 | -0.0658 | no: a rank |
+| Buildings | 72 | 177 | 190.67 | 0.9283 | 0.5705 to 1.8105 | -0.0658 | no: a rank |
 | Buildings | 168 | 220 | 231.39 | 0.9508 | 0.5950 to 1.8058 | -0.0450 | no: a rank |
 | Roads | 24 | 57 | 72.49 | 0.7863 | 0.4089 to 1.6876 | -0.0280 | no: a rank |
 | Roads | 72 | 90 | 103.19 | 0.8722 | 0.5174 to 1.8297 | -0.0204 | no: a rank |
-| Roads | 168 | 124 | 135.03 | 0.9183 | 0.4850 to 1.9652 | -0.0454 | no: a rank |
+| Roads | 168 | 124 | 135.04 | 0.9182 | 0.4850 to 1.9652 | -0.0454 | no: a rank |
 
 - No question has a percentage: each gives a rank. For buildings at 72 and 168 hours, 2023 has a Brier skill score
   of -0.0658 and -0.0450 after the recalibration: 35 answers yes for 61.35 expected, and 44 for 73.95. The first run
@@ -3271,7 +3294,9 @@ come from the trees of the years before each year. The years 2021 to 2024 togeth
   0.0461, and higher in 9, by up to 0.0058. Thus the rank is from the value before the recalibration.
 
 The test (tables `reach_test`, `reach_chance` and `reach_level` of 2025 and 2026, run one time on 2026-11-28, with
-the first rules 1 and 3, before the review of pull request 53):
+the first rules 1 and 3, before the review of pull request 53). The command that makes them again is
+`chispa reach-chance --test-run` at commit 34bfad4. With the code of now, a test run stops while those tables exist:
+a second look is not a test.
 
 | Year | Group | Hours | Rows | Answers yes | Trees | Distance | Growth risk | Expected | Observed to expected | Brier skill score |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -3310,8 +3335,11 @@ Limits:
 - A pixel before the moment that CHISPA did not have at the moment is a yes: 95 of the 180 answers yes for buildings
   at 12 hours. The chance for 12 hours thus also says "the fire is possibly there now".
 - The trees of a test year learn from the annual maps of the years before it, also for its alerts before the newest
-  of those maps came: the trees of 2026 had the map of 2025 for the alerts of the first months of 2026 (review of
-  pull request 53). A live alert has the trees of the maps that exist at its time.
+  of those maps came: the trees of 2026 had the map of 2025 for the alerts of 2026 before 2026-04-09, when the map
+  came to Earth Engine, and Collection 5.1, which we read, came on 2026-08-27 (`docs/sources.md` section 8.5). Thus
+  each alert of the test of 2026 before 2026-08-27 had trees from a version of the map that did not exist at its
+  time (reviews of pull request 53). The next test, the alerts after 2 September, has trees from maps that existed. A live alert has the trees of
+  the maps that exist at its time.
 - The fire of an alert and the match of a pixel come from the map: the label has the errors of the map (section
   11.5). The detections are from satellites only. The maps of the assets have the limits of section 11.36.
 - The factor reads the outcome of an older alert from the map of its year, as if a map gave it 60 days after the
@@ -3368,6 +3396,8 @@ question has the conditions of a percentage. A factor with no percentage to corr
 Limits:
 
 - A rank is not a probability: a rank of 0.9 says that 9 of 10 alerts of 2019 to 2025 had a smaller value.
+- A high rank says for a large part that the alert is probably a fire near the group. Of the alerts with a mapped
+  fire, the distance alone put the fires that came to a road in a better sequence than the trees (section 11.37).
 - A live answer has no score yet. The files are the test to come, and the command that scores them is not built.
 - The trees learned from 2025: the test of 2025 is read (section 11.37). The next test is on alerts after their fit.
 - After a new map of the assets (`chispa fetch`), the facts and the inputs of an alert come from the new map, and

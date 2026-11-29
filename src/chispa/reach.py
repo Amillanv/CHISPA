@@ -9,6 +9,7 @@ It also saves and loads the trees of the live answer. It imports no module of th
 `docs/method.md` sections 11.36 to 11.38 give the rules.
 """
 
+import os
 import pickle
 from pathlib import Path
 
@@ -139,8 +140,9 @@ def save_models(saved: dict) -> None:
     """Save the trees of the live answer, with the mark of now."""
     path = config.REACH_MODELS_PATH
     path.parent.mkdir(parents=True, exist_ok=True)
-    # An update can load the file at the moment of a save: the name changes last.
-    part = path.with_name(path.name + ".part")
+    # An update can load the file at the moment of a save: the name changes last. Two updates
+    # can make the file at one time: each has its own part.
+    part = path.with_name(f"{path.name}.{os.getpid()}.part")
     part.write_bytes(pickle.dumps(saved | {"mark": models_mark()}))
     part.replace(path)
 

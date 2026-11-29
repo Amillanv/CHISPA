@@ -643,8 +643,9 @@ RISK_LIVE_DAYS = 30
 # `chispa update` asks one time in this many hours if the Monitor map has a new month.
 RISK_MAP_CHECK_HOURS = 24
 
-# What a live alert needs for its chance to come to an asset: the trees, the values that give a
-# rank, and the cells of each group. `chispa update` makes the file when the maps change.
+# What a live alert needs for its chance to come to an asset: the trees and the values that give a
+# rank. `chispa update` makes the file when it is absent or of other settings. A new map of the
+# assets does not make it again: the live inputs then read the new map, and the trees the old one.
 REACH_MODELS_PATH = DATA_DIR / "reach_models.pkl"
 # One file for each alert at its first moment, with the facts and the chances as we gave them.
 REACH_LIVE_DIR = DATA_DIR / "reaches"
