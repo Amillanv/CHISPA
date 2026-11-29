@@ -27,7 +27,7 @@ NAMES = confidence.DETECTIONS + confidence.PLACE + FIRST_HOURS + WEATHER_LATE
 # The inputs of a baseline with only the hour of the first detection: how near a VIIRS pass is.
 HOUR = ("hour_sin", "hour_cos")
 # The values of `config.py` that the fit reads.
-CONFIG = ("CONFIDENCE_PENALTY", "SEVERITY_EVAL_HOURS", "POOL_FIT_YEARS")
+CONFIG = ("LOGISTIC_PENALTY", "ALERT_SECOND_MOMENT_H", "POOL_FIT_YEARS")
 
 
 def keys() -> tuple[str, ...]:

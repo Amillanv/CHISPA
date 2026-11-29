@@ -70,13 +70,13 @@ def known_until(year: int, last_month: int) -> datetime:
     """
     end = date(year, last_month, calendar.monthrange(year, last_month)[1]) + timedelta(days=1)
     start_of_next = datetime(end.year, end.month, end.day, tzinfo=UTC)
-    return start_of_next - timedelta(days=config.RISK_RECALIBRATION_DELAY_DAYS)
+    return start_of_next - timedelta(days=config.CONFIDENCE_RECALIBRATION_DELAY_DAYS)
 
 
 def month_of_test() -> int:
     """Return the last month of the Monitor map in the test: the month whose end is the delay
-    of the recalibration after the last moment of a test alert (`config.RISK_TEST_UNTIL`)."""
-    end = config.RISK_TEST_UNTIL + timedelta(days=config.RISK_RECALIBRATION_DELAY_DAYS)
+    of the recalibration after the last moment of a test alert (`config.POOL_SEEN_UNTIL`)."""
+    end = config.POOL_SEEN_UNTIL + timedelta(days=config.CONFIDENCE_RECALIBRATION_DELAY_DAYS)
     return (end - timedelta(days=1)).month
 
 
@@ -86,21 +86,8 @@ def outcome_years(now: datetime) -> range:
     An answer can be for a moment of some days before now, and its window starts some days
     before that moment (`config.py`). In January that is a third year.
     """
-    days = config.RISK_LIVE_DAYS + config.RISK_RECALIBRATION_WINDOW_DAYS
+    days = config.ANSWERS_LIVE_DAYS + config.CONFIDENCE_RECALIBRATION_WINDOW_DAYS
     return range((now - timedelta(days=days)).year, now.year + 1)
-
-
-def map_months(now: datetime, raw_dir: Path) -> dict[int, int]:
-    """Return the last month of the saved Monitor map at a time, for each year of the known
-    outcomes. A year with no month in the map at that time is not in the answer."""
-    found = {}
-    for year in outcome_years(now):
-        if monitor.months_on_disk(year, raw_dir):
-            came = monitor.read_published(year, raw_dir)
-            months = [month for month, time in came.items() if time <= now]
-            if months:
-                found[year] = max(months)
-    return found
 
 
 def pull_maps(now: datetime, raw_dir: Path, project: str) -> None:

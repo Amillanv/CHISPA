@@ -26,10 +26,10 @@ from chispa.sources import (
     weather,
 )
 
-RAIN = tuple(f"rain_{days}d_log" for days in config.RISK_RAIN_DAYS)
+RAIN = tuple(f"rain_{days}d_log" for days in config.ALERT_RAIN_DAYS)
 WEATHER_BEFORE = (*RAIN, "no_rain_days_log", "wind_before_kmh", "vpd_before_kpa")
 WEATHER_LATE = tuple(f"{name}_late" for name in WEATHER_BEFORE)
-BURNED_NEAR = tuple(f"burned_near_{years}y" for years in config.RISK_BURNED_NEAR_YEARS)
+BURNED_NEAR = tuple(f"burned_near_{years}y" for years in config.ALERT_BURNED_NEAR_YEARS)
 BURNED = ("burned_years_log", "burned_times", *BURNED_NEAR)
 
 
@@ -89,12 +89,12 @@ def weather_before(series: dict[str, np.ndarray], today: int) -> dict[str, float
     `series` has each measure of each day at the place of the alert, and `today` is the
     position of that day. The day itself and the later days are not read.
     """
-    rain, longest = series["rain_mm"], max(config.RISK_RAIN_DAYS)
-    wet = np.flatnonzero(rain[today - longest : today] >= config.RISK_RAIN_DAY_MM)
-    before = slice(today - config.RISK_WEATHER_DAYS, today)
+    rain, longest = series["rain_mm"], max(config.ALERT_RAIN_DAYS)
+    wet = np.flatnonzero(rain[today - longest : today] >= config.ALERT_RAIN_DAY_MM)
+    before = slice(today - config.ALERT_WEATHER_DAYS, today)
     found = {
         name: float(np.log1p(rain[today - days : today].sum()))
-        for name, days in zip(RAIN, config.RISK_RAIN_DAYS, strict=True)
+        for name, days in zip(RAIN, config.ALERT_RAIN_DAYS, strict=True)
     }
     return found | {
         # The days from the last day with rain: 0 if the day before the moment had rain.
@@ -110,8 +110,8 @@ def late_weather_inputs(series: dict[str, np.ndarray], today: int) -> dict[str, 
     The weather product is some days late (`config.py`). Thus these inputs are those of
     `weather_before` for the day that is that number of days before the day of the moment.
     """
-    late_day = today - config.RISK_WEATHER_LATE_DAYS
-    if late_day < max(config.RISK_RAIN_DAYS):
+    late_day = today - config.ALERT_WEATHER_LATE_DAYS
+    if late_day < max(config.ALERT_RAIN_DAYS):
         raise ValueError("The weather series starts too late for this alert. Read more days.")
     return {f"{name}_late": value for name, value in weather_before(series, late_day).items()}
 
@@ -164,12 +164,12 @@ def late_weather_of(found: Weather, cell: Cell, day: date) -> tuple[dict | None,
     if more is not None:
         series = {name: np.concatenate([values, more[name]]) for name, values in series.items()}
     today = (day - found.start).days
-    late_day = today - config.RISK_WEATHER_LATE_DAYS
+    late_day = today - config.ALERT_WEATHER_LATE_DAYS
     if len(series["rain_mm"]) < late_day:
         raise RuntimeError("The weather does not have each day before this alert. Try again.")
     late = late_weather_inputs(series, today)
     # Only the days that the inputs read: the longest input is the rain of some days.
-    from_open_meteo = min(max(late_day - era5, 0), max(config.RISK_RAIN_DAYS))
+    from_open_meteo = min(max(late_day - era5, 0), max(config.ALERT_RAIN_DAYS))
     return (None if np.isnan(list(late.values())).any() else late), from_open_meteo
 
 
@@ -182,12 +182,12 @@ def burned_layers(shares: list[np.ndarray]) -> dict[str, np.ndarray]:
     one year more than their number. The share near a cell, for more than one year, uses the
     largest share of one year for each cell: the shares of the years do not give their union.
     """
-    burned = np.stack(shares) >= config.RISK_BURNED_CELL_SHARE
+    burned = np.stack(shares) >= config.ALERT_BURNED_CELL_SHARE
     # From the newest year to the oldest, the first year with a burn: 1 is the year before.
     years = np.where(burned.any(axis=0), burned[::-1].argmax(axis=0) + 1, len(shares) + 1)
     layers = {"burned_years_log": np.log(years), "burned_times": burned.sum(axis=0).astype(float)}
-    side = config.RISK_BURNED_NEAR_CELLS
-    for name, count in zip(BURNED_NEAR, config.RISK_BURNED_NEAR_YEARS, strict=True):
+    side = config.ALERT_BURNED_NEAR_CELLS
+    for name, count in zip(BURNED_NEAR, config.ALERT_BURNED_NEAR_YEARS, strict=True):
         largest = np.max(shares[-count:], axis=0).astype(float)
         # The filter can give a very small negative number where no ground burned.
         layers[name] = np.clip(ndimage.uniform_filter(largest, size=side, mode="constant"), 0, 1)
@@ -227,5 +227,5 @@ def maps_on(day: date) -> tuple[int, int]:
 def ground_to(raw_dir: Path, newest: int) -> dict[str, np.ndarray]:
     """Return the inputs of the ground that burned before, from the annual maps to one year:
     the newest map that existed (`maps_on`). They read no map of a different source."""
-    years = range(newest - config.RISK_BURNED_YEARS + 1, newest + 1)
+    years = range(newest - config.ALERT_BURNED_YEARS + 1, newest + 1)
     return burned_layers([burned.read_year(year, raw_dir) for year in years])

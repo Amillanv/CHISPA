@@ -31,8 +31,8 @@ PLACE += ("indigenous_km_log", "season_sin", "season_cos", "hour_sin", "hour_cos
 PLACE += (*WEATHER_LATE, *BURNED)
 # The values of `config.py` that the fit reads.
 CONFIG = ("EVAL_MIN_FIRE_HA", "REACH_GROUPS", "REACH_HOURS", "REACH_ZONE_CELLS")
-CONFIG += ("REACH_COUNT_CELLS", "FORECAST_LEAVES", "FORECAST_MAX_TREES", "FORECAST_RATE")
-CONFIG += ("FORECAST_MIN_LEAF", "FORECAST_PENALTY", "POOL_FIT_YEARS")
+CONFIG += ("REACH_COUNT_CELLS", "TREES_LEAVES", "TREES_MAX", "TREES_RATE")
+CONFIG += ("TREES_MIN_LEAF", "TREES_PENALTY", "POOL_FIT_YEARS")
 
 
 def keys() -> list[tuple[str, int]]:

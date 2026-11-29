@@ -28,8 +28,8 @@ def year_row(year: int, expected: float, yes: int, skill: float, value: str = "p
 
 
 def test_percentage_needs_the_three_conditions_in_the_years_together(monkeypatch):
-    monkeypatch.setattr("chispa.config.RISK_LEVEL_ALL", (0.8, 1.25))
-    monkeypatch.setattr("chispa.config.RISK_LEVEL_YEAR", (0.5, 2.0))
+    monkeypatch.setattr("chispa.config.PERCENTAGE_LEVEL_ALL", (0.8, 1.25))
+    monkeypatch.setattr("chispa.config.PERCENTAGE_LEVEL_YEAR", (0.5, 2.0))
     # Two years: 10 came for 10 expected, and 30 came for 20 expected. Together 40 for 30.
     table = [year_row(2019, 10.0, 10, 0.1), year_row(2020, 20.0, 30, 0.05)]
     found = scores.together(table)[0]
@@ -68,9 +68,9 @@ def test_a_year_of_the_fit_gets_the_model_of_the_other_years(monkeypatch):
 
 
 def test_percentage_of_a_year_reads_the_outcomes_of_the_year_before(monkeypatch):
-    monkeypatch.setattr("chispa.config.RISK_RECALIBRATION_DELAY_DAYS", 1)
-    monkeypatch.setattr("chispa.config.RISK_RECALIBRATION_WINDOW_DAYS", 1000)
-    monkeypatch.setattr("chispa.config.RISK_RECALIBRATION_PRIOR", 1.0)
+    monkeypatch.setattr("chispa.config.CONFIDENCE_RECALIBRATION_DELAY_DAYS", 1)
+    monkeypatch.setattr("chispa.config.CONFIDENCE_RECALIBRATION_WINDOW_DAYS", 1000)
+    monkeypatch.setattr("chispa.config.CONFIDENCE_RECALIBRATION_PRIOR", 1.0)
     day = 86_400.0
     # The year before: 4 alerts with the value 0.5, and one outcome. They expected 2.
     before = {"time": np.arange(4) * day, "value": np.full(4, 0.5)}

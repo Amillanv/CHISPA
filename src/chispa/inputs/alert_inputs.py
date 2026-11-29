@@ -140,8 +140,8 @@ def weather_needs(span: alert_moments.Span, asked: list[tuple[int, str]]) -> tup
         cells.add(alert_layers.weather_cell(*place))
     if not days:
         return None
-    late = config.RISK_WEATHER_LATE_DAYS
-    first = min(days) - timedelta(days=late + max(config.RISK_RAIN_DAYS))
+    late = config.ALERT_WEATHER_LATE_DAYS
+    first = min(days) - timedelta(days=late + max(config.ALERT_RAIN_DAYS))
     return first, max(days) - timedelta(days=late + 1), cells
 
 

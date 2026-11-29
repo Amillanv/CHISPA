@@ -60,7 +60,7 @@ def moment_seconds() -> dict[str, float]:
     The first moment is one pass gap after the first detection: the detections of the first
     pass are complete then.
     """
-    return {"0": config.PASS_GAP.total_seconds(), "24": config.SEVERITY_EVAL_HOURS * 3600}
+    return {"0": config.PASS_GAP.total_seconds(), "24": config.ALERT_SECOND_MOMENT_H * 3600}
 
 
 def year_times(year: int) -> tuple[datetime, datetime]:
@@ -115,7 +115,7 @@ def read(store: sqlite3.Connection, rings: list, times: tuple[datetime, datetime
     before its first detection (`config.py`), also when they are in the year before.
     """
     since, until = times
-    days = max(config.RISK_NEAR_EARLIER_DAYS, config.CONFIDENCE_NEAR_DAYS + 1)
+    days = max(config.ALERT_NEAR_EARLIER_DAYS, config.ALERT_ACTIVITY_DAYS + 1)
     before = since - timedelta(days=days)
     found = arrays(store.execute(f"{SELECT} {IN_SPAN}", (to_text(before), to_text(until))))
     found = alert_detections.in_sequence(found)

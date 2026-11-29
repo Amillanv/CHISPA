@@ -86,7 +86,7 @@ def write_years(year_rows: Callable, folder: Path) -> list[str]:
     its rows after the time of the test: the factor of a live alert reads their outcomes.
     """
     lines = []
-    for year in (*config.YEAR_ROLES, config.RISK_TEST_YEAR):
+    for year in (*config.YEAR_ROLES, config.POOL_MONITOR_YEAR):
         rows, out = year_rows(year)
         write(rows, folder / f"{year}.csv")
         counts = [
@@ -96,7 +96,7 @@ def write_years(year_rows: Callable, folder: Path) -> list[str]:
         lines.append(
             line + f"{out} alerts are not units: their first detection is not in the region."
         )
-    year = config.RISK_TEST_YEAR
+    year = config.POOL_MONITOR_YEAR
     rows = year_rows(year, after=True)[0]
     write_after(rows, folder, year)
     lines.append(f"{year}, after the time of the test: {len(rows)} rows with a known outcome.")

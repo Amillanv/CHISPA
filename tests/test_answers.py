@@ -32,7 +32,7 @@ EARLIER = replace(
 
 @pytest.fixture(autouse=True)
 def settings(monkeypatch, tmp_path):
-    monkeypatch.setattr("chispa.config.RISK_LIVE_DAYS", 30)
+    monkeypatch.setattr("chispa.config.ANSWERS_LIVE_DAYS", 30)
     monkeypatch.setattr("chispa.config.ANSWERS_DIR", tmp_path / "answers")
     monkeypatch.setattr(alert_layers, "region_rings", lambda raw_dir: RINGS)
 

@@ -19,12 +19,12 @@ NAME = "size"
 CONDITION = "the alert has a new fire of the minimum area of a counted fire or more"
 OUTCOME = "the fire ends with the limit of hectares or more"
 # The values of `config.py` that the fit reads.
-CONFIG = ("CONFIDENCE_PENALTY", "EVAL_MIN_FIRE_HA", "RISK_LIMITS_HA", "POOL_FIT_YEARS")
+CONFIG = ("LOGISTIC_PENALTY", "EVAL_MIN_FIRE_HA", "SIZE_LIMITS_HA", "POOL_FIT_YEARS")
 
 
 def keys() -> list[tuple[str, float]]:
     """Return the moment and the limit of hectares of each model."""
-    return [(moment, limit) for moment in alert_moments.MOMENTS for limit in config.RISK_LIMITS_HA]
+    return [(moment, limit) for moment in alert_moments.MOMENTS for limit in config.SIZE_LIMITS_HA]
 
 
 def name_of(key: tuple[str, float]) -> str:

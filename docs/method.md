@@ -1756,7 +1756,7 @@ The rules:
    of the map. The map had the months to October 2026. Thus the test has the alerts with a moment at or before
    2026-09-02 00:00 UTC: 1 January to 1 September, and not the months with the most fires. No alert has its
    moment at that time. The next test has the alerts with a moment after it.
-   From 2026-11-27 `config.RISK_TEST_UNTIL` has that time, and a run reads no later alert: `chispa update` gets
+   From 2026-11-27 `config.POOL_SEEN_UNTIL` has that time, and a run reads no later alert: `chispa update` gets
    each new month of the map (section 11.35), and a later month must not add alerts to a run by accident.
    A run reads the map as it was when October came: the folder of that month, with the burn days of the months
    before it. Thus a later month changes no outcome of the test. The tables of that day did not change.
@@ -3713,7 +3713,7 @@ What we expect, written on 2026-11-29 before an outcome exists. It waits for the
 
 - Each rank has a higher AUC than each baseline of its part.
 - Each percentage keeps the range of one year: the alerts that came, divided by the expected alerts, are from
-  0.5 to 2.0 (`config.RISK_LEVEL_YEAR`), and its Brier skill score is above 0.
+  0.5 to 2.0 (`config.PERCENTAGE_LEVEL_YEAR`), and its Brier skill score is above 0.
 
 The result on 2026-11-29: 257 answers of 2026 have a row, each of the 257 is late, and 0 have a known outcome.
 Thus no table exists.
@@ -3722,7 +3722,7 @@ Thus no table exists.
   timer of the engine starts the passes (section 11.44).
 - The first answer file is of 2026-10-30. The alerts of 2 September to 29 October 2026 have no file: their test
   needs the rows of the pool after 1 September, with the hypothesis first (section 7.4, rule 2). Not built.
-- The outcomes are for 2026 only (`config.RISK_TEST_YEAR`): an alert of 2027 gets no outcome yet.
+- The outcomes are for 2026 only (`config.POOL_MONITOR_YEAR`): an alert of 2027 gets no outcome yet.
 - The label has the errors of the map (section 11.5). The parts have satellite sources only.
 
 ## 12. Agent and MCP rules

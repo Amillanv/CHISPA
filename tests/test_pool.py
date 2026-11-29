@@ -47,9 +47,9 @@ def test_an_alert_reads_the_maps_that_existed_on_its_day(monkeypatch):
 
 
 def test_alert_of_january_reads_the_detections_of_december(tmp_path, monkeypatch):
-    monkeypatch.setattr("chispa.config.CONFIDENCE_NEAR_DAYS", 7)
-    monkeypatch.setattr("chispa.config.RISK_NEAR_EARLIER_DAYS", 14)
-    monkeypatch.setattr("chispa.config.RISK_NEAR_EARLIER_M", 1000.0)
+    monkeypatch.setattr("chispa.config.ALERT_ACTIVITY_DAYS", 7)
+    monkeypatch.setattr("chispa.config.ALERT_NEAR_EARLIER_DAYS", 14)
+    monkeypatch.setattr("chispa.config.ALERT_NEAR_EARLIER_M", 1000.0)
     new_year = datetime(2025, 1, 1, 5, tzinfo=UTC)
     times = [new_year - timedelta(days=9), new_year - timedelta(days=2), new_year]
     found = [replace(VIIRS, observed_at=at, available_at=at + timedelta(hours=3)) for at in times]

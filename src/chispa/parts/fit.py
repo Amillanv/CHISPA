@@ -61,8 +61,8 @@ def logistic(inputs: np.ndarray, yes: np.ndarray, names: tuple[str, ...]) -> dic
         chance = 1 / (1 + np.exp(-score))
         errors = np.logaddexp(0, score) - yes * score
         slope = np.concatenate([[np.mean(chance - yes)], scaled.T @ (chance - yes) / len(yes)])
-        slope[1:] += 2 * config.CONFIDENCE_PENALTY * weights[1:]
-        return errors.mean() + config.CONFIDENCE_PENALTY * (weights[1:] ** 2).sum(), slope
+        slope[1:] += 2 * config.LOGISTIC_PENALTY * weights[1:]
+        return errors.mean() + config.LOGISTIC_PENALTY * (weights[1:] ** 2).sum(), slope
 
     best = optimize.minimize(loss, np.zeros(len(names) + 1), jac=True, method="L-BFGS-B")
     return {
@@ -83,11 +83,11 @@ def probability(model: dict, inputs: np.ndarray) -> np.ndarray:
 
 def _trees(leaves: int, number: int) -> HistGradientBoostingClassifier:
     return HistGradientBoostingClassifier(
-        learning_rate=config.FORECAST_RATE,
+        learning_rate=config.TREES_RATE,
         max_iter=number,
         max_leaf_nodes=leaves,
-        min_samples_leaf=config.FORECAST_MIN_LEAF,
-        l2_regularization=config.FORECAST_PENALTY,
+        min_samples_leaf=config.TREES_MIN_LEAF,
+        l2_regularization=config.TREES_PENALTY,
         early_stopping=False,
         random_state=0,
     )
@@ -102,8 +102,8 @@ def trees(inputs: np.ndarray, yes: np.ndarray, years: np.ndarray) -> HistGradien
     values, counts = np.unique(years, return_counts=True)
     hold = years == values[np.argsort(counts)[-2]]
     best = (np.inf, 0, 0)
-    for leaves in config.FORECAST_LEAVES:
-        model = _trees(leaves, config.FORECAST_MAX_TREES).fit(inputs[~hold], yes[~hold])
+    for leaves in config.TREES_LEAVES:
+        model = _trees(leaves, config.TREES_MAX).fit(inputs[~hold], yes[~hold])
         for number, chance in enumerate(model.staged_predict_proba(inputs[hold]), start=1):
             limited = np.clip(chance[:, 1], 1e-6, 1 - 1e-6)
             loss = -np.mean(yes[hold] * np.log(limited) + (1 - yes[hold]) * np.log(1 - limited))

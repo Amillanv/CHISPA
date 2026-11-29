@@ -128,12 +128,6 @@ def answer(row: dict) -> bool | None:
     return float(row["burned_ha"] or 0) >= rule()[1]
 
 
-def last_answers(path: Path) -> dict[int, bool | None]:
-    """Return the answer of the curve at its last day for each event in a file of curves."""
-    last = max(config.CURVE_DAYS)
-    return {int(row["id"]): answer(row) for row in burn.read(path) if int(row["day"]) == last}
-
-
 def table(targets: list[dict], rows: list[dict]) -> list[dict]:
     """Return, for each group and each day, how many boxes have an answer and how many burned.
 

@@ -104,7 +104,7 @@ def settings() -> dict:
         "confidence_years": f"{config.POOL_FIT_YEARS[0]} to {config.POOL_FIT_YEARS[-1]}",
         "confidence_moments_h": {
             "0": config.PASS_GAP.total_seconds() / 3600,
-            "24": config.SEVERITY_EVAL_HOURS,
+            "24": config.ALERT_SECOND_MOMENT_H,
         },
         "growth_floor_m": config.GROWTH_FLOOR_M,
         "growth_speed_min_h": config.GROWTH_SPEED_MIN_H,

@@ -107,9 +107,9 @@ def near_earlier(detections: dict, positions: np.ndarray, alert: int) -> dict | 
     """
     available, lat, lon = (detections[name] for name in ("available", "lat", "lon"))
     start = int(available[positions[detections["issued"][positions] == alert]].min())
-    window = start - config.RISK_NEAR_EARLIER_DAYS * DAY_S
+    window = start - config.ALERT_NEAR_EARLIER_DAYS * DAY_S
     others = np.arange(*np.searchsorted(available, [window, start], side="left"))
-    reach = config.RISK_NEAR_EARLIER_M / 100_000  # In degrees: more than the distance.
+    reach = config.ALERT_NEAR_EARLIER_M / 100_000  # In degrees: more than the distance.
     in_box = lat[others] >= lat[positions].min() - reach
     in_box &= lat[others] <= lat[positions].max() + reach
     in_box &= lon[others] >= lon[positions].min() - reach
@@ -119,7 +119,7 @@ def near_earlier(detections: dict, positions: np.ndarray, alert: int) -> dict | 
     if not len(others):
         return None
     distance = distance_m((lat[positions], lon[positions]), (lat[others], lon[others]))
-    near = distance <= config.RISK_NEAR_EARLIER_M
+    near = distance <= config.ALERT_NEAR_EARLIER_M
     if not near.any():
         return None
     nearest, issued = int(distance.argmin()), detections["issued"][others]
@@ -143,7 +143,7 @@ def activity(detections: dict) -> tuple[np.ndarray, tuple]:
     days before a day uses only data that existed on that day.
     """
     west, south, east, north = config.PANTANAL_BOX
-    side = config.CONFIDENCE_NEAR_CELL_DEG
+    side = config.ALERT_ACTIVITY_CELL_DEG
     days = (detections["available"] // DAY_S).astype(int)
     rows = ((detections["lat"] - south) / side).astype(int) + 1  # One free cell at each edge.
     cols = ((detections["lon"] - west) / side).astype(int) + 1
@@ -160,7 +160,7 @@ def near_count(counts: np.ndarray, place: tuple, time_s: float, lat: float, lon:
     day = int(time_s // DAY_S) - first_day
     row, col = int((lat - south) / side) + 1, int((lon - west) / side) + 1
     before = counts[
-        max(day - config.CONFIDENCE_NEAR_DAYS, 0) : day, row - 1 : row + 2, col - 1 : col + 2
+        max(day - config.ALERT_ACTIVITY_DAYS, 0) : day, row - 1 : row + 2, col - 1 : col + 2
     ]
     return int(before.sum())
 

@@ -22,7 +22,7 @@ CONDITION = "the alert is not on a known fire"
 OUTCOME = "a new fire of the minimum area of a counted fire or more"
 DAY_S = 86_400
 DIGITS = models.DIGITS
-# Why an alert gets a rank and no percentage (`docs/method.md` section 11.35, rule 4).
+# Why an alert gets a rank and no percentage (`docs/method.md` sections 11.24 and 11.35).
 ONLY_GOES = "only GOES rows of INPE"
 NEAR_EARLIER = "near an earlier alert"
 NO_TEST = "the level of the value does not keep the conditions of a percentage"
@@ -32,8 +32,12 @@ PLACE = ("has_high", "night", *(f"on_{cover}" for cover in alert_inputs.COVERS),
 PLACE += ("protected_km_log", "indigenous_km_log", "near_log")
 LATER = ("extent_km_log", "has_advance")
 # The values of `config.py` that the fit and the answer read.
-CONFIG = ("CONFIDENCE_PENALTY", "EVAL_MIN_FIRE_HA", "RISK_RECALIBRATION_DELAY_DAYS")
-CONFIG += ("RISK_RECALIBRATION_WINDOW_DAYS", "RISK_RECALIBRATION_PRIOR", "POOL_FIT_YEARS")
+CONFIG = ("LOGISTIC_PENALTY", "EVAL_MIN_FIRE_HA", "CONFIDENCE_RECALIBRATION_DELAY_DAYS")
+CONFIG += (
+    "CONFIDENCE_RECALIBRATION_WINDOW_DAYS",
+    "CONFIDENCE_RECALIBRATION_PRIOR",
+    "POOL_FIT_YEARS",
+)
 
 
 def keys() -> tuple[str, ...]:
@@ -120,11 +124,11 @@ def factors(times: np.ndarray, past: dict[str, np.ndarray]) -> np.ndarray:
     ordered = past["time"][order]
     came = np.concatenate([[0.0], np.cumsum(past["large"][order])])
     expected = np.concatenate([[0.0], np.cumsum(past["value"][order])])
-    delay = config.RISK_RECALIBRATION_DELAY_DAYS * DAY_S
-    window = config.RISK_RECALIBRATION_WINDOW_DAYS * DAY_S
+    delay = config.CONFIDENCE_RECALIBRATION_DELAY_DAYS * DAY_S
+    window = config.CONFIDENCE_RECALIBRATION_WINDOW_DAYS * DAY_S
     newest = np.searchsorted(ordered, times - delay, side="right")
     oldest = np.searchsorted(ordered, times - window, side="right")
-    prior = config.RISK_RECALIBRATION_PRIOR
+    prior = config.CONFIDENCE_RECALIBRATION_PRIOR
     return (came[newest] - came[oldest] + prior) / (expected[newest] - expected[oldest] + prior)
 
 

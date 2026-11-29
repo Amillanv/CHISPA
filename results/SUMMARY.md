@@ -295,7 +295,7 @@ Configuration `3813c21bd11a`, run on 2026-11-28.
 
 ### 2019 scores
 
-Configuration `85bd06b4dfa9`, run on 2026-11-29.
+Configuration `d6e49ae5d4e4`, run on 2026-11-29.
 
 | yes_before_moment | part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -648,7 +648,7 @@ Configuration `3813c21bd11a`, run on 2026-11-28.
 
 ### 2020 scores
 
-Configuration `85bd06b4dfa9`, run on 2026-11-29.
+Configuration `d6e49ae5d4e4`, run on 2026-11-29.
 
 | yes_before_moment | part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -1001,7 +1001,7 @@ Configuration `3813c21bd11a`, run on 2026-11-28.
 
 ### 2021 scores
 
-Configuration `85bd06b4dfa9`, run on 2026-11-29.
+Configuration `d6e49ae5d4e4`, run on 2026-11-29.
 
 | yes_before_moment | part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -1354,7 +1354,7 @@ Configuration `3813c21bd11a`, run on 2026-11-28.
 
 ### 2022 scores
 
-Configuration `85bd06b4dfa9`, run on 2026-11-29.
+Configuration `d6e49ae5d4e4`, run on 2026-11-29.
 
 | yes_before_moment | part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -2098,7 +2098,7 @@ Configuration `3813c21bd11a`, run on 2026-11-28.
 
 ### 2023 scores
 
-Configuration `85bd06b4dfa9`, run on 2026-11-29.
+Configuration `d6e49ae5d4e4`, run on 2026-11-29.
 
 | yes_before_moment | part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -2818,7 +2818,7 @@ Configuration `3813c21bd11a`, run on 2026-11-28.
 
 ### 2024 scores
 
-Configuration `85bd06b4dfa9`, run on 2026-11-29.
+Configuration `d6e49ae5d4e4`, run on 2026-11-29.
 
 | yes_before_moment | part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -3495,7 +3495,7 @@ Configuration `652c3a3f5e8f`, run on 2026-11-26.
 
 ### 2025 scores
 
-Configuration `85bd06b4dfa9`, run on 2026-11-29.
+Configuration `d6e49ae5d4e4`, run on 2026-11-29.
 
 | yes_before_moment | part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -3864,7 +3864,7 @@ Configuration `af9e040fd8d0`, run on 2026-11-27.
 
 ### 2026 scores
 
-Configuration `85bd06b4dfa9`, run on 2026-11-29.
+Configuration `d6e49ae5d4e4`, run on 2026-11-29.
 
 | yes_before_moment | part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|

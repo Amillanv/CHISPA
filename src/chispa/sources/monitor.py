@@ -126,16 +126,3 @@ def read_year(
     if covered != months.size:
         raise RuntimeError(f"The Monitor tiles of {year} do not cover the grid. Run fetch again.")
     return months, int(folders[-1].name[-2:])
-
-
-def read_published(year: int, raw_dir: Path) -> dict[int, datetime]:
-    """Return, for each month of the map of one year, the time when its image last changed.
-
-    An image that did not change after its first day in the asset has the time when the map
-    of that month came. The newest folder of the year has the file.
-    """
-    folders = _maps(year, raw_dir)
-    if not folders:
-        raise RuntimeError(f"Run `chispa fetch monitor --year {year}` first.")
-    found = json.loads((folders[-1] / "published.json").read_text())
-    return {int(month): datetime.fromisoformat(time) for month, time in found.items()}

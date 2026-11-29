@@ -167,8 +167,8 @@ def test_alert_that_is_a_part_of_an_older_event_at_the_moment_has_no_row(tmp_pat
 
 
 def test_alert_near_a_detection_of_an_earlier_alert_has_the_mark(tmp_path, monkeypatch):
-    monkeypatch.setattr("chispa.config.RISK_NEAR_EARLIER_M", 1000.0)
-    monkeypatch.setattr("chispa.config.RISK_NEAR_EARLIER_DAYS", 14)
+    monkeypatch.setattr("chispa.config.ALERT_NEAR_EARLIER_M", 1000.0)
+    monkeypatch.setattr("chispa.config.ALERT_NEAR_EARLIER_DAYS", 14)
     # A second earlier alert, 4 days before and 800 m to the south, from a different sensor.
     other = replace(
         VIIRS,
@@ -192,10 +192,10 @@ def test_alert_near_a_detection_of_an_earlier_alert_has_the_mark(tmp_path, monke
     assert (mark["sensor_families"], mark["earlier_alerts"]) == (["modis"], 2)
     assert 495 <= mark["distance_m"] <= 505
     assert rows[FIRST_ID + 2, "0"]["near_earlier"]
-    monkeypatch.setattr("chispa.config.RISK_NEAR_EARLIER_DAYS", 1)
+    monkeypatch.setattr("chispa.config.ALERT_NEAR_EARLIER_DAYS", 1)
     assert rows_of(record)[FIRST_ID + 2, "0"]["earlier_alert"] is None
-    monkeypatch.setattr("chispa.config.RISK_NEAR_EARLIER_DAYS", 14)
-    monkeypatch.setattr("chispa.config.RISK_NEAR_EARLIER_M", 400.0)
+    monkeypatch.setattr("chispa.config.ALERT_NEAR_EARLIER_DAYS", 14)
+    monkeypatch.setattr("chispa.config.ALERT_NEAR_EARLIER_M", 400.0)
     assert rows_of(record)[FIRST_ID + 2, "0"]["earlier_alert"] is None
 
 
@@ -288,8 +288,8 @@ def test_first_hours_count_the_scans_the_passes_and_the_time_that_the_sensors_sa
 
 def test_activity_counts_only_the_days_before_and_the_cells_around(monkeypatch):
     monkeypatch.setattr("chispa.config.PANTANAL_BOX", (0.0, 0.0, 1.0, 1.0))
-    monkeypatch.setattr("chispa.config.CONFIDENCE_NEAR_CELL_DEG", 0.1)
-    monkeypatch.setattr("chispa.config.CONFIDENCE_NEAR_DAYS", 2)
+    monkeypatch.setattr("chispa.config.ALERT_ACTIVITY_CELL_DEG", 0.1)
+    monkeypatch.setattr("chispa.config.ALERT_ACTIVITY_DAYS", 2)
     day = 86_400.0
     detections = {
         # Day 0: far in time. Day 1 and day 2: near. Day 3: the same day. Day 2: far in space.

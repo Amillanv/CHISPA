@@ -11,10 +11,10 @@ from chispa.inputs import alert_layers
 
 
 def test_weather_inputs_use_the_days_before_the_day_of_the_moment(monkeypatch):
-    monkeypatch.setattr("chispa.config.RISK_RAIN_DAYS", (2, 4))
-    monkeypatch.setattr("chispa.config.RISK_RAIN_DAY_MM", 1.0)
-    monkeypatch.setattr("chispa.config.RISK_WEATHER_DAYS", 2)
-    monkeypatch.setattr("chispa.config.RISK_WEATHER_LATE_DAYS", 0)
+    monkeypatch.setattr("chispa.config.ALERT_RAIN_DAYS", (2, 4))
+    monkeypatch.setattr("chispa.config.ALERT_RAIN_DAY_MM", 1.0)
+    monkeypatch.setattr("chispa.config.ALERT_WEATHER_DAYS", 2)
+    monkeypatch.setattr("chispa.config.ALERT_WEATHER_LATE_DAYS", 0)
     monkeypatch.setattr(alert_layers, "RAIN", ("rain_2d_log", "rain_4d_log"))
     # Six days. The day of the moment is day 4. The last day with rain before it is day 1.
     series = {
@@ -40,9 +40,9 @@ def test_weather_inputs_use_the_days_before_the_day_of_the_moment(monkeypatch):
 
 
 def test_late_weather_inputs_stop_some_days_before_the_usual_end(monkeypatch):
-    monkeypatch.setattr("chispa.config.RISK_RAIN_DAYS", (2,))
-    monkeypatch.setattr("chispa.config.RISK_WEATHER_DAYS", 1)
-    monkeypatch.setattr("chispa.config.RISK_WEATHER_LATE_DAYS", 3)
+    monkeypatch.setattr("chispa.config.ALERT_RAIN_DAYS", (2,))
+    monkeypatch.setattr("chispa.config.ALERT_WEATHER_DAYS", 1)
+    monkeypatch.setattr("chispa.config.ALERT_WEATHER_LATE_DAYS", 3)
     monkeypatch.setattr(alert_layers, "RAIN", ("rain_2d_log",))
     # Ten days. The day of the moment is day 8: the late inputs are those of day 5.
     series = {
@@ -57,9 +57,9 @@ def test_late_weather_inputs_stop_some_days_before_the_usual_end(monkeypatch):
 
 
 def test_ground_that_burned_before_gives_the_years_the_times_and_the_share_near(monkeypatch):
-    monkeypatch.setattr("chispa.config.RISK_BURNED_CELL_SHARE", 0.5)
-    monkeypatch.setattr("chispa.config.RISK_BURNED_NEAR_CELLS", 3)
-    monkeypatch.setattr("chispa.config.RISK_BURNED_NEAR_YEARS", (1, 2))
+    monkeypatch.setattr("chispa.config.ALERT_BURNED_CELL_SHARE", 0.5)
+    monkeypatch.setattr("chispa.config.ALERT_BURNED_NEAR_CELLS", 3)
+    monkeypatch.setattr("chispa.config.ALERT_BURNED_NEAR_YEARS", (1, 2))
     monkeypatch.setattr(alert_layers, "BURNED_NEAR", ("burned_near_1y", "burned_near_2y"))
     # Three years of a grid of 3 rows and 3 columns, the oldest year first.
     oldest = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]])
@@ -128,10 +128,10 @@ def test_fetch_step_gets_the_days_that_era5_land_does_not_have(tmp_path, monkeyp
 
 
 def test_weather_inputs_of_an_alert_stop_some_days_before_its_day(monkeypatch):
-    monkeypatch.setattr("chispa.config.RISK_RAIN_DAYS", (2, 4))
+    monkeypatch.setattr("chispa.config.ALERT_RAIN_DAYS", (2, 4))
     monkeypatch.setattr(alert_layers, "RAIN", ("rain_2d_log", "rain_4d_log"))
-    monkeypatch.setattr("chispa.config.RISK_WEATHER_DAYS", 2)
-    monkeypatch.setattr("chispa.config.RISK_WEATHER_LATE_DAYS", 6)
+    monkeypatch.setattr("chispa.config.ALERT_WEATHER_DAYS", 2)
+    monkeypatch.setattr("chispa.config.ALERT_WEATHER_LATE_DAYS", 6)
     # An alert of 11 May: the inputs are those of the days before 5 May, which is the day 4.
     day = date(2024, 5, 11)
     late, from_open_meteo = alert_layers.late_weather_of(weather_days(4), (0, 0), day)

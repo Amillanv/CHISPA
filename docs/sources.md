@@ -135,6 +135,7 @@ Checked 2026-11-25 with live requests, for the years before 2023:
 - The annual file of 2019 also has the satellite NOAA-15: 222 rows in the box. We do not use it.
 
 Checked 2026-11-25 with the raw files, for the dryness fields of a row:
+No code reads these fields now: commit `8849579` is the last one with their reader.
 
 - A monthly file and an annual file have the fields `numero_dias_sem_chuva`, `precipitacao` and `risco_fogo`.
   A live file of 10 minutes has only `lat`, `lon`, `satelite` and `data`: INPE adds the three fields later.
@@ -754,8 +755,8 @@ Checked 2026-11-25 with live requests to Earth Engine. `chispa fetch weather --y
 
 ### 8.22 ANA river level at Ladário
 
-Checked 2026-11-25 with live requests. `chispa fetch river --year` reads it (`sources/river.py`).
-`docs/method.md` section 11.22 gives its use.
+Checked 2026-11-25 with live requests. No command reads it now: the river level did not pass the test of an
+input (`docs/method.md` section 11.22). Commit `8849579` is the last one with its reader (`sources/river.py`).
 
 - Service: `telemetriaws1.ana.gov.br/ServiceANA.asmx/HidroSerieHistorica`, with no key. ANA is the water agency of Brazil.
   The station 66825000 is Ladário, on the Paraguay River. The type of data 1 is the river level.

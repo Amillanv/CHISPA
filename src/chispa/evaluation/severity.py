@@ -41,7 +41,7 @@ def alert_rows(
     the event that holds it at the end of the year. `days_after` is the time from the
     evaluation time to the last detection of that event.
     """
-    limit_s = config.SEVERITY_EVAL_HOURS * 3600
+    limit_s = config.ALERT_SECOND_MOMENT_H * 3600
     last_s: dict[int, float] = {}
     pairs = zip(detections["event"].tolist(), detections["observed"].tolist(), strict=True)
     for event, observed in pairs:

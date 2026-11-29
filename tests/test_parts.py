@@ -29,7 +29,7 @@ def test_question_of_the_confidence_has_the_inputs_of_each_moment():
 
 def test_confidence_learns_only_from_the_alerts_of_its_condition(monkeypatch):
     monkeypatch.setattr("chispa.config.EVAL_MIN_FIRE_HA", 10.0)
-    monkeypatch.setattr("chispa.config.CONFIDENCE_PENALTY", 0.001)
+    monkeypatch.setattr("chispa.config.LOGISTIC_PENALTY", 0.001)
     # 20 alerts at 30 minutes. A fire of 10 hectares or more came for the alerts with many
     # detections. Two more alerts are on a known fire: the question is not for them.
     rows = [row("0", 50.0 if i % 2 else 0.0, detections_log=float(i % 2)) for i in range(20)]
@@ -48,9 +48,9 @@ def test_confidence_learns_only_from_the_alerts_of_its_condition(monkeypatch):
 
 
 def test_factor_of_an_alert_reads_only_the_outcomes_that_are_known(monkeypatch):
-    monkeypatch.setattr("chispa.config.RISK_RECALIBRATION_DELAY_DAYS", 1)
-    monkeypatch.setattr("chispa.config.RISK_RECALIBRATION_WINDOW_DAYS", 1000)
-    monkeypatch.setattr("chispa.config.RISK_RECALIBRATION_PRIOR", 1.0)
+    monkeypatch.setattr("chispa.config.CONFIDENCE_RECALIBRATION_DELAY_DAYS", 1)
+    monkeypatch.setattr("chispa.config.CONFIDENCE_RECALIBRATION_WINDOW_DAYS", 1000)
+    monkeypatch.setattr("chispa.config.CONFIDENCE_RECALIBRATION_PRIOR", 1.0)
     day = 86_400.0
     # Four older alerts on the days 0 to 3, each with the value 0.5. One had the outcome.
     past = {"time": np.array([0.0, day, 2 * day, 3 * day]), "value": np.full(4, 0.5)}
@@ -80,8 +80,8 @@ def test_live_answer_uses_a_file_only_with_the_mark_of_the_question_of_now(tmp_p
 
 def test_size_learns_only_from_the_alerts_with_a_new_fire(monkeypatch):
     monkeypatch.setattr("chispa.config.EVAL_MIN_FIRE_HA", 10.0)
-    monkeypatch.setattr("chispa.config.RISK_LIMITS_HA", (100.0, 1000.0))
-    monkeypatch.setattr("chispa.config.CONFIDENCE_PENALTY", 0.001)
+    monkeypatch.setattr("chispa.config.SIZE_LIMITS_HA", (100.0, 1000.0))
+    monkeypatch.setattr("chispa.config.LOGISTIC_PENALTY", 0.001)
     assert size.keys() == [("0", 100.0), ("0", 1000.0), ("24", 100.0), ("24", 1000.0)]
     assert size.name_of(("24", 1000.0)) == "24h_1000ha"
     # 20 alerts with a new fire: the fires with many detections ended with 500 hectares.
@@ -103,7 +103,7 @@ def test_size_learns_only_from_the_alerts_with_a_new_fire(monkeypatch):
 
 
 def test_chance_of_a_front_is_for_an_alert_with_only_goes_detections(monkeypatch):
-    monkeypatch.setattr("chispa.config.CONFIDENCE_PENALTY", 0.001)
+    monkeypatch.setattr("chispa.config.LOGISTIC_PENALTY", 0.001)
     goes = {"families": 1.0, "has_abi": 1.0}
     # 20 alerts with only GOES detections: the alerts near a VIIRS pass got a front.
     rows = [
@@ -192,9 +192,9 @@ def test_value_of_the_reach_for_more_hours_is_not_smaller(monkeypatch):
 
 
 def test_answer_of_the_confidence_has_a_chance_only_for_an_alert_that_can_get_one(monkeypatch):
-    monkeypatch.setattr("chispa.config.RISK_RECALIBRATION_DELAY_DAYS", 1)
-    monkeypatch.setattr("chispa.config.RISK_RECALIBRATION_WINDOW_DAYS", 1000)
-    monkeypatch.setattr("chispa.config.RISK_RECALIBRATION_PRIOR", 1.0)
+    monkeypatch.setattr("chispa.config.CONFIDENCE_RECALIBRATION_DELAY_DAYS", 1)
+    monkeypatch.setattr("chispa.config.CONFIDENCE_RECALIBRATION_WINDOW_DAYS", 1000)
+    monkeypatch.setattr("chispa.config.CONFIDENCE_RECALIBRATION_PRIOR", 1.0)
     names = confidence.names("0")
     # The model gives each alert the value 0.5. One input has a weight, and the row has the mean.
     model = {"inputs": list(names), "mean": [0.0] * 34, "spread": [1.0] * 34, "start": 0.0}
@@ -237,9 +237,9 @@ def test_older_alerts_of_the_factor_are_those_that_a_live_alert_can_be():
 
 
 def test_answers_of_the_size_and_of_the_front_are_for_their_conditions(monkeypatch):
-    monkeypatch.setattr("chispa.config.RISK_LIMITS_HA", (100.0, 1000.0))
+    monkeypatch.setattr("chispa.config.SIZE_LIMITS_HA", (100.0, 1000.0))
     monkeypatch.setattr("chispa.config.PASS_GAP", timedelta(minutes=30))
-    monkeypatch.setattr("chispa.config.SEVERITY_EVAL_HOURS", 24)
+    monkeypatch.setattr("chispa.config.ALERT_SECOND_MOMENT_H", 24)
     names = confidence.names("24")
     model = {"inputs": list(names), "mean": [0.0] * 36, "spread": [1.0] * 36, "start": 0.0}
     model |= {"weights": [0.0] * 36, "reference": [0.1, 0.4, 0.6, 0.9]}
@@ -295,7 +295,7 @@ def test_answer_of_the_reach_has_the_facts_of_each_group_and_a_rank_or_the_reaso
 
 
 def test_model_gives_a_higher_probability_where_the_input_goes_with_a_match(monkeypatch):
-    monkeypatch.setattr("chispa.config.CONFIDENCE_PENALTY", 0.001)
+    monkeypatch.setattr("chispa.config.LOGISTIC_PENALTY", 0.001)
     # One input. A match is more frequent where the input is 1.
     table = np.array([[0.0]] * 10 + [[1.0]] * 10)
     matched = np.array([0.0] * 8 + [1.0] * 2 + [0.0] * 2 + [1.0] * 8)

@@ -124,10 +124,10 @@ def with_fronts(rows: list[dict], store: sqlite3.Connection, year: int) -> list[
     """
     pixels, merges = front_alerts.load(store, year)
     alerts = sorted({(row["alert"], row["first_available"]) for row in rows})
-    column = config.FRONT_ALERT_DELAYS_H.index(config.SEVERITY_EVAL_HOURS)
+    column = config.FRONT_ALERT_DELAYS_H.index(config.ALERT_SECOND_MOMENT_H)
     sizes = front_alerts.front_sizes(alerts, pixels, merges)[:, column]
     front = {alert: bool(size > 0) for (alert, _), size in zip(alerts, sizes, strict=True)}
-    end = datetime(year + 1, 1, 1, tzinfo=UTC).timestamp() - config.SEVERITY_EVAL_HOURS * 3600
+    end = datetime(year + 1, 1, 1, tzinfo=UTC).timestamp() - config.ALERT_SECOND_MOMENT_H * 3600
     return [
         row | {"front_24h": front[row["alert"]] if row["first_available"] <= end else None}
         for row in rows
@@ -169,7 +169,7 @@ def year_rows(
 
     A year with an annual map has its fires from the store. A year with no annual map has the
     fires of the Monitor map, and its rows stop at the last moment with a known outcome, not
-    later than the time of `config.RISK_TEST_UNTIL`: the later alerts are the test.
+    later than the time of `config.POOL_SEEN_UNTIL`: the later alerts are the test.
     `after`: the rows of that year after that time, with the outcomes of the Monitor map as it
     is now. No model learns from them. The factor of a live alert reads their outcomes.
     """
@@ -181,7 +181,7 @@ def year_rows(
     else:
         month = None if after else month_of_test()
         numbers, fires, month = monitor_fires(year, raw_dir, store_path.parent, month)
-        cut, known = config.RISK_TEST_UNTIL.timestamp(), known_until(year, month)
+        cut, known = config.POOL_SEEN_UNTIL.timestamp(), known_until(year, month)
         times = (cut, known.timestamp()) if after else (-np.inf, min(known.timestamp(), cut))
         last = datetime.fromtimestamp(times[1], UTC).date()
     if times[0] >= times[1]:  # The map has no outcome after the time of the test yet.
@@ -189,7 +189,7 @@ def year_rows(
     rings = alert_layers.region_rings(raw_dir)
     span = alert_moments.read(store, rings, alert_moments.year_times(year))
     # The weather of ERA5-Land only: a row of the pool reads no answer of Open-Meteo.
-    days = config.RISK_WEATHER_LATE_DAYS + max(config.RISK_RAIN_DAYS)
+    days = config.ALERT_WEATHER_LATE_DAYS + max(config.ALERT_RAIN_DAYS)
     first = date(year, 1, 1) - timedelta(days=days)
     weather = alert_layers.read_weather(raw_dir, (first, last, set()))
     record = alert_inputs.Record(span, weather, raw_dir, {})

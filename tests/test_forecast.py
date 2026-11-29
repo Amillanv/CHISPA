@@ -13,9 +13,9 @@ def fixed_values(monkeypatch):
     monkeypatch.setattr("chispa.config.FRONT_LARGE_PIXELS", 10)
     monkeypatch.setattr("chispa.config.FRONT_DIRECTION_PIXELS", 3)
     monkeypatch.setattr("chispa.config.ADVANCE_SAME_DEG", 45.0)
-    monkeypatch.setattr("chispa.config.FORECAST_LEAVES", (4,))
-    monkeypatch.setattr("chispa.config.FORECAST_MAX_TREES", 20)
-    monkeypatch.setattr("chispa.config.FORECAST_MIN_LEAF", 5)
+    monkeypatch.setattr("chispa.config.TREES_LEAVES", (4,))
+    monkeypatch.setattr("chispa.config.TREES_MAX", 20)
+    monkeypatch.setattr("chispa.config.TREES_MIN_LEAF", 5)
 
 
 def one_sector(number: int, count: int = 1) -> np.ndarray:

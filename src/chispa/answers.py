@@ -35,7 +35,7 @@ def read_span(store: sqlite3.Connection, raw_dir: Path, now: datetime) -> alert_
     that much earlier. `config.py` has the days.
     """
     longest = max(alert_moments.moment_seconds().values())
-    oldest = now - timedelta(days=config.RISK_LIVE_DAYS, seconds=longest)
+    oldest = now - timedelta(days=config.ANSWERS_LIVE_DAYS, seconds=longest)
     # The span ends before its last time: a detection of the time of now is in it.
     times = (oldest, now + timedelta(seconds=1))
     return alert_moments.read(store, alert_layers.region_rings(raw_dir), times)
@@ -59,7 +59,7 @@ def due(span: alert_moments.Span, now: datetime, folder: Path) -> list[tuple[int
 
     A moment counts if it is in the last days (`config.py`) and not after the time of now.
     """
-    since = (now - timedelta(days=config.RISK_LIVE_DAYS)).timestamp()
+    since = (now - timedelta(days=config.ANSWERS_LIVE_DAYS)).timestamp()
     found = []
     for alert, first in span.first.items():
         for moment, seconds in alert_moments.moment_seconds().items():

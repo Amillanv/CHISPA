@@ -87,7 +87,7 @@ def outcomes_step(now: datetime, project: str | None) -> str:
         return "outcomes: not due."
     if not project:
         return "outcomes: no look. Add EE_PROJECT to the file .env for the Monitor map."
-    year = config.RISK_TEST_YEAR
+    year = config.POOL_MONITOR_YEAR
     before = monitor.months_on_disk(year, config.RAW_DIR)
     monitor_fires.pull_maps(now, config.RAW_DIR, project)
     month = monitor.months_on_disk(year, config.RAW_DIR)
