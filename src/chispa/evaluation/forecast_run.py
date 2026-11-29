@@ -9,9 +9,10 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import confidence, config, forecast_model
+from chispa import config, forecast_model
 from chispa.evaluation import forecast, forecast_say
 from chispa.grid import pantanal_grid
+from chispa.parts import fit as models
 from chispa.sources import border
 
 TABLES = ("forecast", "forecast_direction", "forecast_inputs")
@@ -49,8 +50,8 @@ def _models(train: dict, held: dict) -> tuple[dict[str, np.ndarray], object]:
     trees = forecast_model.fit_trees(train["x"], train["y"], train["years"])
     mean = np.nanmean(train["x"], axis=0)
     filled = [np.where(np.isnan(table), mean, table) for table in (train["x"], held["x"])]
-    regression = confidence.fit(filled[0], train["y"], held["names"])
-    chances = {"regression": confidence.probability(regression, filled[1])}
+    regression = models.logistic(filled[0], train["y"], held["names"])
+    chances = {"regression": models.probability(regression, filled[1])}
     chances["trees"] = trees.predict_proba(held["x"])[:, 1]
     return chances, trees
 

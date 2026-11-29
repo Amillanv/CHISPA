@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from chispa.evaluation import scores
+from chispa.evaluation import report, scores
 
 
 def test_level_of_some_probabilities_against_one_constant():
@@ -131,3 +131,19 @@ def test_question_of_the_reach_gets_a_rank_only_above_the_distance(monkeypatch):
     # The answers yes before the moment count for that minimum: 80 and 4 times 5 are 100.
     more = [row | {"yes": 20, "yes_before_moment": 5} for row in table]
     assert scores.together(more)[0]["answer"] == "no rank: the distance alone does as well"
+
+
+def test_separation_is_the_share_of_pairs_in_the_correct_sequence():
+    values = np.array([0.9, 0.8, 0.3, 0.1])
+    assert report.separation(values, np.array([1.0, 1.0, 0.0, 0.0])) == 1.0
+    assert report.separation(values, np.array([1.0, 0.0, 1.0, 0.0])) == 0.75
+    assert report.separation(np.array([1.0, 1.0, 1.0, 1.0]), np.array([1.0, 0.0, 1.0, 0.0])) == 0.5
+
+
+def test_average_precision_of_equal_values_is_the_base_rate():
+    large = np.array([True, False, True, False])
+    assert report.average_precision(np.array([3.0, 2.0, 1.0, 0.0]), large) == round(
+        (1 + 2 / 3) / 2, 4
+    )
+    assert report.average_precision(np.ones(4), large) == 0.5
+    assert report.average_precision(np.ones(4), np.zeros(4, dtype=bool)) is None

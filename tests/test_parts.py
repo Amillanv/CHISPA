@@ -292,3 +292,14 @@ def test_answer_of_the_reach_has_the_facts_of_each_group_and_a_rank_or_the_reaso
     assert [one["no_rank"] for one in at_group["hours"]] == [reach.AT_GROUP] * 2
     # The question is for the first moment.
     assert reach.answer(fitted, live | {"moment_h": "24"}) is None
+
+
+def test_model_gives_a_higher_probability_where_the_input_goes_with_a_match(monkeypatch):
+    monkeypatch.setattr("chispa.config.CONFIDENCE_PENALTY", 0.001)
+    # One input. A match is more frequent where the input is 1.
+    table = np.array([[0.0]] * 10 + [[1.0]] * 10)
+    matched = np.array([0.0] * 8 + [1.0] * 2 + [0.0] * 2 + [1.0] * 8)
+    model = models.logistic(table, matched, ("x",))
+    low, high = models.probability(model, np.array([[0.0], [1.0]]))
+    assert model["weights"][0] > 0
+    assert (round(float(low), 1), round(float(high), 1)) == (0.2, 0.8)

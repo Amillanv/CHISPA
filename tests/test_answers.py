@@ -1,6 +1,7 @@
 """Tests of the answer file of an alert at a moment, with cases small enough for paper."""
 
 import json
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -9,14 +10,24 @@ import numpy as np
 import pytest
 
 from chispa import answers, weather_fetch
+from chispa.fusion import fuse
 from chispa.grid import Grid
 from chispa.inputs import alert_assets, alert_inputs, alert_layers
-from chispa.store import to_text
+from chispa.store import add_detections, open_store, read_detections, replace_fusion, to_text
 from tests.test_alert_inputs import FIRST_ID, RINGS, store_of
-from tests.test_fusion import T0, VIIRS
-from tests.test_risk_live import EARLIER, FAR
+from tests.test_fusion import KM, T0, VIIRS
 
 AVAILABLE = T0 + timedelta(hours=3)  # VIIRS was observed at T0, and CHISPA had it 3 hours later.
+FAR = replace(VIIRS, lat=-19.5, platform="NOAA20")
+# A detection of 2 days before, 500 m to the north: a different alert, more than the fusion window.
+EARLIER = replace(
+    VIIRS,
+    lat=-17.5 + 0.5 * KM,
+    sensor_family="modis",
+    platform="Terra",
+    observed_at=T0 - timedelta(days=2),
+    available_at=T0 - timedelta(days=2) + timedelta(hours=3),
+)
 
 
 @pytest.fixture(autouse=True)
@@ -193,3 +204,50 @@ def test_fields_of_the_record_come_from_the_newest_answer_of_each_part():
     fields, notes = answers.record_fields({"0": first, "24": no_row}, True, AVAILABLE)
     assert notes == ["No answer of the parts at 24 hours: a part of the event 7 at the moment."]
     assert (fields["size_if_fire"], fields["confidence"]["model_moment_h"]) == (None, "0")
+
+
+def test_alert_keeps_its_answer_when_its_id_goes_to_an_alert_of_the_same_poll(tmp_path):
+    store_of(tmp_path, [VIIRS, FAR])
+    folder, now = tmp_path / "answers", AVAILABLE + timedelta(hours=1)
+    answers.save(named() | {"no_answer": "why"}, folder, AVAILABLE + timedelta(minutes=31))
+    # The store is made again, and the two alerts of the poll have each the id of the other.
+    (tmp_path / "again").mkdir()
+    store = store_of(tmp_path / "again", [FAR, VIIRS])
+    span = answers.read_span(store, tmp_path, now)
+    assert (span.first[FIRST_ID][2], span.first[FIRST_ID + 1][2]) == (FAR.lat, VIIRS.lat)
+    # The alert with the old id of the saved answer is due for its own answer. The alert of the
+    # saved answer has it with its new id.
+    assert answers.due(span, now, folder) == [(FIRST_ID, "0")]
+    found = {
+        "issued": np.array([FIRST_ID + 1]),
+        "available": np.array([span.first[FIRST_ID + 1][0]]),
+    }
+    found |= {"observed": np.array([span.first[FIRST_ID + 1][1]])}
+    found |= {"lat": np.array([VIIRS.lat]), "lon": np.array([VIIRS.lon])}
+    assert list(answers.of_event(folder, found, FIRST_ID + 1, now)) == ["0"]
+
+
+def test_alert_of_december_has_its_last_moment_in_a_window_that_starts_in_january(tmp_path):
+    late = datetime(2024, 12, 31, 12, tzinfo=UTC)
+    old = replace(VIIRS, observed_at=late - timedelta(hours=3), available_at=late)
+    connection = open_store(tmp_path / "store.sqlite")
+    add_detections(connection, [old])
+    found = read_detections(connection, late - timedelta(days=1), late + timedelta(days=1))
+    replace_fusion(connection, (FIRST_ID, FIRST_ID + 1000), fuse(found, first_id=FIRST_ID))
+    # The window of 30 days starts on 1 January at 06:00. The alert is of 2024, and its moment
+    # of 24 hours is on 1 January at 12:00.
+    now = datetime(2025, 1, 31, 6, tzinfo=UTC)
+    span = answers.read_span(connection, tmp_path, now)
+    assert answers.due(span, now, tmp_path / "answers") == [(FIRST_ID, "24")]
+
+
+def test_alert_that_did_not_start_in_the_region_is_not_due(tmp_path, monkeypatch):
+    store = store_of(tmp_path, [VIIRS, FAR])
+    # The region ends at lat -18 here: the alert at lat -19.5 is not a unit, and it gets no file.
+    north = [
+        np.array([(-60.0, -15.0), (-55.0, -15.0), (-55.0, -18.0), (-60.0, -18.0), (-60.0, -15.0)])
+    ]
+    monkeypatch.setattr(alert_layers, "region_rings", lambda raw_dir: north)
+    now = AVAILABLE + timedelta(minutes=30)
+    span = answers.read_span(store, tmp_path, now)
+    assert answers.due(span, now, tmp_path / "answers") == [(FIRST_ID, "0")]

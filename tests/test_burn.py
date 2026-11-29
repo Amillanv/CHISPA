@@ -8,7 +8,6 @@ from chispa.evaluation import (
     advance,
     burn,
     candidates,
-    confidence_curve,
     curve,
     images,
     joined,
@@ -393,30 +392,6 @@ def test_burn_curve_against_the_map_counts_the_four_pairs(monkeypatch):
     assert (high["events"], high["burned"], high["matched"]) == (4, 2, 2)
     assert (high["burned_and_match"], high["burned_no_match"]) == (1, 1)
     assert (high["match_no_burn"], high["no_burn_no_match"], high["same_share"]) == (1, 1, 0.5)
-
-
-def test_confidence_against_the_curve_uses_only_alerts_with_an_answer_of_the_curve():
-    model = {"inputs": ["a"], "mean": [0.0], "spread": [1.0], "start": 0.0, "weights": [1.0]}
-
-    def alert(event, value, level, matched):
-        return {"event": event, "inputs": {"a": value}, "level": level, "matched": matched}
-
-    # Events 1 and 2 burned, event 3 did not. The curve has no answer for event 4.
-    rows = [alert(1, 2.0, 0, True), alert(2, 1.0, 0, False), alert(3, -1.0, 2, False)]
-    rows.append(alert(4, 5.0, 2, True))
-    burned = {1: True, 2: True, 3: False, 4: None}
-    models, moments = {"0": model, "24": model}, {"0": rows, "24": rows}
-    found = confidence_curve.curve_table(moments, models, (burned, True))
-    by_name = {(row["moment_h"], row["measure"]): row for row in found}
-    probability, level = by_name[("0", "probability")], by_name[("0", "level")]
-    assert (probability["alerts"], probability["alerts_burned"]) == (3, 2)
-    assert probability["burn_separation"] == 1.0  # The two burned alerts have the larger values.
-    assert level["burn_separation"] == 0.0  # The alert with no burn has the higher level.
-    assert probability["alerts_matched"] == 1
-    # A year with no map has no value for a match: it is not 0.
-    no_map = confidence_curve.curve_table(moments, models, (burned, False))[0]
-    assert (no_map["alerts_matched"], no_map["match_separation"]) == (None, None)
-    assert no_map["burn_separation"] == 1.0
 
 
 def test_map_months_of_an_event_are_its_months_and_the_month_after(monkeypatch):

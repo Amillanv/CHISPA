@@ -489,18 +489,9 @@ WEATHER_PIXEL_DEG = 0.1
 # An alert is at a limit if its fire ends with this many hectares or more. The limits are limits
 # of the fire size classes. The owner agreed to them on 2026-11-24.
 RISK_LIMITS_HA = (100.0, 1000.0)
-# Too few fires are this large for a model: 9 in the development year. They get a count only.
-RISK_LARGEST_HA = 10000.0
 # The level of a year is in range if the large alerts that came, divided by the expected large
 # alerts, are from the first value to the second (condition 3 of a percentage).
 RISK_LEVEL_YEAR = (0.5, 2.0)
-# The rule for a group of inputs. The AUC must be larger in this many years or more. The level
-# of all years together must not be farther from 1 by more than the margin: the owner set the
-# margin on 2026-11-25, after the first results of the rule. A group stays if it passes for
-# this many models or more.
-RISK_RULE_MIN_YEARS = 5
-RISK_RULE_LEVEL_MARGIN = 0.05
-RISK_RULE_MIN_MODELS = 3
 # The weather inputs of an alert. The sums of rain are for these numbers of days before the day
 # of the moment. A day with this much rain or more, in mm, is a day with rain. The wind and the
 # dryness of the air are for this number of days before the day, and from the day.
@@ -518,37 +509,22 @@ RISK_BURNED_YEARS = 10
 RISK_BURNED_CELL_SHARE = 0.5
 RISK_BURNED_NEAR_CELLS = 33
 RISK_BURNED_NEAR_YEARS = (1, 3)
-# The change of the river level is for this number of days before the day before an alert.
-RISK_RIVER_CHANGE_DAYS = 30
 # The conditions of a percentage. The level of all scored years together must be in this range
-# (condition 2). A year is scored only if its models have this number of training years or
-# more: the owner set this on 2026-11-25, after the first results of the conditions.
+# (condition 2).
 RISK_LEVEL_ALL = (0.8, 1.25)
-RISK_MIN_TRAINING_YEARS = 2
-# The limits of the percentage of an alert, and of its size classes. The first limit is the
-# minimum area of a counted fire: the owner asked for it on 2026-11-26. The other tables of
-# the growth risk, and the rule for a group of inputs, keep the limits of RISK_LIMITS_HA.
-RISK_CLASS_LIMITS_HA = (10.0, 100.0, 1000.0)
-# The recalibration of the growth risk. An outcome is known this number of days after the moment
+# The recalibration of the confidence. An outcome is known this number of days after the moment
 # of its alert: an estimate, for a live map of each month. The known outcomes of this number of
 # days count. The prior is added to the large alerts that came and to those that the values
 # expected: with few outcomes, the factor stays near 1.
 RISK_RECALIBRATION_DELAY_DAYS = 60
 RISK_RECALIBRATION_WINDOW_DAYS = 365
 RISK_RECALIBRATION_PRIOR = 10.0
-# The test year of the growth risk: its fires come from the Monitor map. A model with less than
-# this number of large alerts in the test has no answer (owner, 2026-11-25).
+# The year in progress of the pool: it has no annual map, and its fires come from the Monitor map.
 RISK_TEST_YEAR = 2026
-RISK_TEST_MIN_LARGE = 30
 # The test reads only the alerts with a moment at or before this time: those of its first run.
 # `chispa update` gets each new month of the Monitor map, and a later month must not add alerts
 # to the test by accident. The alerts after this time are the next test: the owner sets its day.
 RISK_TEST_UNTIL = datetime(2026, 9, 2, tzinfo=UTC)
-# What a live alert gives (`docs/method.md` section 11.35). For a moment and a limit in the
-# first value it gives a rank and no percentage. For one in the second value its percentage has
-# the mark "not tested". The owner decided the two on 2026-11-26, after the first test run.
-RISK_RANK_ONLY = (("0", 1000.0),)
-RISK_NOT_TESTED = (("24", 1000.0),)
 # An alert is near an earlier alert if a detection of a different alert is not farther than this
 # from one of its detections. That detection was available before the first detection of the
 # alert, and not more than this number of days before it. The two values are from 2023.
@@ -592,12 +568,6 @@ REACH_COUNT_CELLS = 33
 # above the distance alone in this number of development years or more.
 REACH_MIN_YES = 100
 REACH_MIN_YEARS = 5
-# The baseline of the growth risk is its chance of this many hectares.
-REACH_BASELINE_HA = 100.0
-# The live answer (section 11.38), from the result of 2019 to 2024 (table `reach_rank`): the
-# groups with a rank, and the groups for which the distance alone is the answer.
-REACH_RANK_GROUPS = ("buildings",)
-REACH_DISTANCE_GROUPS = ("roads",)
 
 # === The values above this line can change a result. The configuration hash covers them. ===
 # The values below this line change no number in a result table.
@@ -615,8 +585,6 @@ STORE_PATH = DATA_DIR / "chispa.sqlite"
 BUCKET = "chispa_raw"
 
 RESULTS_DIR = Path("results")
-# The model of the live confidence: the weights of the development year (section 11.15).
-CONFIDENCE_MODEL_PATH = RESULTS_DIR / str(DEVELOPMENT_YEAR) / "confidence" / "model.json"
 
 # The pictures of the image check. Earth Engine can make them again, thus they are not raw files.
 IMAGE_DIR = DATA_DIR / "images"
@@ -643,29 +611,8 @@ MODELS_DIR = DATA_DIR / "models"
 # One file for each alert at each moment, with the answer of each part as we gave it.
 ANSWERS_DIR = DATA_DIR / "answers"
 
-# What a live alert needs for its growth risk: the models, and the known outcomes of the older
-# alerts. `chispa update` makes the file, and it makes it again for a new month of the Monitor map.
-RISK_MODELS_PATH = DATA_DIR / "risk_models.json"
-# One file for each alert at each moment, with the growth risk as we gave it.
-RISK_LIVE_DIR = DATA_DIR / "risks"
-# An alert gets its growth risk if its moment was in this many days before now.
+# An alert gets its answer file if its moment was in this many days before now.
 RISK_LIVE_DAYS = 30
-# `chispa update` asks one time in this many hours if the Monitor map has a new month.
-RISK_MAP_CHECK_HOURS = 24
-
-# What a live alert needs for its chance to come to an asset: the trees and the values that give a
-# rank. `chispa update` makes the file when it is absent or of other settings. A new map of the
-# assets does not make it again: the live inputs then read the new map, and the trees the old one.
-REACH_MODELS_PATH = DATA_DIR / "reach_models.pkl"
-# One file for each alert at its first moment, with the facts and the chances as we gave them.
-REACH_LIVE_DIR = DATA_DIR / "reaches"
-
-# The model of the chance of a front, for an alert that only GOES started. The command
-# `chispa forecast --front-chance` makes the file. Run it again when the first part of this file
-# changes.
-FRONT_CHANCE_MODEL_PATH = DATA_DIR / "front_chance_model.json"
-# One file for each alert that only GOES started, with the chance of a front as we gave it.
-FRONT_CHANCE_LIVE_DIR = DATA_DIR / "front_chances"
 
 # Seconds between two requests, to stay far below the limit of the API.
 FIRMS_PAUSE_S = 1.0

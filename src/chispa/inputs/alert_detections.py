@@ -7,26 +7,18 @@ arrays, and the functions of this module read those arrays.
 It imports no model. `docs/method.md` sections 11.15 and 11.22 give the rules.
 """
 
-import sqlite3
-from collections.abc import Callable
 from datetime import UTC, datetime
 
 import numpy as np
 from scipy.spatial import cKDTree
 
 from chispa import config, fronts, growth
-from chispa.store import to_text
 
 # The fields of a detection that the inputs read. `found` has one array for each of them:
 # the detections of the event of an alert at a moment.
 FIELDS = ("lat", "lon", "frp_mw", "family", "platform", "source", "high", "observed")
 FIELDS += ("available", "issued")
-NEAR = """
-SELECT lat, lon FROM detections
-WHERE available_at >= ? AND available_at < ? AND lat >= ? AND lat < ? AND lon >= ? AND lon < ?
-"""
 DAY_S = 86_400
-Biome = Callable[[np.ndarray, np.ndarray], np.ndarray]  # True for each position in the biome.
 HOURS = ("hour_sin", "hour_cos", "abi_scans_log", "abi_night_scans_log", "polar_passes_log")
 FIRST_HOURS = (*HOURS, "span_h_log")
 
@@ -40,7 +32,7 @@ def seen(found: dict, near: int) -> dict:
     """Return what the detections of an alert say, for the inputs of `confidence.inputs`.
 
     The day and the hour are those of the first observation. `near` is the fire activity near
-    the alert in the days before (`near_before` or `near_count`).
+    the alert in the days before (`near_count`).
     """
     first = int(found["observed"].argmin())
     return {
@@ -141,35 +133,6 @@ def near_earlier(detections: dict, positions: np.ndarray, alert: int) -> dict | 
         "sensor_families": sorted(set(detections["family"][others][of_nearest].tolist())),
         "earlier_alerts": len(set(issued[near].astype(int).tolist())),
     }
-
-
-def near_before(store: sqlite3.Connection, found: dict, alert: int, inside: Biome) -> int:
-    """Return the fire activity near one alert, from the store: the detections in the biome
-    near its first detection, in the days before the day of that detection.
-
-    It is the count of `near_count`, for the event record: it reads one event, and not a
-    span. The days count by the time when a detection became available. The cells are the cell
-    of the first detection and the 8 cells around it (`config.py`).
-    """
-    own = np.nonzero(found["issued"] == alert)[0]
-    first = own[0] if len(own) else 0
-    west, south, _, _ = config.PANTANAL_BOX
-    side = config.CONFIDENCE_NEAR_CELL_DEG
-    day = int(found["available"][first] // DAY_S)
-    row, col = int((found["lat"][first] - south) / side), int((found["lon"][first] - west) / side)
-    times = [_text((day - config.CONFIDENCE_NEAR_DAYS) * DAY_S), _text(day * DAY_S)]
-    box = (
-        south + (row - 1) * side,
-        south + (row + 2) * side,
-        west + (col - 1) * side,
-        west + (col + 2) * side,
-    )
-    places = np.array(store.execute(NEAR, (*times, *box)).fetchall()).reshape(-1, 2)
-    return int(inside(places[:, 0], places[:, 1]).sum())
-
-
-def _text(seconds: float) -> str:
-    return to_text(datetime.fromtimestamp(int(seconds), UTC))
 
 
 def activity(detections: dict) -> tuple[np.ndarray, tuple]:

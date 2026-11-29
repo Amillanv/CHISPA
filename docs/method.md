@@ -212,7 +212,7 @@ form: its section says which, and `PLAN.md` has the steps that bring each part t
    cross-validation by year in those years. Each part is compared on the same rows of 2025 and of 2026 to
    1 September. The parts saw those alerts before, thus the comparison is not a new test. The test is the
    alerts from 2 September 2026, with the hypothesis first, and the saved live answers: no model has read them.
-   The parts move to the pool one at a time (`PLAN.md`). Before 2026-11-29 a part had the form of its
+   Sections 11.39 to 11.43 have the parts of the pool. Before 2026-11-29 a part had the form of its
    section: 2023 to train, 2024 to tune and 2025 to test (sections 11.14 and 11.15), a cross-validation by
    year on 2019 to 2025 with a test on 2026 (section 11.21), or the rules from 2019 to 2024 with one year left
    out in turn, and one test on 2025 and 2026 (section 11.26).
@@ -543,8 +543,7 @@ The tables are:
 - `front_steps`: the answers of the fronts at 12 and at 24 hours (section 11.26). `front_flames`: those answers against
   the flames in Sentinel-2 images (section 11.27).
 - `severity_inputs`, `severity` and `severity_rank`: the severity of the events against the mapped area (section 11.14).
-- `confidence` and `confidence_weights`: the probability of a match at two moments, against the level (section 11.15).
-- The tables with a name that starts with `risk`: the growth risk. Sections 11.21 to 11.25 and 11.35 name each table.
+- `scores`: each part of an alert against the outcomes of the pool, with the same columns (sections 11.39 to 11.42).
 
 Purity and completeness count matches with counted fires. A detection that matches two fires counts two times.
 
@@ -930,6 +929,9 @@ The result of the test (tables `severity` and `severity_rank` of 2025, 2026-11-2
 
 ### 11.15 Confidence at two moments
 
+From 2026-11-29 the confidence of section 11.39 replaces the model of this section, and the event record has that part. No command makes the tables of this section now: commit `8621ab7` has them, with the code.
+The numbers below are those of the model of 2023, as they were.
+
 The confidence level of section 10.3 counts passes and sensor families. At the first detection it is almost always LOW.
 This part gives a probability that an event will match a mapped fire, at two moments. `confidence.py` makes it.
 The command `chispa confidence --year` makes the tables.
@@ -1286,6 +1288,9 @@ The result (tables `burn_curve_events` and `burn_curve_map` of 2023 to 2026, 202
 
 ### 11.18 The confidence against the burn curve, and the test of 2026
 
+This test was for the model of section 11.15, which is gone (2026-11-29). No command makes the tables of this section now: commit `8621ab7` has them, with the code.
+The confidence of section 11.39 has no table against the burn curve: not built.
+
 Section 11.15 ended with: a new test of the confidence model needs 2026, when its map of burn scars exists.
 The burn curve (section 11.17) gives an outcome for 2026 now. The command `chispa confidence --year` makes the table
 `confidence_curve` for a year with curves of its events.
@@ -1416,6 +1421,9 @@ The result (table `advance_check` of 2023, 2024 and 2025, 2026-11-24).
 
 ### 11.21 The growth risk
 
+From 2026-11-29 two parts replace the six models of this section: the confidence (section 11.39) has the question of the model for 10 hectares, and the size (section 11.40) asks about 100 and 1000 hectares only if the alert has a new fire. No command makes the tables of this section now: commit `8621ab7` has them, with the code.
+The parts keep the rules of this section for the size of a fire, the groups of the alerts and the three conditions of a percentage. The numbers below are those of the six models, as they were.
+
 Question: at an alert, how probable is it that its fire becomes large?
 The severity of section 11.14 is not a forecast of the burned area. This part gives a value for that question at the
 two moments of section 11.15: 30 minutes and 24 hours after the first detection of an alert.
@@ -1514,6 +1522,9 @@ The result with the cross-validation by year (tables `risk` and `risk_all_alerts
   logs have an estimate of `available_at`. The confidence baseline has the weights of 2023.
 
 ### 11.22 The inputs of the growth risk
+
+The parts of sections 11.39 to 11.42 keep the inputs that this section adopted: the first hours, the late weather and the ground that burned before (`inputs/`). No command makes the tables of this section now: commit `8621ab7` has them, with the code.
+The candidate inputs that the rule refused (the dryness fields, the river level, the weather after the moment) have no code now.
 
 `evaluation/risk_inputs.py` makes the inputs. The table `risk_inputs` of each year compares sets of inputs, and the
 table `risk_input_rule`, with the tables of the newest year, gives the rule for each set and each model.
@@ -1623,6 +1634,8 @@ Where the level changes with the year (tables `risk_alerts` and `risk_level_sour
 
 ### 11.23 The alerts with a new fire only
 
+From 2026-11-29 this question is the part of section 11.40, with the rows and the years of the pool. No command makes the tables of this section now: commit `8621ab7` has them, with the code.
+
 Question: if an alert has a new fire, how probable is it that this fire becomes large?
 This is the second question of section 11.22, where the level does not change with the year. The owner chose this
 form on 2026-11-25, and said after its result that one model has little value for a brigade. It stays a result.
@@ -1642,6 +1655,8 @@ form on 2026-11-25, and said after its result that one model has little value fo
   such a test needs a hypothesis and a baseline first.
 
 ### 11.24 The recalibration and the percentage
+
+The confidence of section 11.39 keeps the recalibration of this section (rules 1, 3 and 4) for its one model. Rule 2 changed: the years are those of the pool (section 7.4, rule 2). Rule 5, the classes of an alert, is gone with the models for 100 and 1000 hectares. No command makes the tables of this section now: commit `8621ab7` has them, with the code.
 
 The share of the alerts with a mapped fire changes with the size of the fire season (section 11.22), and no input
 has it. A recalibration corrects the level of the values with the outcomes that are known at the time of an alert.
@@ -1718,6 +1733,9 @@ The result for the scored years, 2021 to 2025 (tables `risk_percentage` and `ris
   recalibration is the better value for a sequence, and the value after it is the percentage.
 
 ### 11.25 The test of the growth risk on 2026
+
+This test was for the six models of section 11.21, which are gone (2026-11-29). No command makes the tables of this section now: commit `8621ab7` has them, with the code.
+The pool keeps its rules for the fires of a year with no annual map (rules 2 to 4): `evaluation/monitor_fires.py`. The replay is not built for the parts.
 
 `chispa risk --test-run` makes the tables of the test year, in `results/2026`. With no `--test-run`, the command reads
 no outcome of 2026. `evaluation/risk_test.py` makes the fires and the rows of the test year.
@@ -2760,6 +2778,9 @@ Statement 3 is false. Each cell has the value of 2025, then the value of 2026.
 
 ### 11.34 The chance of a front for an alert that only GOES started
 
+From 2026-11-29 this question is the part of section 11.41, and the answer file of an alert has its live answer (section 11.43). No command makes the tables of this section now: commit `8621ab7` has them, with the code.
+The rules of the question and its limits stay. The rules of the live chance below (the model file, the file of a chance) are those of before that day.
+
 A growth forecast is for a front of VIIRS pixels (section 11.26). An alert that only GOES started has no VIIRS
 pixel: it has no front and no forecast. In 2025, 264 of 699 such first alerts had a front 24 hours later, and in
 2026, 257 of 512 (table `front_alerts`). The owner asked on 2026-11-27 for the chance that such an alert gets a
@@ -2944,6 +2965,9 @@ a check of that.
 - The chance has satellite sources only, with the weather and the layers of its inputs.
 
 ### 11.35 The live growth risk
+
+From 2026-11-29 the answer file of section 11.43 replaces the files of this section, and the update fits no model. No command makes the tables of this section now: commit `8621ab7` has them, with the code.
+The answer file keeps rule 4 (the mark of an alert near an earlier alert) and rule 7 (the name of a file, and a file that does not change). The folders `data/risks`, `data/reaches` and `data/front_chances` keep the older files: no code reads them.
 
 `risk_live.py` makes the growth risk of sections 11.21 to 11.24 for the alerts of now. `chispa update` makes it for
 each alert with a new moment, and the event record has it (section 7.3). The owner asked for this path and agreed
@@ -3191,6 +3215,9 @@ Limits:
 
 ### 11.37 The chance that a fire comes to an asset
 
+From 2026-11-29 this question is the part of section 11.42, with the rows of the pool. No command makes the tables of this section now: commit `8621ab7` has them, with the code.
+The rules of the question, of the groups and of a rank stay.
+
 Question: if an alert is a fire, how probable is it that the fire comes to a building, a road, a power line or
 protected land, and in how many hours? Section 11.36 says that a fire frequently comes to an asset some days after its
 first detection. The confidence says if an alert is a fire (section 11.15). This part only adds "and it comes to the
@@ -3328,6 +3355,8 @@ Not tested yet, written on 2026-11-29 for a later session. Each needs its hypoth
 
 ### 11.38 The live chance to come to an asset
 
+From 2026-11-29 the answer file of section 11.43 has the live answer of the reach. No command makes the tables of this section now: commit `8621ab7` has them, with the code.
+
 `reach_live.py` gives each new alert the facts of section 11.37 for each group of assets and, for a group with a rank,
 the rank of the chance that its fire comes to the group if the alert is a fire. `chispa update` makes it after the
 growth risk, and the event record has it in the field `reach` (section 7.3), beside the field `confidence`. The owner
@@ -3423,7 +3452,7 @@ The result (table `scores` of 2019 to 2026, 2026-11-29). The outcome has the err
 - (2) is false: the mean AUC is 0.0298 below the value of section 11.24 at 30 minutes, and 0.0331 below it at
   24 hours. The six years have 2019 and 2020, which the mean of section 11.24 did not have: 0.7313 and 0.7174 at
   30 minutes. For the percentage in 2021 to 2024, the AUC of a year is not farther than 0.0100 from that of
-  section 11.24 at 30 minutes (tables `risk_recalibrated`).
+  section 11.24 at 30 minutes (the older tables `risk_recalibrated`, commit `8621ab7`).
 - (3) is true. Before the recalibration it is false at the two moments: in 2023 observed to expected is 0.3384
   and 0.4056 (the rows with the value `model`).
 - (4) is true. At 30 minutes: 139 alerts with a new fire for 154.8 expected in 2025 (Brier skill score 0.1779),
@@ -3469,8 +3498,8 @@ The rules:
 3. The baselines are the number of detections and, at 24 hours, the advance of the newest step.
 
 What we expected, written in `PLAN.md` on 2026-11-29 before the first run: (1) the mean AUC of the six years is
-not farther than 0.02 from that of the same years in tables `risk_fire`: 0.6426 and 0.6914 at 30 minutes for 100
-and 1000 hectares, 0.7401 and 0.7489 at 24 hours; (2) the mean AUC of each model is larger than that of each
+not farther than 0.02 from that of the same years in the older tables `risk_fire` (commit `8621ab7`): 0.6426 and
+0.6914 at 30 minutes for 100 and 1000 hectares, 0.7401 and 0.7489 at 24 hours; (2) the mean AUC of each model is larger than that of each
 baseline; (3) the three conditions of a percentage are true for the two models at 24 hours, and false at
 30 minutes; (4) in 2025 at 24 hours the Brier skill score is more than 0, and observed to expected is from 0.5 to 2.
 
@@ -3510,7 +3539,7 @@ The rules: the model and its 30 inputs are those of section 11.34. The rows are 
 regression with only the hour of the first detection, from the same training rows.
 
 What we expected, written in `PLAN.md` on 2026-11-29 before the first run: (1) the mean AUC of the six years is
-not farther than 0.02 from 0.8217, the mean of the same years in tables `front_chance`; (2) in each of the six
+not farther than 0.02 from 0.8217, the mean of the same years in the older tables `front_chance` (commit `8621ab7`); (2) in each of the six
 years the AUC of the model is larger than that of each baseline; (3) the three conditions of a percentage
 (section 11.21) are true with no recalibration; (4) in 2025 and in 2026 the Brier skill score is more than 0 and
 observed to expected is from 0.5 to 2.
@@ -3558,8 +3587,8 @@ The rules:
 
 What we expected, written in `PLAN.md` on 2026-11-29 before the first run: (1) for buildings, the mean AUC of the
 model is larger than that of the distance for each number of hours, and larger in 5 or 6 of the 6 years: a rank;
-(2) each mean AUC of buildings is not farther than 0.02 from that of table `reach_rank`: 0.8054, 0.7748, 0.7607
-and 0.7396; (3) for roads the hypothesis is false, and power lines and protected land have fewer than 100 answers
+(2) each mean AUC of buildings is not farther than 0.02 from that of the older table `reach_rank` (commit
+`8621ab7`): 0.8054, 0.7748, 0.7607 and 0.7396; (3) for roads the hypothesis is false, and power lines and protected land have fewer than 100 answers
 yes: no rank.
 
 The result for buildings (table `scores` of 2019 to 2026, 2026-11-29): 2602 alerts with a new fire that are not at

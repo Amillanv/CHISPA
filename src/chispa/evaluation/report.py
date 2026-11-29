@@ -63,6 +63,22 @@ def full_auc(values: np.ndarray, yes: np.ndarray) -> float | None:
     return float(higher / pairs) if pairs else None
 
 
+def average_precision(values: np.ndarray, large: np.ndarray) -> float | None:
+    """Return the area below the curve of precision against recall.
+
+    Alerts with equal values are one step of the curve. A random sequence gives the base rate.
+    """
+    if not large.any():
+        return None
+    order = np.argsort(-values, kind="stable")
+    in_order, hits = values[order], large[order]
+    last = np.append(in_order[1:] != in_order[:-1], True)  # The last alert of each equal value.
+    found = np.cumsum(hits)[last]
+    precision = found / (np.flatnonzero(last) + 1)
+    gained = np.diff(np.concatenate([[0], found]))
+    return round(float((precision * gained).sum() / hits.sum()), 4)
+
+
 def read_stamps(folder: Path) -> dict[str, dict[str, str]]:
     """Return, for each table of one year, the configuration hash and the day of its run."""
     path = folder / STAMPS

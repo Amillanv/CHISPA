@@ -20,7 +20,6 @@ from chispa.sources import (
     border,
     burned,
     landcover,
-    monitor,
     openmeteo,
     protected,
     settlements,
@@ -193,37 +192,6 @@ def burned_layers(shares: list[np.ndarray]) -> dict[str, np.ndarray]:
         # The filter can give a very small negative number where no ground burned.
         layers[name] = np.clip(ndimage.uniform_filter(largest, size=side, mode="constant"), 0, 1)
     return layers
-
-
-def burned_share(raw_dir: Path, year: int, monitor_map: bool) -> np.ndarray:
-    """Return the burned share of each cell of the layer grid for one year, from 0 to 1.
-
-    The share is that of the annual map. `monitor_map`: if the annual map of the year is not
-    on disk, the share comes from the Monitor map of that year, with the months that it has.
-    As in the file of the annual map, a share is a whole number of percent.
-    """
-    if (raw_dir / "burned" / f"{year}.npz").exists() or not monitor_map:
-        return burned.read_year(year, raw_dir)
-    months, _ = monitor.read_year(year, raw_dir, pantanal_grid())
-    grid, cells = layer_grid(), config.LAYER_CELLS
-    # The last row and the last column of the layer grid go past the scar grid: no burn there.
-    pixels = np.zeros((grid.height * cells, grid.width * cells), dtype=bool)
-    pixels[: months.shape[0], : months.shape[1]] = months > 0
-    share = pixels.reshape(grid.height, cells, grid.width, cells).mean(axis=(1, 3))
-    return (np.round(share * 100) / 100).astype(np.float32)
-
-
-def ground_before(raw_dir: Path, year: int) -> dict[str, np.ndarray]:
-    """Return the inputs of the ground that burned before, for the alerts of one year.
-
-    They read the maps of the years before that year. The annual map of a year comes in the
-    next year. Thus, for a year after the test year, the map of the year before can be the
-    Monitor map: `docs/method.md` section 11.35 has the check of that.
-    """
-    before = range(year - config.RISK_BURNED_YEARS, year)
-    newest = year > config.RISK_TEST_YEAR
-    shares = [burned_share(raw_dir, one, newest and one == year - 1) for one in before]
-    return burned_layers(shares)
 
 
 def region_rings(raw_dir: Path) -> list[np.ndarray]:

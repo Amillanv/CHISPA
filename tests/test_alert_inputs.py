@@ -8,7 +8,7 @@ import numpy as np
 from chispa import config
 from chispa.fusion import fuse
 from chispa.grid import Grid
-from chispa.inputs import alert_assets, alert_inputs, alert_layers, alert_moments
+from chispa.inputs import alert_assets, alert_detections, alert_inputs, alert_layers, alert_moments
 from chispa.sources import weather
 from chispa.store import add_detections, open_store, read_detections, replace_fusion
 from tests.test_fusion import KM, T0, VIIRS
@@ -209,3 +209,94 @@ def test_place_with_no_weather_has_no_row_and_the_fetch_step_knows_the_cells(tmp
     assert (first, last, cells) == (date(2024, 5, 11), date(2024, 8, 8), {cell})
     record.weather.days["rain_mm"][:, cell[0], cell[1]] = np.nan
     assert rows_of(record)[FIRST_ID, "0"] == alert_inputs.NO_WEATHER
+
+
+def facts_of(**changes):
+    facts = {
+        "detections": 1,
+        "max_frp_mw": None,
+        "extent_km": 0.0,
+        "advance_m": None,
+        "cover": "forest",
+        "people_near": 0.0,
+        "protected_km": 0.0,
+        "indigenous_km": 0.0,
+    }
+    return facts | changes
+
+
+def seen(**changes):
+    return {
+        "families": {"viirs"},
+        "has_high": False,
+        "day": 1,
+        "local_hour": 12.0,
+        "near": 0,
+    } | changes
+
+
+def test_inputs_come_from_the_facts_and_from_what_the_detections_say():
+    values = alert_inputs.facts_values(facts_of(), seen())
+    assert {"season_sin", "power_log", "extent_km_log", "has_advance"} <= set(values)
+    assert (values["has_viirs"], values["has_abi"], values["families"]) == (1.0, 0.0, 1.0)
+    assert (values["on_forest"], values["on_pasture"]) == (1.0, 0.0)
+    assert (values["no_power"], values["power_log"], values["night"]) == (1.0, 0.0, 0.0)
+    assert round(values["detections_log"], 4) == round(float(np.log(2)), 4)
+
+
+def test_inputs_for_a_night_detection_with_fire_power_and_an_advance():
+    values = alert_inputs.facts_values(
+        facts_of(max_frp_mw=9.0, advance_m=1500.0, cover=None),
+        seen(local_hour=22.0, has_high=True, near=9),
+    )
+    assert round(values["near_log"], 4) == round(float(np.log(10)), 4)
+    assert (values["night"], values["has_high"], values["no_power"]) == (1.0, 1.0, 0.0)
+    assert (values["has_advance"], values["on_forest"]) == (1.0, 0.0)
+    assert round(values["power_log"], 4) == round(float(np.log(10)), 4)
+
+
+def test_first_hours_count_the_scans_the_passes_and_the_time_that_the_sensors_saw(monkeypatch):
+    monkeypatch.setattr("chispa.config.NIGHT_HOURS", (18, 6))
+    hour = 3600.0
+    # At longitude -60 the solar time is 4 hours before UTC. Four detections:
+    # GOES at 20:00 and 20:05 local (one scan from two sources) and at 21:00, VIIRS at 14:00.
+    detections = {
+        "observed": np.array([24 * hour, 24 * hour + 300, 25 * hour, 18 * hour]),
+        "lon": np.array([-60.0, -60.0, -60.0, -60.0]),
+        "family": np.array(["abi", "abi", "abi", "viirs"]),
+        "platform": np.array(["GOES16", "GOES16", "GOES16", "NOAA20"]),
+    }
+    found = alert_detections.first_hours_inputs(detections, np.arange(4))
+    # The first detection is at 14:00 at the place: the angle of 14 of 24 hours.
+    assert round(found["hour_sin"], 4) == round(float(np.sin(2 * np.pi * 14 / 24)), 4)
+    assert round(found["abi_scans_log"], 4) == round(float(np.log(1 + 2)), 4)
+    assert round(found["abi_night_scans_log"], 4) == round(float(np.log(1 + 2)), 4)
+    assert round(found["polar_passes_log"], 4) == round(float(np.log(1 + 1)), 4)
+    assert round(found["span_h_log"], 4) == round(float(np.log(1 + 7)), 4)
+    only_goes = alert_detections.first_hours_inputs(detections, np.array([0]))
+    assert (only_goes["polar_passes_log"], only_goes["span_h_log"]) == (0.0, 0.0)
+    assert set(found) == set(alert_detections.FIRST_HOURS)
+    # A second GOES platform in the period of 20:00 adds no scan: the count is of periods.
+    detections["platform"][1] = "GOES19"
+    again = alert_detections.first_hours_inputs(detections, np.arange(4))
+    assert again["abi_scans_log"] == found["abi_scans_log"]
+    # The night comes from the configuration: with a night from 21:00, one scan is at night.
+    monkeypatch.setattr("chispa.config.NIGHT_HOURS", (21, 6))
+    later = alert_detections.first_hours_inputs(detections, np.arange(4))
+    assert round(later["abi_night_scans_log"], 4) == round(float(np.log(1 + 1)), 4)
+
+
+def test_activity_counts_only_the_days_before_and_the_cells_around(monkeypatch):
+    monkeypatch.setattr("chispa.config.PANTANAL_BOX", (0.0, 0.0, 1.0, 1.0))
+    monkeypatch.setattr("chispa.config.CONFIDENCE_NEAR_CELL_DEG", 0.1)
+    monkeypatch.setattr("chispa.config.CONFIDENCE_NEAR_DAYS", 2)
+    day = 86_400.0
+    detections = {
+        # Day 0: far in time. Day 1 and day 2: near. Day 3: the same day. Day 2: far in space.
+        "available": np.array([0.0, day, 2 * day, 3 * day, 2 * day]),
+        "lat": np.array([0.55, 0.55, 0.65, 0.55, 0.95]),
+        "lon": np.array([0.55, 0.55, 0.45, 0.55, 0.05]),
+    }
+    counts, place = alert_detections.activity(detections)
+    assert alert_detections.near_count(counts, place, 3 * day + 100, 0.55, 0.55) == 2
+    assert alert_detections.near_count(counts, place, 0.0, 0.55, 0.55) == 0

@@ -18,7 +18,7 @@ from chispa import config, forecast_live, fronts, polls
 from chispa.build import live_logs
 from chispa.evaluation import burn, forecast
 from chispa.evaluation import fronts as steps
-from chispa.evaluation.confidence import separation
+from chispa.evaluation.report import separation
 from chispa.inputs import front_inputs
 from chispa.store import read_log_sizes
 

@@ -8,7 +8,7 @@ which has the commands that get data, make the store and make the events.
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from chispa import config, front_chance, reach_live, reach_save, risk_live
+from chispa import config
 from chispa.evaluation import (
     advance,
     burn,
@@ -22,14 +22,9 @@ from chispa.evaluation import (
     pixels,
     reach,
 )
-from chispa.evaluation.confidence import confidence_tables
-from chispa.evaluation.confidence_curve import curve_tables
 from chispa.evaluation.events import events_with_a_match
 from chispa.evaluation.growth import step_rows
-from chispa.evaluation.reach_run import chance_tables
 from chispa.evaluation.report import write_summary, write_tables
-from chispa.evaluation.risk_run import risk_tables
-from chispa.evaluation.risk_save import refresh
 from chispa.evaluation.run import prepare
 from chispa.evaluation.severity import severity_tables
 from chispa.evaluation.visibility import month_table, visibility
@@ -45,14 +40,6 @@ def run_table(name: str, year: int) -> None:
     arguments = (year, config.STORE_PATH, config.RAW_DIR)
     if name == "severity":
         tables = severity_tables(*arguments)
-    elif name == "confidence":
-        # A year with no map of burn scars has only the table against the burn curve.
-        tables = confidence_tables(*arguments) if year in config.YEAR_ROLES else {}
-        curves = config.DATA_DIR / "curves" / f"{year}_days.csv"
-        if curves.exists():
-            tables |= curve_tables(*arguments, curve.last_answers(curves))
-        if not tables:
-            raise SystemExit(f"Run `chispa curve --year {year} --events` first.")
     elif name == "growth":
         tables = {"growth_steps": step_rows(*arguments)}
     elif name == "fronts":
@@ -67,53 +54,6 @@ def run_table(name: str, year: int) -> None:
     write_tables(tables, year, config.RESULTS_DIR)
     write_summary(config.RESULTS_DIR)
     print(f"{year}: see results/SUMMARY.md, tables {', '.join(tables)}.")
-
-
-def run_years(name: str, test_run: bool) -> None:
-    """Make the tables of the growth risk or of the chance to reach an asset, in one run.
-
-    The numbers of a year come from models of the other years. Thus one run makes all years:
-    each table then has the same rows, the same code and the same configuration.
-    A test run also makes the tables of the test year of the growth risk.
-    """
-    if name == "risk":
-        tables = risk_tables(config.STORE_PATH, config.RAW_DIR, test_run)
-    else:
-        tables = chance_tables(config.STORE_PATH, config.RAW_DIR)
-    for year, of_year in tables.items():
-        write_tables(of_year, year, config.RESULTS_DIR)
-    write_summary(config.RESULTS_DIR)
-    names = ", ".join(tables[max(tables)])  # The first year has no table of the earlier years.
-    print(f"{min(tables)} to {max(tables)}: see results/SUMMARY.md, tables {names}.")
-
-
-def update_risk(project: str | None) -> str:
-    """Make the growth risk of each alert with a new moment, and return one line.
-
-    This is a step of `chispa update`. It first makes the saved models and outcomes again if
-    they are absent, or if the Monitor map has a new month: that needs the evaluation, and the
-    live path does not import it. With no project of Earth Engine it gets no file.
-    """
-    now = datetime.now(UTC)
-    return risk_live.update(config.STORE_PATH, config.RAW_DIR, now, (project, refresh))
-
-
-def update_front_chance() -> str:
-    """Make the chance of a front of each new alert that only GOES started, and return one line.
-
-    This is a step of `chispa update`, after the growth risk: it reads the files of that step.
-    """
-    return front_chance.update(lambda: datetime.now(UTC))
-
-
-def update_reach() -> str:
-    """Make the chance to come to an asset of each alert with a new first moment, and return one
-    line. This is a step of `chispa update`, after the growth risk: it reads the files of that
-    step. It first makes the saved trees if they are absent or of other settings.
-    """
-    return reach_live.update(
-        config.STORE_PATH, config.RAW_DIR, datetime.now(UTC), reach_save.refresh
-    )
 
 
 def run_burn(year: int, project: Callable[[], str]) -> None:

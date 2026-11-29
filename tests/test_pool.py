@@ -160,3 +160,48 @@ def test_file_of_a_year_gives_its_rows_again(tmp_path):
     row |= {"first_available": 1.0, "first_lat": -17.5, "first_lon": -57.5}
     pool.write([row, row | {"moment_h": "0", "front_24h": True}], tmp_path / "2024.csv")
     assert pool.read(tmp_path, 2024) == [row, row | {"moment_h": "0", "front_24h": True}]
+
+
+def test_alert_that_saw_a_fire_first_is_the_alert_of_its_first_detection():
+    detections = {
+        "issued": np.array([11, 12, 11, 13]),
+        "available": np.array([100.0, 50.0, 50.0, 10.0]),
+    }
+    # Fire 5: detection 0 (time 100) and detection 1 (time 50). Fire 6: detections 1 and 2,
+    # the two at time 50. Fire 7 is not a counted fire.
+    pairs = (np.array([0, 1, 1, 2, 3]), np.array([5, 5, 6, 6, 7]))
+    fires = {"counted": np.array([False] * 5 + [True, True, False])}
+    assert pool_rows.seen_first(detections, pairs, fires) == {5: 12, 6: 11}
+
+
+def test_alert_has_the_area_of_its_largest_new_fire_and_a_known_fire_has_a_mark():
+    area_ha = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 50.0, 2000.0, 300.0])
+    first = {5: 1, 6: 1, 7: 2}
+    rows = [
+        {"alert": 1, "own_fires": frozenset({5})},  # It saw the fires 5 and 6 first.
+        {"alert": 2, "own_fires": frozenset({7, 5})},  # On fire 5, which alert 1 saw first.
+        {"alert": 3, "own_fires": frozenset()},  # No mapped fire.
+        {"alert": 4, "own_fires": frozenset({6})},  # On fire 6: a known fire.
+    ]
+    found = pool_rows.sized(rows, first, area_ha)
+    assert [row["known"] for row in found] == [False, True, False, True]
+    # The size of an alert is the area of the largest fire that it saw first, or 0.
+    assert [row["size_ha"] for row in found] == [2000.0, 300.0, 0.0, 0.0]
+
+
+def test_event_gets_each_counted_fire_that_it_matches():
+    detections = {"event": np.array([1, 1, 2, 3])}
+    pairs = (np.array([0, 1, 1, 2, 3]), np.array([5, 5, 6, 5, 9]))
+    fires = {"counted": np.array([False] * 5 + [True, True, False, False, False])}
+    assert pool_rows.event_fires(detections, pairs, fires) == {
+        1: frozenset({5, 6}),
+        2: frozenset({5}),
+    }
+
+
+def test_each_detection_gets_its_counted_fires():
+    detections = {"event": np.array([1, 1, 2])}
+    pairs = (np.array([2, 0, 0, 1]), np.array([6, 5, 6, 9]))  # Detection 0: fires 5 and 6.
+    fires = {"counted": np.array([False] * 5 + [True, True, False, False, False])}
+    first, fire = pool_rows.detection_fires(detections, pairs, fires)
+    assert [fire[first[d] : first[d + 1]].tolist() for d in range(3)] == [[5, 6], [], [6]]

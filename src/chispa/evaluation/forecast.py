@@ -15,8 +15,7 @@ import numpy as np
 
 from chispa import config, forecast_model, fronts
 from chispa.evaluation import fronts as steps
-from chispa.evaluation.confidence import separation
-from chispa.evaluation.risk import average_precision
+from chispa.evaluation.report import average_precision, separation
 from chispa.inputs import front_inputs
 
 

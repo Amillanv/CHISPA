@@ -1,7 +1,7 @@
-"""Tests of three rules of the layers. The live paths of the growth forecast, of the growth
-risk, of the chance of a front and of the chance to come to an asset do not import the
-evaluation. The modules of the folder `inputs` import no model: a model imports them. And they
-get no file from a source: a fetch is a step of its own."""
+"""Tests of three rules of the layers. The live paths of the growth forecast, of the answers
+of an alert and of the event record do not import the evaluation. The modules of the folder
+`inputs` import no model: a model imports them. And they get no file from a source: a fetch
+is a step of its own."""
 
 import ast
 import subprocess
@@ -10,8 +10,7 @@ from pathlib import Path
 
 SRC = Path(__file__).parent.parent / "src" / "chispa"
 LIVE = ("fronts", "forecast_model", "forecast_live", "forecast_files", "record")
-LIVE += ("config_hash", "risk", "risk_files", "risk_live", "front_chance")
-LIVE += ("reach", "reach_live", "answers", "pool", "weather_fetch")
+LIVE += ("config_hash", "answers", "pool", "weather_fetch", "severity")
 # What a module of the folder `inputs` must not import: a model, a live step, the record or
 # the evaluation. A model imports the inputs, and not the other way.
 ABOVE = ("confidence", "risk", "severity", "reach", "front_chance", "forecast", "record")
@@ -41,8 +40,7 @@ def test_the_live_paths_and_the_record_load_with_the_evaluation_blocked():
     # A module that the live path imports can import the evaluation. Only a real import of the
     # live path, in a new process that cannot import the evaluation, shows that.
     code = "import sys; sys.modules['chispa.evaluation'] = None; "
-    code += "import chispa.forecast_live, chispa.record, chispa.risk_live, chispa.front_chance, "
-    code += "chispa.reach_live, chispa.answers"
+    code += "import chispa.forecast_live, chispa.record, chispa.answers"
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)
     assert done.returncode == 0, done.stderr[-500:]
 

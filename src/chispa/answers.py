@@ -26,8 +26,6 @@ FIRST = "%Y%m%dT%H%M%S"
 # The name of each moment in the event record.
 NAMES = {"0": "at_30_minutes", "24": "at_24_hours"}
 OLD_PART = "the saved part is not that of the question of now: run `chispa fit`"
-# What the event record gives from the file of an alert for the chance of a front.
-FRONT = ("chance", "rank", "until", "model")
 
 
 def read_span(store: sqlite3.Connection, raw_dir: Path, now: datetime) -> alert_moments.Span:

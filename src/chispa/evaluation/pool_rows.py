@@ -15,11 +15,9 @@ import numpy as np
 
 from chispa import config
 from chispa.evaluation import front_alerts
-from chispa.evaluation.confidence import detection_fires, event_fires
 from chispa.evaluation.inputs import load_fires
-from chispa.evaluation.match import Fields, match
-from chispa.evaluation.risk import seen_first, sized_rows
-from chispa.evaluation.risk_test import known_until, monitor_fires, month_of_test
+from chispa.evaluation.match import Fields, Pairs, match
+from chispa.evaluation.monitor_fires import known_until, monitor_fires, month_of_test
 from chispa.grid import pantanal_grid
 from chispa.inputs import alert_assets, alert_inputs, alert_layers, alert_moments
 from chispa.pool import HEAD, MARKS, OUTCOMES
@@ -42,6 +40,63 @@ def input_rows(record: alert_inputs.Record, times: tuple[float, float]) -> list[
     return [made for _, _, made in alert_inputs.rows(record, asked) if isinstance(made, dict)]
 
 
+def event_fires(detections: Fields, pairs: Pairs, fires: Fields) -> dict[int, frozenset]:
+    """Return the counted fires that each event matches."""
+    counted = fires["counted"][pairs[1]]
+    links = np.unique(np.stack([detections["event"][pairs[0][counted]], pairs[1][counted]]), axis=1)
+    found: dict[int, set] = {}
+    for event, fire in zip(*links.tolist(), strict=True):
+        found.setdefault(event, set()).add(fire)
+    return {event: frozenset(numbers) for event, numbers in found.items()}
+
+
+def detection_fires(
+    detections: Fields, pairs: Pairs, fires: Fields
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return the counted fires of each detection, as two arrays.
+
+    The fires of the detection at position d are `fire[first[d] : first[d + 1]]`.
+    """
+    counted = fires["counted"][pairs[1]]
+    order = np.argsort(pairs[0][counted], kind="stable")
+    positions, fire = pairs[0][counted][order], pairs[1][counted][order]
+    first = np.searchsorted(positions, np.arange(len(detections["event"]) + 1))
+    return first, fire
+
+
+def seen_first(detections: Fields, pairs: Pairs, fires: Fields) -> dict[int, int]:
+    """Return, for each counted fire, the alert that saw it first.
+
+    That alert had the match with the earliest `available` time. If two alerts have a match
+    at that time, it is the alert with the smaller id.
+    """
+    counted = fires["counted"][pairs[1]]
+    position, fire = pairs[0][counted], pairs[1][counted]
+    order = np.lexsort((detections["issued"][position], detections["available"][position], fire))
+    numbers, starts = np.unique(fire[order], return_index=True)
+    alerts = detections["issued"][position[order][starts]]
+    return dict(zip(numbers.tolist(), alerts.astype(int).tolist(), strict=True))
+
+
+def sized(rows: list[dict], first: dict[int, int], area_ha: np.ndarray) -> list[dict]:
+    """Return each row with the size of its alert, and a mark for an alert on a known fire.
+
+    `size_ha` is the area of the largest fire that the alert saw first: a new fire. With no
+    such fire it is 0: no mapped fire. `known` says that the detections of the alert at the
+    moment match a fire that a different alert saw first: the models of a new fire do not
+    learn from that alert.
+    """
+    largest: dict[int, float] = {}
+    for fire, alert in first.items():
+        largest[alert] = max(largest.get(alert, 0.0), float(area_ha[fire]))
+    found = []
+    for row in rows:
+        own = [fire for fire in row["own_fires"] if first[fire] == row["alert"]]
+        size = {"size_ha": largest.get(row["alert"], 0.0)}
+        found.append(row | size | {"known": len(own) < len(row["own_fires"])})
+    return found
+
+
 def with_outcomes(rows: list[dict], detections: Fields, matched: tuple) -> list[dict]:
     """Return the rows with the outcomes of the map.
 
@@ -49,7 +104,7 @@ def with_outcomes(rows: list[dict], detections: Fields, matched: tuple) -> list[
     fires of the year. `matched` in a row: the event of the alert at the end of the year
     matches a counted fire. `size_ha` is the area of the largest fire that the alert saw first,
     or 0, and `known` says that the alert is on a fire that a different alert saw first
-    (`evaluation/risk.py`).
+    (`sized`).
     """
     pairs, fires = matched
     fires_of = event_fires(detections, pairs, fires)
@@ -59,7 +114,7 @@ def with_outcomes(rows: list[dict], detections: Fields, matched: tuple) -> list[
         row["own_fires"] = frozenset(np.concatenate(spans).tolist())
         # The event of the alert at the end of the year: each of its detections is in it.
         row["matched"] = bool(fires_of.get(int(detections["event"][row["positions"][0]])))
-    return sized_rows(rows, seen_first(detections, pairs, fires), fires["area_ha"])
+    return sized(rows, seen_first(detections, pairs, fires), fires["area_ha"])
 
 
 def with_fronts(rows: list[dict], store: sqlite3.Connection, year: int) -> list[dict]:

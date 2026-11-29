@@ -14,8 +14,7 @@ import numpy as np
 
 from chispa import config
 from chispa.evaluation import forecast
-from chispa.evaluation.confidence import separation
-from chispa.evaluation.report import share
+from chispa.evaluation.report import separation, share
 
 
 def chance_rows(key: tuple[str, int], chance: np.ndarray, label: np.ndarray) -> list[dict]:

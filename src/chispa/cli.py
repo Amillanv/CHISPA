@@ -53,7 +53,7 @@ YEAR_SOURCES += ("weather", "burned", "river", "monitor")
 FIXED_SOURCES = ("border", "protected", "settlements", "buildings", "osm")
 # The commands that make results. A test year needs `--test-run` for them.
 RESULTS = ("evaluate", "burn", "candidates", "curve", "pixels", "advance", "images")
-RESULTS += ("visibility", "growth", "severity", "confidence", "fronts", "flames", "reach")
+RESULTS += ("visibility", "growth", "severity", "fronts", "flames", "reach")
 NOT_BUILT = {"mcp": "Start the MCP server.", "grade": "Grade the answers to the gold questions."}
 
 
@@ -79,7 +79,7 @@ def main(arguments: list[str] | None = None) -> None:
     names["pixels"] = "table of the burned pixels of the rule against the map"
     names["advance"] = "table of the advance of VIIRS against the new burned ground"
     names |= {"growth": "growth table", "severity": "severity tables", "reach": "reach tables"}
-    names |= {"confidence": "confidence tables", "fronts": "table of the fronts"}
+    names["fronts"] = "table of the fronts"
     names["flames"] = "table of the fronts against the flames of Sentinel-2"
     for name, text in names.items():
         check = commands.add_parser(name, help=f"Make the {text} of one fused year.")
@@ -91,9 +91,6 @@ def main(arguments: list[str] | None = None) -> None:
         if name == "images":
             look = "1: the first look. 2: the same events again and boxes with no fire."
             check.add_argument("--look", type=int, choices=(1, 2), default=1, help=look)
-    risk = commands.add_parser("risk", help="Make the growth risk tables of each year with fires.")
-    risk.add_argument("--test-run", action="store_true", help="Also score the test year.")
-    commands.add_parser("reach-chance", help="Make the tables of the chance to reach an asset.")
     for name, text in scores.COMMANDS.items():
         commands.add_parser(name, help=text)
     forecast = commands.add_parser("forecast", help="Make the growth forecast of the fronts.")
@@ -131,10 +128,8 @@ def main(arguments: list[str] | None = None) -> None:
     elif chosen.command == "curve":
         run = checks.run_event_curves if chosen.events else checks.run_curve
         run(chosen.year, lambda: read_setting("EE_PROJECT"))
-    elif chosen.command in ("visibility", "growth", "severity", "confidence", "fronts", "reach"):
+    elif chosen.command in ("visibility", "growth", "severity", "fronts", "reach"):
         checks.run_table(chosen.command, chosen.year)
-    elif chosen.command in ("risk", "reach-chance"):
-        checks.run_years(chosen.command, chosen.command == "risk" and chosen.test_run)
     elif chosen.command in scores.COMMANDS:
         print(scores.run(chosen.command))
     elif chosen.command == "forecast":
@@ -293,7 +288,7 @@ def run_poll(since: datetime | None) -> None:
 def run_update() -> None:
     """Add the detections of the live logs to the store, then make the events again for each
     year with a mark: its events are older than its detections. Then make the growth forecast
-    of each new look, and the growth risk, the chance of a front and the reach of each new alert."""
+    of each new look, and the answer file of each alert with a new moment."""
     now = datetime.now(UTC)
     store = open_store(config.STORE_PATH)
     new, rejected = add_live(config.RAW_DIR, store)
@@ -310,7 +305,4 @@ def run_update() -> None:
         print(f"live: LATE. The newest pass with no failure: {newest}. Do a check of the poller.")
     print(forecast_live.update(config.STORE_PATH, config.RAW_DIR, datetime.now(UTC)))
     project = os.environ.get("EE_PROJECT")
-    print(checks.update_risk(project))
-    print(checks.update_front_chance())
-    print(checks.update_reach())
     print(answers.update(config.STORE_PATH, config.RAW_DIR, datetime.now(UTC), project))
