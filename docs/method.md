@@ -3725,6 +3725,46 @@ Thus no table exists.
 - The outcomes are for 2026 only (`config.POOL_MONITOR_YEAR`): an alert of 2027 gets no outcome yet.
 - The label has the errors of the map (section 11.5). The parts have satellite sources only.
 
+### 11.46 The weather of the growth forecast: ERA5-Land against IFS
+
+The trees of the growth forecast learn from the weather of ERA5-Land. That product is approximately 6 days late.
+Thus a live look gets its newest days from the IFS model of ECMWF, through Open-Meteo (section 11.29,
+`docs/sources.md` section 8.4). The two models do not have the same levels. The owner asked on 2026-11-29 for a
+test of the two in the repository, and for one rule after it. `chispa forecast --weather` makes the table
+`forecast_weather` of 2025 and of 2026. `chispa fetch openmeteo --year` gets the files of IFS that it reads.
+
+The rules, written on 2026-11-29 before a file of the test came and before a run:
+
+1. The fronts are those of the table `forecast` of 2025 and of 2026 (section 11.30, rules 1 and 2). The trees
+   are those of 2019 to 2024, with the weather of ERA5-Land. The trees saw 2025 and 2026 in no fit, but two
+   tests scored those years before: this is a comparison of two inputs on the same fronts, not a new test of
+   the forecast.
+2. Each front gets its weather inputs three times. `era5_land`: each day from ERA5-Land, as in the fit. `ifs`:
+   each day from IFS. `live_rule`: IFS for the day of the look and for the 6 days before it
+   (`config.ALERT_WEATHER_LATE_DAYS`), and ERA5-Land for the days before them. That is the weather of a live
+   look. The other inputs do not change.
+3. A front is a row only if the three sets have its weather. The table gives the number of fronts that go.
+4. The measures: the AUC, the expected rows and the Brier skill score of each question, as in the table
+   `forecast`. The fronts with a direction in 45 degrees of the new pixels. The rows whose stated chance is
+   different from that of `era5_land` by more than 0.10.
+
+The hypothesis, for the fronts of 3 pixels or more and for `live_rule`:
+
+1. New ground: the mean AUC of the two years is not lower than that of `era5_land` by more than 0.01, at 12 and
+   at 24 hours. The margin is that of section 11.30, statement 2.
+2. The probability holds: in each of the two years, the Brier skill score is more than 0 for the three
+   questions, at 12 and at 24 hours (section 11.28, statement 3).
+
+The rule that stays, written before the run:
+
+- If the two statements are true, ERA5-Land stays the weather of the forecast, for the fit and for a look.
+  IFS is its stand-in only for the days that ERA5-Land does not have yet. One function gives a front that
+  weather, for a recorded look and for a live look.
+- If a statement is false, a live forecast is worse than its test says. Then the candidate is IFS for the fit
+  and for a look. That needs the hours of IFS for the fronts of 2019 to 2024: the owner decides, because the
+  free API gives them only in some days (`PLAN.md`).
+- The rows of `ifs` are measures, not statements. They say what a fit on IFS can expect.
+
 ## 12. Agent and MCP rules
 
 ### 12.1 Tools
