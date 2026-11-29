@@ -1673,7 +1673,7 @@ The numbers are of the run of 2026-11-27: rule 9 took out 2 fronts. 2249 of the 
 ### 11.28 The growth forecast
 
 A forecast for a front says, at the time of its look, what the next 12 and 24 hours bring: new ground or not,
-large growth or not, and in which sectors. `inputs/front_inputs.py` makes the inputs, `forecast_model.py` has the trees,
+large growth or not, and in which sectors. `inputs/front_inputs.py` makes the inputs, `parts/forecast.py` has the trees,
 and `evaluation/forecast.py` makes the rows with their answers and the tables. The command `chispa forecast` makes
 the tables of 2019 to 2024.
 With `--test-run` it also makes those of 2025 and 2026.
@@ -1709,7 +1709,8 @@ The rules:
    - `forecast_first_look`: the scores for the first look of a fire, and for the other fronts. A front is a first
      look if each of its pixels is farther than the largest reach from each pixel that we knew before.
    - `forecast_examined`: the scores for the fronts at a place that GOES examined, and for the others
-     (section 11.26, rule 12). Only the first group does not depend on the answer.
+     (section 11.26, rule 12). Only the first group does not depend on the answer. No command makes this table
+     now: from the second model, each row is such a front (section 11.30). Commit `48dddf6` has the table.
 
 The hypothesis, written on 2026-11-26 before the first run of this code. A probe on 2019 to 2023 came before it, with
 a first form of the answers and more inputs (`PLAN.md`). Thus the numbers of those years are not new to us.
@@ -1817,7 +1818,8 @@ The models are those of 2019 to 2024. Each cell has the value of 2025, then the 
   after the look as an input. It gets its hypothesis before its run (`PLAN.md`).
 
 What the forecast says, in counts (tables `forecast_chances`, `forecast_sectors`, `forecast_first_look` and
-`forecast_examined` of each year, rule 8). A cell has how many had the answer yes, of the rows of the band, at 12 hours.
+`forecast_examined` of each year, rule 8, as commit `48dddf6` has them). A cell has how many had the answer yes, of
+the rows of the band, at 12 hours.
 
 | Stated chance | New ground, 2019 to 2024 | New ground, 2025 and 2026 | A sector, 2019 to 2024 | A sector, 2025 and 2026 |
 |---|---|---|---|---|
@@ -1850,9 +1852,9 @@ What the forecast says, in counts (tables `forecast_chances`, `forecast_sectors`
 `forecast_live.py` makes the forecast of section 11.28 for the fronts that burn now. The command
 `chispa forecast --live` gives it, and `chispa update` makes it for each new look. The event record has it
 (section 7.3): the owner agreed to that field on 2026-11-27.
-The modules of this path (`fronts.py`, `inputs/front_inputs.py`, `forecast_model.py`, `forecast_live.py` and
+The modules of this path (`fronts.py`, `inputs/front_inputs.py`, `parts/forecast.py`, `forecast_live.py` and
 `forecast_files.py`) import no module of the evaluation: a test does a check of that. They load the saved
-trees, as the event record loads the model of the confidence. The rule is for the modules of the path:
+trees, as an answer file loads each saved part. The rule is for the modules of the path:
 `cli.py` imports each command, and thus the evaluation also.
 
 1. The fronts are those of the looks that started in the last hours (`config.py`), with the minimum size and their
@@ -1860,11 +1862,16 @@ trees, as the event record loads the model of the confidence. The rule is for th
    that were available at the time of the run count.
 2. The trees are those of section 11.31, from the rows of all development years. The command
    `chispa forecast --trees` fits them and saves them in a file (`evaluation/forecast_trees.py`): some minutes.
-   A live forecast loads the file, and it fits no trees. It uses the trees only if they are for the inputs of
-   now: the first part of `config.py`, the code of the fronts, of the inputs and of the model, and the version of
-   scikit-learn. If not, it gives no forecast and says which command to run.
-   The file also has a mark of its fit, with a hash of the detections of the development years in the store.
-   After a change of those detections, or of the code of the answers, a person runs the command again.
+   A live forecast loads the file (`data/models/forecast.pkl`), and it fits no trees. The file has the mark of
+   the question of the forecast, as the file of each part (section 11.39): the values of `config.py` that the
+   rows of a front and the fit read, the years, and the version of scikit-learn. A live forecast uses the trees
+   only with the mark of the question of now, and only if their inputs have the names of its own inputs. If
+   not, it gives no forecast and says which command to run. A test does a check that the mark has each value
+   that the inputs of a front read. From 2026-11-29 a change of the text of the code does not make the trees
+   old: before that day the mark was a hash of that text.
+   The file also has a mark of its fit: a hash of the configuration, of the code of the rows and of the
+   detections of the development years in the store. A forecast file has it. After a change of those
+   detections, or of the code of the inputs or of the answers, a person runs the command again.
 3. The inputs are those of section 11.28, rule 3, with the maps of section 11.31. The weather comes from
    ERA5-Land to its last day on disk.
    The later days come from Open-Meteo, with the model IFS, for the weather cell of each front. A fetch step
@@ -1896,8 +1903,7 @@ trees, as the event record loads the model of the confidence. The rule is for th
 
 - A live forecast has no answer at its time. The files of rule 5 are data that no model has read:
   `chispa forecast --score` scores them against what came (section 11.32).
-- IFS is not ERA5-Land. On the fronts of September 2024, the two gave almost the same forecast (`docs/sources.md`
-  section 8.4). A month with much rain is not checked.
+- IFS is not ERA5-Land. Section 11.46 has the test of the two on the fronts of 2025 and 2026.
 - The store has only the pixels that were available at the time of the run. A forecast from one satellite of a
   look is not the forecast of the complete look.
 - An alert with no front gets no forecast. In 2025 and 2026, 1690 of 3052 first alerts had a front of 1 pixel

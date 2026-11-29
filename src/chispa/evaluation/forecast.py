@@ -2,7 +2,7 @@
 
 For each front at its look, three questions for 12 and for 24 hours: new ground or not, large
 growth or not, and a new pixel in each sector or not. Gradient-boosted trees give a probability
-for each question from the inputs of `front_inputs.py` (`forecast_model.py`). This module makes
+for each question from the inputs of `front_inputs.py` (`parts/forecast.py`). This module makes
 the rows of a question with their answers, and it compares the trees with persistence, the wind
 and a logistic regression.
 `docs/method.md` section 11.28 gives the rules and the hypothesis.
@@ -13,10 +13,11 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import config, forecast_model, fronts
+from chispa import config, fronts
 from chispa.evaluation import fronts as steps
 from chispa.evaluation.report import average_precision, separation
 from chispa.inputs import front_inputs
+from chispa.parts import forecast as forecast_part
 
 
 def year_rows(year: int, store_path: Path, raw_dir: Path, in_biome: np.ndarray) -> dict:
@@ -45,7 +46,7 @@ def case(rows: dict, question: str, hours: int) -> dict:
     True for each row of a small front.
     """
     answers, inputs = rows["answers"], rows["inputs"]
-    fronts_in = answers[f"examined_{hours}"] & forecast_model.has_inputs(inputs)
+    fronts_in = answers[f"examined_{hours}"] & forecast_part.has_inputs(inputs)
     small = answers["pixels"] < config.FRONT_SMALL_BELOW
     use, new = fronts_in, answers[f"new_{hours}"]
     if question == "sector":
@@ -57,7 +58,7 @@ def case(rows: dict, question: str, hours: int) -> dict:
     else:
         least = config.FRONT_LARGE_PIXELS if question == "large_growth" else 1
         label, base = new >= least, {"persistence": inputs["log_came"] + inputs["log_fresh"]}
-    table, names = forecast_model.matrix(inputs, question == "sector")
+    table, names = forecast_part.matrix(inputs, question == "sector")
     found = {"x": table[use], "y": label[use].astype(float), "names": names, "fronts": fronts_in}
     found["small"] = small[use]
     return found | {name: values[use] for name, values in base.items()}

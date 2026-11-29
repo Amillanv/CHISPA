@@ -1,9 +1,10 @@
 """The fit of the saved trees of the live growth forecast: the trees of all development years.
 
-A live forecast loads its trees from a file (`forecast_model.py`). This module fits them from
-the rows of all development years with their answers, and it saves them with a mark of what
-made them: the configuration, the code, the library and the detections of those years in the
-store. The command `chispa forecast --trees` runs it: some minutes.
+A live forecast loads its trees from a file (`parts/forecast.py`). This module fits them from
+the rows of all development years with their answers. The file has two marks. The mark of the
+question says if a live forecast can use the trees, as for each part. The mark of the fit says
+what made them: the configuration, the code, the library and the detections of those years in
+the store. The command `chispa forecast --trees` runs the fit: some minutes.
 `docs/method.md` section 11.29 gives the rule.
 """
 
@@ -13,12 +14,14 @@ from pathlib import Path
 
 import sklearn
 
-from chispa import config, forecast_model, fronts
+from chispa import config, fronts
 from chispa.config_hash import config_hash
 from chispa.evaluation import forecast, forecast_run
 from chispa.evaluation import fronts as steps
 from chispa.grid import pantanal_grid
 from chispa.inputs import front_inputs
+from chispa.parts import fit as models
+from chispa.parts import forecast as forecast_part
 from chispa.sources import border
 
 # The detections that the trees learn from: the mark of the saved trees has a hash of them.
@@ -35,7 +38,7 @@ def mark(store_path: Path) -> str:
     A raw file does not change (`docs/sources.md` section 8.7), thus the mark does not read the
     raw layers. A forecast file has this mark: a later score can group the files by their trees.
     """
-    modules = (fronts, front_inputs, forecast_model, steps, forecast, forecast_run)
+    modules = (fronts, front_inputs, forecast_part, steps, forecast, forecast_run)
     # This module has the fit of the saved trees: its code is also in the mark.
     code = "".join(Path(file).read_text() for file in (*(m.__file__ for m in modules), __file__))
     years = (f"{min(config.FRONT_YEARS)}-01-01", f"{max(config.FRONT_YEARS) + 1}-01-01")
@@ -55,11 +58,11 @@ def fit(store_path: Path, raw_dir: Path) -> str:
     cases = forecast_run.year_cases(
         {year: forecast.year_rows(year, store_path, raw_dir, in_biome) for year in years}
     )
-    models, names = {}, {}
+    trees_of, names = {}, {}
     for key, case in cases[years[0]].items():
         train = forecast_run.training(cases, years, key)
-        models[key] = forecast_model.fit_trees(train["x"], train["y"], train["years"])
+        trees_of[key] = models.trees(train["x"], train["y"], train["years"])
         names[key] = case["names"]
     trees = mark(store_path)
-    forecast_model.save_trees(models, names, trees)
+    forecast_part.save(trees_of, names, trees)
     return trees

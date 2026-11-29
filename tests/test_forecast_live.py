@@ -1,15 +1,17 @@
 """Tests of the live growth forecast, with cases small enough for paper."""
 
+import ast
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-from chispa import forecast_live, forecast_model, fronts
+from chispa import forecast_live, fronts
 from chispa.evaluation import forecast_trees
 from chispa.grid import pantanal_grid
 from chispa.inputs.front_inputs import Layers
+from chispa.parts import forecast as forecast_part
 from chispa.store import open_store, to_text
 
 SAMPLE = Path(__file__).parent / "samples" / "openmeteo" / "two_cells.json"
@@ -254,19 +256,34 @@ def test_the_next_update_makes_the_forecast_that_the_weather_stopped(tmp_path, m
     assert len(list((tmp_path / "forecasts").glob("2026-11-25T1719_*.json"))) == 1
 
 
-def test_a_live_forecast_loads_only_the_trees_for_its_inputs(tmp_path, monkeypatch):
-    monkeypatch.setattr("chispa.config.FORECAST_MODELS_PATH", tmp_path / "trees.pkl")
-    assert forecast_model.load_trees() is None  # No file: no trees.
-    forecast_model.save_trees({("new_ground", 12): "trees"}, {("new_ground", 12): ("a",)}, "mark")
-    found = forecast_model.load_trees()
+def test_a_live_forecast_loads_only_the_trees_of_its_question(tmp_path, monkeypatch):
+    monkeypatch.setattr("chispa.config.MODELS_DIR", tmp_path)
+    assert forecast_part.load() is None  # No file: no trees.
+    forecast_part.save({("new_ground", 12): "trees"}, {("new_ground", 12): ("a",)}, "mark")
+    found = forecast_part.load()
     assert (found["trees"], found["models"]) == ("mark", {("new_ground", 12): "trees"})
     # A second fit replaces the file in one step: the folder has the file and no part of one.
-    forecast_model.save_trees({("new_ground", 12): "new"}, {("new_ground", 12): ("a",)}, "mark 2")
-    assert forecast_model.load_trees()["trees"] == "mark 2"
-    assert [path.name for path in tmp_path.iterdir()] == ["trees.pkl"]
-    # The code of the inputs changes: the saved trees are for other inputs, and they are not loaded.
-    monkeypatch.setattr(forecast_model, "inputs_mark", lambda: "other inputs")
-    assert forecast_model.load_trees() is None
+    forecast_part.save({("new_ground", 12): "new"}, {("new_ground", 12): ("a",)}, "mark 2")
+    assert forecast_part.load()["trees"] == "mark 2"
+    assert [path.name for path in tmp_path.iterdir()] == ["forecast.pkl"]
+    # A value that the inputs of a front read changes: the saved trees are of a different
+    # question, and they are not loaded.
+    monkeypatch.setattr("chispa.config.FRONT_LINK_M", 999.0)
+    assert forecast_part.load() is None
+
+
+def test_mark_of_the_forecast_has_each_config_value_that_the_inputs_of_a_front_read():
+    # A value that is not in the mark can change with no new fit: then the saved trees get
+    # inputs that they did not learn from.
+    read = set()
+    for module in (fronts, forecast_live.front_inputs, forecast_part):
+        tree = ast.parse(Path(module.__file__).read_text())
+        read |= {
+            node.attr
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Attribute) and getattr(node.value, "id", "") == "config"
+        }
+    assert read - set(forecast_part.CONFIG) == set()
 
 
 def test_on_1_january_the_live_forecast_has_the_looks_of_31_december(tmp_path, monkeypatch):

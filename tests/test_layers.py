@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 SRC = Path(__file__).parent.parent / "src" / "chispa"
-LIVE = ("fronts", "forecast_model", "forecast_live", "forecast_files", "record")
+LIVE = ("fronts", "forecast_live", "forecast_files", "record")
 LIVE += ("config_hash", "answers", "pool", "weather_fetch")
 # What a module of the folder `inputs` must not import: a model, a live step, the record or
 # the evaluation. A model imports the inputs, and not the other way.

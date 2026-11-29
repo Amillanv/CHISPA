@@ -18,9 +18,11 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import config, forecast_files, forecast_model, fronts, weather_fetch
+from chispa import config, forecast_files, fronts, weather_fetch
 from chispa.grid import pantanal_grid
 from chispa.inputs import front_inputs
+from chispa.parts import fit as models
+from chispa.parts import forecast as forecast_part
 from chispa.sources import border, openmeteo, weather
 from chispa.store import to_text
 
@@ -127,11 +129,11 @@ def front_rows(saved: dict, places: dict, inputs: dict, windows: dict) -> list[d
     each sector. A front with no inputs has its windows with no chance, and the reason: the trees
     have no score for such a front.
     """
-    chance, usable = {}, forecast_model.has_inputs(inputs)
+    chance, usable = {}, forecast_part.has_inputs(inputs)
     for key, model in saved["models"].items():
-        table, names = forecast_model.matrix(inputs, key[0] == "sector")
+        table, names = forecast_part.matrix(inputs, key[0] == "sector")
         if names != saved["names"][key]:
-            path = config.FORECAST_MODELS_PATH
+            path = models.path_of(forecast_part.NAME, binary=True)
             raise RuntimeError(f"Delete {path}: its inputs are not the inputs of now.")
         chance[key] = model.predict_proba(table)[:, 1]
     found = []
@@ -245,7 +247,7 @@ def live_looks(
 
     `only_new` is the folder of the forecast files, for the step of `chispa update`. Then the
     answer has only the looks that are new in that folder. The answer is None if no saved trees
-    are those of now: this does not fit trees (`forecast_model.py`).
+    are those of now: this does not fit trees (`parts/forecast.py`).
     """
     store = sqlite3.connect(store_path)
     looks = recent_looks(store, raw_dir, now)
@@ -253,7 +255,7 @@ def live_looks(
         looks = [(pixels, one) for pixels, one in looks if _is_new(one, only_new)]
     if not looks:
         return []
-    saved = forecast_model.load_trees()
+    saved = forecast_part.load()
     if saved is None:
         return None
     found = []
