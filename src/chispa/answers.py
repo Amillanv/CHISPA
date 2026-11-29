@@ -26,6 +26,8 @@ FIRST = "%Y%m%dT%H%M%S"
 # The name of each moment in the event record.
 NAMES = {"0": "at_30_minutes", "24": "at_24_hours"}
 OLD_PART = "the saved part is not that of the question of now: run `chispa fit`"
+# What the event record gives from the file of an alert for the chance of a front.
+FRONT = ("chance", "rank", "until", "model")
 
 
 def read_span(store: sqlite3.Connection, raw_dir: Path, now: datetime) -> alert_moments.Span:
@@ -147,6 +149,78 @@ def save(answer: dict, folder: Path, made_at: datetime) -> Path:
     finally:
         part.unlink()
     return path
+
+
+def first_of(found: dict, alert: int) -> alert_moments.First | None:
+    """Return the first detection of an alert, from the detections of its event. None: the
+    event has no detection of that alert.
+
+    Of the detections with the first time when CHISPA had them, it is the first in the sequence
+    of the observation time, the latitude and the longitude: the rule of
+    `alert_detections.first_of_each`. No id of the store is in this rule.
+    """
+    own = found["issued"] == alert
+    if not own.any():
+        return None
+    names = ("available", "observed", "lat", "lon")
+    first = min(zip(*(found[name][own].tolist() for name in names), strict=True))
+    return int(first[0]), int(first[1]), float(first[2]), float(first[3])
+
+
+def of_event(folder: Path, found: dict, event_id: int, as_of: datetime) -> dict[str, dict]:
+    """Return the saved answers of one event at the as-of time, for each moment with a file.
+
+    `found` has the detections of the event. The answers are those of the alert that started
+    the event, from the files that were complete at the as-of time. A file has the first
+    detection of its alert in its name (`path_of`). The inputs stay in the file.
+    """
+    first, saved = first_of(found, event_id), {}
+    for moment in NAMES if first else ():
+        path = path_of(folder, moment, first)
+        if not path.exists():
+            continue
+        answer = json.loads(path.read_text())
+        if datetime.fromisoformat(answer["made_at"]) <= as_of:
+            saved[moment] = {key: value for key, value in answer.items() if key != "inputs"}
+    return saved
+
+
+def _part(one: dict, name: str) -> dict | None:
+    """Return the answer of one part in a saved file with its times, or None: the file has no
+    row, the question of the part is not for the row, or the part had no saved file."""
+    found = one.get("parts", {}).get(name)
+    if found is None or "no_answer" in found:
+        return None
+    return found | {"moment_at": one["moment_at"], "made_at": one["made_at"]}
+
+
+def record_fields(saved: dict[str, dict], has_front: bool, as_of: datetime) -> tuple[dict, list]:
+    """Return the fields of the event record that come from the answer files, and the notes.
+
+    `saved` has the answers of `of_event`. The confidence is that of the newest moment with
+    an answer. The size and the reach have each moment with an answer: they are "if it is a
+    fire". The chance of a front is only for an event with no VIIRS pixel of FIRMS, from the
+    time of its file to its end: with such a pixel the event has a front, and the question has
+    its answer. A moment with no answer gives a note with the reason.
+    """
+    fields = dict.fromkeys(("confidence", "size_if_fire", "reach", "front_chance"))
+    notes = [
+        f"No answer of the parts {NAMES[moment].replace('_', ' ')}: {one['no_answer']}."
+        for moment, one in saved.items()
+        if "no_answer" in one
+    ]
+    for moment in reversed(NAMES):
+        found = _part(saved.get(moment, {}), confidence.NAME)
+        if found and not fields["confidence"]:
+            fields["confidence"] = found | {"model_moment_h": moment}
+            fields["confidence"] |= {"near_earlier": saved[moment]["near_earlier"]}
+    for name, field in ((size.NAME, "size_if_fire"), (reach.NAME, "reach")):
+        of = {NAMES[moment]: _part(one, name) for moment, one in saved.items()}
+        fields[field] = {moment: found for moment, found in of.items() if found} or None
+    front = _part(saved.get(front_chance.MOMENT, {}), front_chance.NAME)
+    if front and not has_front and as_of < datetime.fromisoformat(front["until"]):
+        fields["front_chance"] = front
+    return fields, notes
 
 
 def update(store_path: Path, raw_dir: Path, now: datetime, project: str | None) -> str:

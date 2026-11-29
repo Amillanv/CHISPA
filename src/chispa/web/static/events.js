@@ -132,14 +132,16 @@ function triage(r, trackRecord, settings, open) {
   const levelNote = out ? "No check of the level for this place." : share
     ? `${pct(Number(share.matched_share))} of the ${num(Number(share.events))} events with final level ${r.level} in ${trackRecord.year} matched a mapped fire.` : "";
   const c = r.confidence, s = r.severity;
-  const rankNote = !c ? "No rank. The record says why." : out ? "No check for this place."
-    : `Above ${pct(c.rank)} of ${num(c.reference_alerts)} alerts of ${settings.confidence_year}, at ${dur(settings.confidence_moments_h[c.model_moment_h])}.`;
+  const above = c ? `Above ${pct(c.rank)} of ${num(c.reference_alerts)} alerts of ${settings.confidence_years}, at ${dur(settings.confidence_moments_h[c.model_moment_h])}.` : "";
+  const rankNote = !c ? "No confidence. The record says why." : out ? "No check for this place."
+    : c.chance === null ? `A rank only: ${esc(c.no_percentage)}. ${above}` : `The chance of a new fire of 10 ha or more in the map. ${above}`;
+  const shown = !c ? "–" : c.chance === null ? c.rank.toFixed(2) : pct(c.chance);
   const sevNote = s ? "A heuristic. Not a forecast." : "No severity. The record says why.";
   const tiles = `<div class="triage">
     <button class="tile" type="button" data-tile="level" aria-expanded="${open === "level"}" data-level="${r.level}">
       <span class="label">Level</span><span class="v" style="color:var(--lv)">${r.level}</span><span class="c">${levelNote}</span></button>
     <button class="tile" type="button" data-tile="rank" aria-expanded="${open === "rank"}">
-      <span class="label">Rank</span><span class="v">${c ? c.rank.toFixed(2) : "–"}</span>
+      <span class="label">${c && c.chance === null ? "Rank" : "Confidence"}</span><span class="v">${shown}</span>
       <span class="meter"><i style="width:${c ? pct(c.rank, 1) : 0}"></i></span><span class="c">${rankNote}</span></button>
     <button class="tile" type="button" data-tile="severity" aria-expanded="${open === "severity"}">
       <span class="label">Severity</span><span class="v">${s ? num(s.value) : "–"}<small>/ 100</small></span>
@@ -164,8 +166,9 @@ function explain(open, r, settings) {
     }).join("");
     const [early, late] = ["0", "24"].map((m) => dur(settings.confidence_moments_h[m]));
     return `<div class="explain"><div class="label" style="margin-bottom:10px">Inputs with the largest effect</div><div class="effects">${rows}</div>
-      <p class="note">A rank, not a probability. It puts alerts in a sequence by their chance to match a mapped fire.
-      The model was checked only ${early} and ${late} after the first detection of an alert.</p></div>`;
+      <p class="note">The chance is for a new fire of 10 hectares or more in the burned area map. The rank puts alerts in a sequence.
+      An alert near an earlier alert, or with only GOES rows of INPE, has a rank and no chance.
+      The model gives an answer ${early} and ${late} after the first detection of an alert. It does not change between them.</p></div>`;
   }
   if (open === "severity" && r.severity) {
     const rows = Object.entries(r.severity.points).map(([name, points]) => {

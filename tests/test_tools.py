@@ -27,6 +27,7 @@ def store(tmp_path, monkeypatch):
     monkeypatch.setattr("chispa.config.STORE_PATH", path)
     monkeypatch.setattr("chispa.config.RAW_DIR", tmp_path)
     monkeypatch.setattr("chispa.config.FORECAST_LIVE_DIR", tmp_path / "forecasts")
+    monkeypatch.setattr("chispa.config.ANSWERS_DIR", tmp_path / "answers")
     connection = open_store(path)
     add_detections(connection, [VIIRS, SECOND, FAR])
     found = read_detections(connection, T0, T0 + timedelta(days=1))
@@ -100,6 +101,8 @@ def test_event_record_says_what_it_cannot_give(store):
     # The test folder has no layers, no masks and no pass list.
     found = tools.event_record(100, as_of=T0 + timedelta(hours=6))
     assert (found["severity"], found["confidence"], found["goes_view"]) == (None, None, None)
+    assert (found["size_if_fire"], found["reach"], found["forecast"]) == (None, None, None)
+    assert "no answer file" in found["notes"][1]
     assert found["viirs_passes_after_last_detection"] is None
     assert (found["growth"], found["growth_steps"]) == (None, [])  # one VIIRS pass only
     assert "chispa fetch" in found["notes"][0]
@@ -170,6 +173,7 @@ def test_level_changes_are_the_history_of_the_event_itself(tmp_path, monkeypatch
     monkeypatch.setattr("chispa.config.STORE_PATH", path)
     monkeypatch.setattr("chispa.config.RAW_DIR", tmp_path)
     monkeypatch.setattr("chispa.config.FORECAST_LIVE_DIR", tmp_path / "forecasts")
+    monkeypatch.setattr("chispa.config.ANSWERS_DIR", tmp_path / "answers")
     connection = open_store(path)
     north = VIIRS.lat + 2.4 * KM
     start = VIIRS.available_at
@@ -196,6 +200,7 @@ def test_two_alerts_are_two_events_before_their_merge_and_one_after(tmp_path, mo
     monkeypatch.setattr("chispa.config.STORE_PATH", path)
     monkeypatch.setattr("chispa.config.RAW_DIR", tmp_path)
     monkeypatch.setattr("chispa.config.FORECAST_LIVE_DIR", tmp_path / "forecasts")
+    monkeypatch.setattr("chispa.config.ANSWERS_DIR", tmp_path / "answers")
     connection = open_store(path)
     north = replace(VIIRS, lat=VIIRS.lat + 2.4 * KM, platform="NOAA20")
     bridge = replace(

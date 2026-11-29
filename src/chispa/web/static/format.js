@@ -124,11 +124,16 @@ export const FAMILY = { viirs: "VIIRS", modis: "MODIS", abi: "ABI", avhrr: "AVHR
 export const FAMILY_ORDER = ["viirs", "modis", "abi", "avhrr"];
 export const FAMILY_NOTE = { viirs: "polar orbit, 375 m", modis: "polar orbit, 1 km", abi: "GOES, each 10 min", avhrr: "polar orbit, 1.1 km" };
 
-/* The inputs of the confidence model (`confidence.py`), in words. */
+/* The inputs of the confidence (`parts/confidence.py`), in words. */
 export const INPUT = {
   detections_log: "Detections", families: "Sensor families", has_abi: "ABI detection", has_viirs: "VIIRS detection",
-  has_modis: "MODIS detection", has_avhrr: "AVHRR detection", has_high: "High source confidence", power_log: "Fire power",
-  no_power: "No fire power", season_sin: "Season", season_cos: "Season", night: "Night at the place",
+  has_modis: "MODIS detection", has_avhrr: "AVHRR detection", has_high: "High source confidence", night: "Night at the place",
+  hour_sin: "Hour of the first detection", hour_cos: "Hour of the first detection", abi_scans_log: "GOES scans",
+  abi_night_scans_log: "GOES scans at night", polar_passes_log: "Polar passes", span_h_log: "Hours from the first detection",
+  rain_7d_log_late: "Rain, 7 days", rain_30d_log_late: "Rain, 30 days", rain_90d_log_late: "Rain, 90 days",
+  no_rain_days_log_late: "Days with no rain", wind_before_kmh_late: "Wind in the days before",
+  vpd_before_kpa_late: "Dryness of the air", burned_years_log: "Years from the last burn",
+  burned_times: "Burns in 10 years", burned_near_1y: "Burned ground near, 1 year", burned_near_3y: "Burned ground near, 3 years",
   on_forest: "Forest", on_savanna: "Savanna", on_wetland: "Wetland", on_grassland: "Grassland", on_pasture: "Pasture",
   on_farming: "Farming", people_log: "People near", protected_km_log: "Distance to protected land",
   indigenous_km_log: "Distance to indigenous land", near_log: "Detections near, 7 days before",

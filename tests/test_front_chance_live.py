@@ -7,9 +7,8 @@ from datetime import UTC, datetime, timedelta
 import numpy as np
 import pytest
 
-from chispa import forecast_files, front_chance, risk_files, tools
-from chispa.fusion import fuse
-from chispa.store import add_detections, open_store, read_detections, replace_fusion, to_text
+from chispa import front_chance, risk_files
+from chispa.store import to_text
 from tests.test_fusion import T0, VIIRS
 
 # The first detection of the alert: a GOES scan of T0, which CHISPA had 20 minutes later.
@@ -194,28 +193,3 @@ def test_record_has_no_chance_when_the_event_has_a_viirs_pixel_of_firms(tmp_path
     assert front_chance.of_event(tmp_path, inpe, 100, later) is not None
     firms = found_of(["abi", "viirs"], ["firms", "firms"])
     assert front_chance.of_event(tmp_path, firms, 100, later) is None
-
-
-def test_event_record_has_the_chance_until_viirs_sees_the_event(tmp_path, monkeypatch):
-    monkeypatch.setattr("chispa.config.STORE_PATH", tmp_path / "store.sqlite")
-    monkeypatch.setattr("chispa.config.RAW_DIR", tmp_path)
-    connection = open_store(tmp_path / "store.sqlite")
-    # The GOES detection starts alert 100. CHISPA has a VIIRS pixel at its place at 3 hours.
-    add_detections(connection, [GOES, VIIRS])
-    found = read_detections(connection, T0, T0 + timedelta(days=1))
-    replace_fusion(connection, (100, 200), fuse(found, first_id=100))
-    save_chance(tmp_path / "front_chances", AVAILABLE + timedelta(minutes=31))
-    assert tools.event_record(100, as_of=AVAILABLE + timedelta(minutes=30))["forecast"] is None
-    early = tools.event_record(100, as_of=T0 + timedelta(hours=2))
-    assert early["forecast"]["front_chance"]["chance"] == 0.75
-    # At 3 hours the event has a VIIRS pixel, and no forecast file yet: the chance has its answer.
-    assert tools.event_record(100, as_of=T0 + timedelta(hours=3))["forecast"] is None
-    # The forecast of the front of that pixel is the field from the time of its file.
-    look, at = T0, T0 + timedelta(hours=4)
-    window = {"from": (look + timedelta(hours=6)).isoformat(), "new_ground": 0.3}
-    window |= {"to": (look + timedelta(hours=18)).isoformat(), "sectors": {"north": 0.1}}
-    front = {"lat": -17.5, "lon": -57.5, "pixels": 4, "events": [100], "hours_12": window}
-    saved = {"look_at": look.isoformat(), "large_growth_pixels": 10, "fronts": [front]}
-    forecast_files.save([saved], tmp_path / "forecasts", at)
-    late = tools.event_record(100, as_of=at)["forecast"]
-    assert "front_chance" not in late and len(late["fronts"]) == 1

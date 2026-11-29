@@ -124,3 +124,72 @@ def test_update_says_why_it_made_no_answer(tmp_path, monkeypatch):
     # The weather of the days before the alert is not on disk: the line says what to do.
     line = answers.update(tmp_path / "store.sqlite", tmp_path, AVAILABLE + timedelta(hours=1), None)
     assert line == "answers: no answer. Run `chispa fetch weather --year 2024` first."
+
+
+def saved_parts(moment: str, made: datetime, until: datetime | None = None) -> dict:
+    """An answer of the parts for the alert of `named`, complete at a time."""
+    parts = {"confidence": {"rank": 0.5, "chance": 0.1, "model": "c"}}
+    parts |= {"size": {"limits": [], "model": "s"}}
+    parts |= {"reach": {"groups": [], "model": "r"} if moment == "0" else None}
+    front = {"chance": 0.3, "rank": 0.6, "model": "f", "until": to_text(until)} if until else None
+    facts = {"near_earlier": None, "parts": parts | {"front_chance": front}, "inputs": {"x": 1.0}}
+    return named(moment) | facts | {"made_at": to_text(made)}
+
+
+def event_of_the_alert() -> dict:
+    """The detections of the event that the alert of `named` started: two of that alert."""
+    seconds = int(AVAILABLE.timestamp())
+    found = {"available": np.array([seconds, seconds + 60]), "issued": np.array([FIRST_ID] * 2)}
+    found |= {"observed": np.array([seconds - 10_800] * 2)}
+    return found | {"lat": np.array([-17.5, -17.6]), "lon": np.array([-57.5, -57.5])}
+
+
+def test_record_has_the_answers_that_were_complete_at_the_as_of_time(tmp_path):
+    until = AVAILABLE + timedelta(hours=24)
+    for moment, hours in (("0", 1), ("24", 25)):
+        made = AVAILABLE + timedelta(hours=hours)
+        answers.save(saved_parts(moment, made, until if moment == "0" else None), tmp_path, made)
+    found = event_of_the_alert()
+    assert answers.of_event(tmp_path, found, FIRST_ID, AVAILABLE + timedelta(minutes=40)) == {}
+    early = answers.of_event(tmp_path, found, FIRST_ID, AVAILABLE + timedelta(hours=2))
+    # The file has the inputs of the answer. The record does not.
+    assert list(early) == ["0"] and "inputs" not in early["0"]
+    late = answers.of_event(tmp_path, found, FIRST_ID, AVAILABLE + timedelta(hours=26))
+    assert list(late) == ["0", "24"]
+    # After new older rows in the store, the id can be the id of a different alert of the same
+    # poll, at a different place: the files are then not files of that alert.
+    other = found | {"lat": found["lat"] - 2.0}
+    assert answers.of_event(tmp_path, other, FIRST_ID, AVAILABLE + timedelta(hours=26)) == {}
+    # An event with no detection of the alert has no answer.
+    assert answers.of_event(tmp_path, found, FIRST_ID + 5, AVAILABLE + timedelta(hours=26)) == {}
+
+
+def test_fields_of_the_record_come_from_the_newest_answer_of_each_part():
+    until = AVAILABLE + timedelta(hours=24)
+    first = saved_parts("0", AVAILABLE + timedelta(hours=1), until)
+    later = saved_parts("24", AVAILABLE + timedelta(hours=25))
+    del first["inputs"], later["inputs"]
+    fields, notes = answers.record_fields({"0": first}, False, AVAILABLE + timedelta(hours=2))
+    assert (fields["confidence"]["rank"], fields["confidence"]["model_moment_h"]) == (0.5, "0")
+    assert fields["confidence"]["moment_at"] == "2024-08-15T08:30:00+00:00"
+    assert list(fields["size_if_fire"]) == ["at_30_minutes"]
+    assert list(fields["reach"]) == ["at_30_minutes"]
+    # The chance of a front is in the record from the time of its file to its end.
+    assert (fields["front_chance"]["chance"], notes) == (0.3, [])
+    # With the second file, the confidence is that of 24 hours. The reach is of 30 minutes only.
+    both = {"0": first, "24": later}
+    fields, _ = answers.record_fields(both, False, AVAILABLE + timedelta(hours=26))
+    assert fields["confidence"]["model_moment_h"] == "24"
+    assert list(fields["size_if_fire"]) == ["at_30_minutes", "at_24_hours"]
+    assert list(fields["reach"]) == ["at_30_minutes"]
+    # After its end the chance of a front is not in the record: the store has the answer.
+    assert fields["front_chance"] is None
+    # An event with a VIIRS pixel of FIRMS has a front: the question has its answer.
+    fields, _ = answers.record_fields({"0": first}, True, AVAILABLE + timedelta(hours=2))
+    assert fields["front_chance"] is None
+    # A moment with no row gives a note with the reason, and a part with no saved file is absent.
+    no_row = named("24") | {"no_answer": "a part of the event 7 at the moment", "made_at": "x"}
+    first["parts"]["size"] = {"no_answer": answers.OLD_PART}
+    fields, notes = answers.record_fields({"0": first, "24": no_row}, True, AVAILABLE)
+    assert notes == ["No answer of the parts at 24 hours: a part of the event 7 at the moment."]
+    assert (fields["size_if_fire"], fields["confidence"]["model_moment_h"]) == (None, "0")

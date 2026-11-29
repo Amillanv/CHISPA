@@ -164,7 +164,8 @@ def answer(fitted: dict, row: dict, older: dict[str, dict]) -> dict:
     factor = float(factors(np.array([row["at"]], dtype=float), older[moment])[0])
     chance = None if reason else round(float(recalibrate(np.array([value]), factor)[0]), 4)
     found = {"chance": chance, "no_percentage": reason, "rank": models.rank(model, value)}
-    return found | {"factor": round(factor, 4), "largest_effects": effects(model, row)}
+    found |= {"reference_alerts": len(model["reference"]), "factor": round(factor, 4)}
+    return found | {"largest_effects": effects(model, row)}
 
 
 def effects(model: dict, row: dict) -> list[dict]:

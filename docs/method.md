@@ -107,8 +107,8 @@ The event is the event as it was at that time (`issued.py`), not the event of th
 | Ignition | `hours_from_first_detection`: the fire is this old or older | The start time, and its limits |
 | Observation | `first_observed_at`, `last_observed_at`, `max_frp_mw`, `detections`, `sensor_families`, `newest_detections`, `timeline`: the detections of each day, the land cover in `severity` | |
 | Publication | `newest_available_at`, `newest_observation_age_h`, `passes`: when CHISPA had each pass | The time when a source published a pass |
-| Alert | `level`, `confidence`: the rank, its number of reference alerts and the inputs with the largest effect (section 11.15) | |
-| Growth | `growth`: the newest step. `growth_steps`: each step, the oldest first (section 11.13). `forecast`: the growth forecast of each front of the event, for each window that is open (section 11.29). For an event with no front that only GOES started: the chance of a front (section 11.34). `growth_risk`: the chance that the first alert of the event becomes a fire of 10, 100 or 1000 hectares, at 30 minutes and at 24 hours (section 11.35). `reach`: for each group of assets, the facts of the first alert at 30 minutes, and for buildings the rank of the chance that its fire comes to the group in 12 to 168 hours if the alert is a fire (section 11.38) | A burned area (section 11.12). A distance and a speed of the growth to come |
+| Alert | `level`, `confidence`: the chance that the first alert of the event has a new fire of 10 hectares or more, its rank, its number of reference alerts and the inputs with the largest effect (section 11.39) | |
+| Growth | `growth`: the newest step. `growth_steps`: each step, the oldest first (section 11.13). `forecast`: the growth forecast of each front of the event, for each window that is open (section 11.29). For an event with no front that only GOES started: the chance of a front (section 11.41). `size_if_fire`: if the first alert of the event has a new fire, the rank of the chance of 100 and of 1000 hectares or more, at 30 minutes and at 24 hours, and the chance for 100 hectares at 24 hours (section 11.40). `reach`: for each group of assets, the facts of the first alert at 30 minutes, and for buildings the rank of the chance that its fire comes to the group in 24, 72 and 168 hours, if the alert has a new fire (section 11.42) | A burned area (section 11.12). A distance and a speed of the growth to come |
 | Confirmation | `level_changes`, the pass that made each change (`passes`), `absorbed` | |
 | End | `goes_view`: what GOES said for the place in its newest saved scan and in each scan after the newest detection, with the last clear look. `viirs_passes_after_last_detection` | A cause of the end. A statement that a fire is out |
 | Mapping | The track record of the level (`evaluation_summary`) | |
@@ -123,27 +123,35 @@ The event is the event as it was at that time (`issued.py`), not the event of th
   `chance` is the chance that the event gets a front before the time `until`: 24 hours after CHISPA had the
   first detection. The field has it from the time of its file to that time, while the event has no VIIRS
   pixel of FIRMS. It is the chance of the 30-minute moment (`moment_at`): it does not change while hours pass
-  with no front. It is not a chance that the fire grows. Section 11.34 has its rules and its limits.
-- `growth_risk` is `None` when the alert that started the event has no file of the growth risk at the as-of time.
-  It has `at_30_minutes` and `at_24_hours`, each when its file is there. For each limit of hectares it has the
-  chance, the rank, the factor and the mark "not tested". A chance is `None` for a limit with a rank only: that
-  is a rule for the limit, and the alert has its other chances. Each chance is `None` for an alert with only
-  GOES rows of INPE, and for an alert near an earlier alert: `no_percentage` gives the reason for the alert,
-  and `near_earlier` names the earlier alert. `no_answer` gives the reason for an alert with no answer.
-- `reach` is `None` when the alert that started the event has no file of it at the as-of time. It has
-  `at_30_minutes`. For each group it has `km` and `direction_deg` to the nearest cell of the zone of the group,
-  `cells_near`, `detections_in_zone` and `at_group`. For a group with a rank that the alert is not at,
-  `ranks_if_fire` has, for each number of hours, `kind` ("rank"), `rank` and `not_tested`: the rank of the chance
-  that the fire comes to the group if the alert is a fire. `no_rank` gives the reason for a group with no rank.
+  with no front. It is not a chance that the fire grows. Section 11.41 has its rules and its limits.
+- `confidence`, `size_if_fire`, `reach` and `front_chance` come from the answer files of the alert that
+  started the event (section 11.43): one file for each of its two moments, 30 minutes and 24 hours after CHISPA
+  had its first detection. Each has `moment_at`, `made_at` and the mark of its saved part (`model`). An answer
+  does not change between the two moments. A field is `None` with no file at the as-of time: the alert did not
+  start in the biome, or its first moment did not come, or it is older than the first files (2026-10-30).
+  A note gives the reason for a moment with no answer.
+- `confidence` is that of the newest moment with a file (`model_moment_h`). It has `chance`, `rank`,
+  `reference_alerts`, `factor` and `largest_effects`. `chance` is `None` for an alert near an earlier alert and
+  for an alert with only GOES rows of INPE: `no_percentage` gives the reason, and `near_earlier` names the
+  earlier alert.
+- `size_if_fire` has `at_30_minutes` and `at_24_hours`, each when its file is there. For each limit of
+  hectares it has `rank_if_fire` and `chance_if_fire`. The chance is `None` for a model with a rank only. Each
+  value has the condition "the alert has a new fire": the record does not know if it is true, and the
+  confidence says how probable it is. Do not give the value as the chance that the alert becomes large.
+- `reach` has `at_30_minutes`. For each group it has `km` and `direction_deg` to the nearest cell of the zone
+  of the group, `cells_near`, `detections_in_zone` and `at_group`. For each number of hours it has
+  `rank_if_fire`, or `no_rank` with the reason: the alert is at the group, the question has too few answers,
+  or the distance alone does as well.
 - `hours_from_first_detection` is a minimum of the age of a fire. The fire started before its first detection,
   and we do not know how long before. For a small fire under cloud, that time can be days.
-- An event out of the Pantanal biome of Brazil is in the answers of the tools, with a note: the confidence rank,
-  the land cover and the track record of the level have no check for that place.
+- An event out of the Pantanal biome of Brazil is in the answers of the tools, with a note: the land cover and
+  the track record of the level have no check for that place. It has no confidence: its alert is not a unit.
 - Add a field only with its measure: how do we know that the field is correct, and on which data?
 - A fire has no "type" in the record. No source gives a label for a controlled burn. The land cover is in the facts.
-- The confidence rank is the share of the alerts of the development year with a smaller value. It is not a probability.
+- The rank of the confidence is the share of the alerts of 2019 to 2024 with a smaller value. It is not a probability.
+  The chance of the confidence is a percentage: section 11.39 has its conditions and its level.
 - The land cover is the map of the year before the first detection of the event, not later than the last year of the map
-  (`config.py`). If that file is absent, the record has no severity and no rank, and a note.
+  (`config.py`). If that file is absent, the record has no severity, and a note.
 - `level_changes` has the changes of the event itself. An alert that the event absorbed had its own levels before the merge.
 - `passes` has the newest passes and each pass that raised the level (`config.py`), in the sequence of their observation.
   A pass that a satellite saw first can come to CHISPA last: `available_at` and the times in `alerts` say when.
@@ -184,7 +192,7 @@ The event is the event as it was at that time (`issued.py`), not the event of th
   the saved scans after the last clear look. None of them has an answer.
   The recorded masks have one scan of each hour, the live masks each scan.
   It is the place of the newest pass only. It does not say that a fire is out: GOES can miss a small fire.
-- The level and the confidence rank put the events in a sequence by their evidence for a match with a mapped fire.
+- The level and the confidence put the events in a sequence by their evidence for a mapped fire.
   They do not decide that a fire is real: a burn can be absent from the map. `goes_view`, `growth` and the passes after
   the last detection say what the sensors see now. Do not use one for the other.
 
@@ -3437,8 +3445,8 @@ it keeps the three conditions, as hypothesis B of section 11.35 did. It does:
   alerts on a known fire that also saw a fire first: the map leaves them out, and the mark does not.
 - In 2025 and in 2026 the Brier skill score is 0.1806 and 0.2176 at 30 minutes, 0.3591 and 0.4297 at 24 hours.
 
-- No alert gives this value yet: the event record has the rank of section 11.15 until the live answer of this
-  part is built (`PLAN.md`). Its test is the alerts from 2 September 2026 and the saved live answers.
+- The event record has this value in the field `confidence`, from the answer file of the alert (section 11.43).
+  Its test is the alerts from 2 September 2026 and the saved live answers.
 - The limits of sections 11.21 and 11.24 are also limits of this part: the label is the final size in the map, a
   live alert does not have the mark of the map, and the factor reads outcomes as if a map gave them after 60 days.
 - The years before August 2022 have GOES detections only from INPE. The part has satellite sources only.
@@ -3485,8 +3493,7 @@ The result (table `scores` of 2019 to 2026, 2026-11-29). The outcome has the err
   12 for 13.9.
 - The sequence of the sizes is the weak part of each value, as in section 11.21: an AUC of 0.64 to 0.75.
 
-- No alert gives this value yet: the event record has the growth risk of section 11.35 until the live answer
-  of this part is built (`PLAN.md`). That growth risk is the chance of a fire and of its size together.
+- The event record has this value in the field `size_if_fire`, from the answer file of the alert (section 11.43).
 - The condition needs the map: a live alert does not know if it has a new fire. The value is for a person who
   reads it beside the confidence. The label is the final size in the map (section 11.21).
 - The part has satellite sources only.
@@ -3522,8 +3529,8 @@ The result (table `scores` of 2019 to 2026, 2026-11-29). Each of the four is tru
   detection is not in the biome is not a unit.
 - The limits of section 11.34 are limits of this part. The hour is not the real opportunity of a VIIRS view. In
   the two later years more alerts had a front than the chances expected: 1.13 for each year.
-- No alert gives this value yet: the event record has the chance of section 11.34 until the live answer of
-  this part is built (`PLAN.md`). The part has satellite sources only.
+- The event record has this value in the field `forecast`, as `front_chance`, from the answer file of the alert
+  (section 11.43). The part has satellite sources only.
 
 ### 11.42 The parts from the pool: the reach, if it is a fire
 
@@ -3578,8 +3585,7 @@ the group, in the six years. The outcome has the errors of the map (section 11.5
   came (observed to expected 0.4912 to 0.8237), and the Brier skill score of a year is below 0 at 12 and 24
   hours. The models learn from the rows with an answer before the moment also, and those rows are not scored.
 
-- No alert gives this value yet: the event record has the rank of section 11.38, from trees with the inputs of
-  that section, until the live answer of this part is built (`PLAN.md`).
+- The event record has this value in the field `reach`, from the answer file of the alert (section 11.43).
 - The limits of section 11.37 are limits of this part. The condition needs the map: a person reads the value
   beside the confidence. The part has satellite sources only.
 
@@ -3587,8 +3593,7 @@ the group, in the six years. The outcome has the errors of the map (section 11.5
 
 `answers.py` makes one file for each alert at each of its two moments, with the answer of each part of sections
 11.39 to 11.42. `chispa update` makes it for each moment of the last 30 days that has no file. The files are in
-`data/answers`. The event record does not read them yet: it has the older fields until the older files go
-(`PLAN.md`).
+`data/answers`. The event record reads them (section 7.3): the owner agreed to its fields on 2026-11-29.
 
 The rules:
 
@@ -3688,9 +3693,10 @@ The agent must:
    the steps from its start to the as-of time must fit in one answer of `activity` (`config.TOOL_MAX_STEPS`).
 3. The base image is a mosaic. It is not an image of the as-of time. A burn scar in it can be of a different year.
 4. The growth matrix shows the steps of the record on a log scale, with the floor as a ring. A ray is a past step, not a forecast.
-5. The level, the rank and the severity stay separate. The rank and the level say "no check" for an event out of the biome.
-   The matched share of a level is for the level at the end of the year. The rank gives its number of reference alerts
-   and the hours of its model after the first detection.
+5. The level, the confidence and the severity stay separate. The confidence and the level say "no check" for an event
+   out of the biome. The matched share of a level is for the level at the end of the year. The confidence gives its
+   chance, or a rank only with the reason, its number of reference alerts and the hours of its moment after the
+   first detection.
 6. The text uses the terms of the glossary: "event", "unmatched", "no detection" and not "no fire".
 7. The lag is the time from the newest pass in which no source failed to the as-of time. Live: to the clock of the
    computer, each second. A pass with a failure does not make the data newer. `live_status` gives the time from which

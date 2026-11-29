@@ -102,7 +102,7 @@ export function limits(root, summary, liveStart, zone) {
       <li>The sources are satellites only. No camera detection and no report from a person.</li>
       <li>The base image is a mosaic from MapTiler. It is not an image of the as-of time.</li>
       <li>An event is a group of detections. One event is not always one fire: large fires can join into one event.</li>
-      <li>The confidence rank is a rank, not a probability. The severity is a heuristic of priorities, not a forecast.</li>
+      <li>The confidence is the chance of a new fire of 10 hectares or more in the burned area map, with a rank. The severity is a heuristic of priorities, not a forecast.</li>
       <li>Measured growth gives past steps between VIIRS passes. It is not a forecast. The speed has no reference.</li>
       <li>Before ${stamp(liveStart, zone)} ${zoneTag(zone)} the time when CHISPA had a detection is an estimate. After it, the poller measures it.</li>
       <li>No detection is not "no fire". A sensor does not see through thick cloud.</li>

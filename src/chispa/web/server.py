@@ -101,7 +101,7 @@ def settings() -> dict:
         "levels": LEVELS,
         "evaluated_years": [config.DEVELOPMENT_YEAR, config.TEST_YEAR],
         "test_year": config.TEST_YEAR,
-        "confidence_year": config.DEVELOPMENT_YEAR,
+        "confidence_years": f"{config.POOL_FIT_YEARS[0]} to {config.POOL_FIT_YEARS[-1]}",
         "confidence_moments_h": {
             "0": config.PASS_GAP.total_seconds() / 3600,
             "24": config.SEVERITY_EVAL_HOURS,

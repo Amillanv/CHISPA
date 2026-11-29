@@ -1,8 +1,9 @@
 """The event record: all that CHISPA can say about one event at one time.
 
-An alert, a tool and the dashboard read this one record. It has the state of the event,
-the rank of its confidence, its severity, its growth steps, what GOES examined, the growth
-forecast of its fronts or the chance of a front, and the growth risk of its first alert.
+An alert, a tool and the dashboard read this one record. It has the state of the event, its
+severity, its growth steps, what GOES examined, the growth forecast of its fronts, and the
+answers of the parts for its first alert: the confidence, the size and the reach if it is a
+fire, and the chance of a front.
 Each part uses only data that was available at the as-of time, and the event is the event
 as it was at that time (`issued.py`). A part that we cannot give is None, with a note.
 """
@@ -13,21 +14,10 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import (
-    confidence,
-    config,
-    forecast_files,
-    front_chance,
-    growth,
-    history,
-    risk_files,
-    severity,
-    view,
-)
+from chispa import answers, config, forecast_files, fronts, growth, history, severity, view
 from chispa.fusion import LEVELS
-from chispa.inputs import alert_detections, alert_inputs, alert_layers
+from chispa.inputs import alert_inputs, alert_layers
 from chispa.issued import Replay
-from chispa.sources import border
 from chispa.store import to_text
 
 MERGES = (
@@ -159,35 +149,6 @@ def growth_steps(found: dict) -> list[dict]:
     ]
 
 
-def rank(found: dict, facts: dict, near: int, as_of: datetime) -> dict:
-    """Return the rank of the confidence of an event, with the inputs that had the largest effect.
-
-    The rank is the share of the alerts of the development year with a smaller value.
-    It is not a probability (`docs/method.md` section 11.15).
-    """
-    hours = (as_of.timestamp() - float(found["available"].min())) / 3600
-    moment = "0" if hours < config.SEVERITY_EVAL_HOURS else "24"
-    path = config.CONFIDENCE_MODEL_PATH
-    model = confidence.load(path)[moment]
-    values = alert_inputs.facts_values(facts, alert_detections.seen(found, near))
-    row = np.array([[values[name] for name in model["inputs"]]])
-    value = float(confidence.probability(model, row)[0])
-    effects = (
-        (row[0] - np.array(model["mean"])) / np.array(model["spread"]) * np.array(model["weights"])
-    )
-    largest = np.argsort(-np.abs(effects))[:3]
-    reference = model["reference"]
-    return {
-        "model_moment_h": moment,
-        # The share of the alerts of the development year with a smaller value.
-        "rank": round(float(np.searchsorted(reference, value)) / len(reference), 3),
-        "reference_alerts": len(reference),
-        "largest_effects": [
-            {"input": model["inputs"][i], "effect": round(float(effects[i]), 2)} for i in largest
-        ],
-    }
-
-
 def event_record(store: sqlite3.Connection, event_id: int, as_of: datetime, raw_dir: Path) -> dict:
     """Return the record of one event at the as-of time.
 
@@ -209,28 +170,42 @@ def event_record(store: sqlite3.Connection, event_id: int, as_of: datetime, raw_
     place = (found["lat"][newest], found["lon"][newest])
     record["goes_view"] = view.goes_view(*place, last_seen, as_of, raw_dir)
     record["viirs_passes_after_last_detection"] = view.passes_after(found, as_of, raw_dir)
-    ids = replay.ids(event_id)
+    record["severity"] = None
+    _add_severity(record, found, raw_dir)
+    return _add_answers(record, found, replay.ids(event_id), as_of)
+
+
+def _add_answers(record: dict, found: dict, ids: list[int], as_of: datetime) -> dict:
+    """Add what the parts of an alert said: the confidence, the size and the reach if it is a
+    fire, and the forecast of the fronts or the chance of a front (`answers.py`). The answers
+    are those of the alert that started the event, from its saved files."""
+    saved = answers.of_event(config.ANSWERS_DIR, found, record["event_id"], as_of)
+    front = (found["family"] == fronts.SENSOR_FAMILY) & (found["source"] == fronts.SOURCE)
+    fields, notes = answers.record_fields(saved, bool(front.any()), as_of)
     forecast = forecast_files.of_event(config.FORECAST_LIVE_DIR, ids, as_of)
-    if forecast is None:  # The forecast of a front replaces the chance of a front.
-        forecast = front_chance.of_event(config.FRONT_CHANCE_LIVE_DIR, found, root, as_of)
-    record["forecast"] = forecast
-    record["growth_risk"] = risk_files.of_event(config.RISK_LIVE_DIR, found, root, as_of)
-    record["reach"] = risk_files.of_event(config.REACH_LIVE_DIR, found, root, as_of)
-    record |= {"severity": None, "confidence": None}
-    return _with_layers(store, record, found, as_of, raw_dir)
+    chance = fields.pop("front_chance")
+    if forecast is None and chance:  # The forecast of a front replaces the chance of a front.
+        forecast = {"front_chance": chance}
+    record |= fields | {"forecast": forecast}
+    record["notes"] += notes
+    if not saved:
+        record["notes"].append(
+            "The alert that started the event has no answer file at this time: no confidence, "
+            "no size and no reach. A file is for an alert that started in the Pantanal biome of "
+            "Brazil, from 30 minutes after its first detection."
+        )
+    return record
 
 
-def _with_layers(
-    store: sqlite3.Connection, record: dict, found: dict, as_of: datetime, raw_dir: Path
-) -> dict:
-    """Add the severity and the rank of the confidence, which need the layers of the place."""
-    root = record["event_id"]
+def _add_severity(record: dict, found: dict, raw_dir: Path) -> None:
+    """Add the severity, which needs the layers of the place, and a note for an event that is
+    not in the biome."""
     first_year = datetime.fromtimestamp(int(found["observed"].min()), UTC).year
     try:
         layers = alert_layers.load_places(raw_dir, alert_layers.cover_year(first_year))
     except RuntimeError as error:
-        record["notes"].append(f"No severity and no confidence rank: {error}")
-        return record
+        record["notes"].append(f"No severity: {error}")
+        return
     advance_m = record["growth"]["advance_m"] if record["growth"] else None
     facts = alert_inputs.facts(found["lat"], found["lon"], found["frp_mw"], advance_m, layers)
     value, parts = severity.score(facts)
@@ -239,18 +214,9 @@ def _with_layers(
         "points": {name: round(points, 1) for name, points in parts.items()},
         "facts": {k: round(v, 2) if isinstance(v, float) else v for k, v in facts.items()},
     }
-    rings = border.read_rings(raw_dir / "border" / "pantanal.geojson")
-    in_biome = border.rasterize(rings, layers.grid)
-    if not in_biome[layers.grid.rows_cols(record["lat"], record["lon"])]:
+    rings = alert_layers.region_rings(raw_dir)
+    if not alert_layers.in_region(rings, np.array([record["lat"]]), np.array([record["lon"]]))[0]:
         record["notes"].append(
-            "The event is not in the Pantanal biome of Brazil. The confidence rank, "
-            "the land cover and the track record of the level have no check for this place."
+            "The event is not in the Pantanal biome of Brazil. The land cover and the track "
+            "record of the level have no check for this place."
         )
-    try:
-        near = alert_detections.near_before(
-            store, found, root, lambda lat, lon: in_biome[layers.grid.rows_cols(lat, lon)]
-        )
-        record["confidence"] = rank(found, facts, near, as_of)
-    except RuntimeError as error:  # The model file is absent. The severity stays.
-        record["notes"].append(f"No confidence rank: {error}")
-    return record
