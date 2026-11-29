@@ -262,11 +262,8 @@ def _level_of_years(rows: list[dict], yes: int) -> dict:
     found = {"expected": round(expected, 1), "observed_to_expected": share(yes, expected)}
     found |= {"brier_skill": skill, "level_smallest_year": min(levels)}
     found |= {"level_largest_year": max(levels)}
-    low, high = config.PERCENTAGE_LEVEL_ALL
-    in_year = (
-        config.PERCENTAGE_LEVEL_YEAR[0] <= min(levels)
-        and max(levels) <= config.PERCENTAGE_LEVEL_YEAR[1]
-    )
+    (low, high), (least, most) = config.PERCENTAGE_LEVEL_ALL, config.PERCENTAGE_LEVEL_YEAR
+    in_year = least <= min(levels) and max(levels) <= most
     holds = skill > 0 and low <= found["observed_to_expected"] <= high and in_year
     return found | {"answer": "a percentage" if holds else "a rank"}
 
