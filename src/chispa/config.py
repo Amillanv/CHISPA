@@ -596,6 +596,14 @@ REACH_MODEL = "trees"
 # have the higher AUC in this many development years or more (hypothesis 1).
 REACH_BASELINE_HA = 100.0
 REACH_MIN_YEARS = 5
+# Hypothesis 2 counts the answers that came more than this number of hours after the moment:
+# the bands of the table `reach_arrivals` have the same limit.
+REACH_LATER_H = 24
+# The live answer (section 11.38), from the result of 2019 to 2024 with the rules of 2026-11-28:
+# the groups with trees, and the questions of those groups with hypothesis 1 false. Such a
+# question has trees for rule 9, and no rank. No question has a percentage: each gives a rank.
+REACH_CHANCE_GROUPS = ("buildings", "roads")
+REACH_NO_CHANCE = (("roads", 12),)
 
 # === The values above this line can change a result. The configuration hash covers them. ===
 # The values below this line change no number in a result table.
@@ -634,6 +642,12 @@ RISK_LIVE_DIR = DATA_DIR / "risks"
 RISK_LIVE_DAYS = 30
 # `chispa update` asks one time in this many hours if the Monitor map has a new month.
 RISK_MAP_CHECK_HOURS = 24
+
+# What a live alert needs for its chance to come to an asset: the trees, the values that give a
+# rank, and the cells of each group. `chispa update` makes the file when the maps change.
+REACH_MODELS_PATH = DATA_DIR / "reach_models.pkl"
+# One file for each alert at its first moment, with the facts and the chances as we gave them.
+REACH_LIVE_DIR = DATA_DIR / "reaches"
 
 # The model of the chance of a front, for an alert that only GOES started. The command
 # `chispa forecast --front-chance` makes the file. Run it again when the first part of this file

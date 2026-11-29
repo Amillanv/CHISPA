@@ -12,14 +12,14 @@ from pathlib import Path
 import numpy as np
 
 from chispa import config
-from chispa.evaluation.confidence import separation, top_tenth
+from chispa.evaluation.confidence import full_auc, top_tenth
 from chispa.evaluation.reach_chance import BASELINES, CANDIDATES, year_values
 from chispa.evaluation.reach_level import level_tables
 from chispa.evaluation.reach_rows import arrival_table, reach_rows
 
 Tables = dict[str, list[dict]]
-# Hypothesis 2 counts the answers that came this number of hours or more after the moment.
-LATER_H = 24
+# The AUC of the rows of a table: each choice reads them with their full precision.
+AUCS = ("auc", "auc_after_moment")
 # The test years: 2025 has an annual map, 2026 the Monitor map (section 11.37, the test).
 TEST_YEARS = (config.PART_TEST_YEAR, config.RISK_TEST_YEAR)
 
@@ -30,12 +30,19 @@ def chance_tables(store_path: Path, raw_dir: Path, test_run: bool) -> dict[int, 
     development = [year for year in config.YEAR_ROLES if year < config.PART_TEST_YEAR]
     years = development + (list(TEST_YEARS) if test_run else [])
     rows = {year: reach_rows(year, store_path, raw_dir) for year in years}
-    tables: dict[int, Tables] = {}
-    for year in development:
-        training = [row for other in development if other != year for row in rows[other]]
-        scored = score_table(year_values(training, rows[year]))
-        tables[year] = {"reach_chance": scored, "reach_arrivals": arrival_table(rows[year])}
-    choice = choice_table({year: tables[year]["reach_chance"] for year in development})
+    scored = {
+        year: score_table(
+            year_values(
+                [row for one in development if one != year for row in rows[one]], rows[year]
+            )
+        )
+        for year in development
+    }
+    choice = choice_table(scored)
+    tables: dict[int, Tables] = {
+        year: {"reach_chance": published(scored[year]), "reach_arrivals": arrival_table(rows[year])}
+        for year in development
+    }
     tables[max(development)]["reach_choice"] = choice
     # The values of a year from the models of the years before it: the form of the live use.
     # The trees need two training years: one of them chooses the number of trees.
@@ -45,7 +52,7 @@ def chance_tables(store_path: Path, raw_dir: Path, test_run: bool) -> dict[int, 
         if sum(one < year for one in years) >= config.RISK_MIN_TRAINING_YEARS
     }
     for year in TEST_YEARS if test_run else ():
-        tables[year] = {"reach_chance": score_table(earlier[year])}
+        tables[year] = {"reach_chance": published(score_table(earlier[year]))}
         tables[year]["reach_arrivals"] = arrival_table(rows[year])
     for year, found in level_tables(earlier, choice).items():
         tables[year] |= found
@@ -54,17 +61,23 @@ def chance_tables(store_path: Path, raw_dir: Path, test_run: bool) -> dict[int, 
 
 def score_table(values: dict) -> list[dict]:
     """Return one row for each question and each model: the AUC and the top tenth, and for a
-    candidate the Brier skill score and the large answers that came against those expected."""
+    candidate the Brier skill score and the large answers that came against those expected.
+
+    The AUC after the moment leaves out the rows with an answer before the moment: their fire
+    was at the group then. Each AUC has its full precision: `published` rounds it.
+    """
     table = []
     for (group, hours), found in values.items():
-        yes = found["yes"]
-        later = yes & (found["hours"] >= LATER_H)
+        yes, after = found["yes"], found["hours"] >= 0
+        later = yes & (found["hours"] > config.REACH_LATER_H)
         for model in (*BASELINES, *CANDIDATES):
             value = found["values"][model].astype(float)
             top = top_tenth(value)
             row = {"group": group, "hours": hours, "model": model, "rows": len(yes)}
-            row |= {"yes": int(yes.sum()), "auc": _round(separation(value, yes * 1.0))}
+            row |= {"yes": int(yes.sum()), "auc": full_auc(value, yes * 1.0)}
             row |= {"top_tenth_yes": int(yes[top].sum()), "top_tenth_later": int(later[top].sum())}
+            row |= {"yes_after_moment": int(yes[after].sum())}
+            row["auc_after_moment"] = full_auc(value[after], yes[after] * 1.0)
             # A baseline is a value for a sequence, not a chance: it has no level.
             level = {"brier_skill": None, "expected": None}
             if model in CANDIDATES:
@@ -86,6 +99,11 @@ def _round(value: float | None) -> float | None:
     return None if value is None else round(float(value), 4)
 
 
+def published(table: list[dict]) -> list[dict]:
+    """Return the rows of a table of scores with each AUC rounded to 4 decimals."""
+    return [row | {name: _round(row[name]) for name in AUCS} for row in table]
+
+
 def choice_table(by_year: dict[int, list[dict]]) -> list[dict]:
     """Return, for each question, the mean AUC of each model, the model of the question, and
     hypotheses 1 and 2 for that model (section 11.37, rule 8)."""
@@ -98,10 +116,14 @@ def choice_table(by_year: dict[int, list[dict]]) -> list[dict]:
             ]
             for model in (*BASELINES, *CANDIDATES)
         }
-        mean = {model: _mean_auc(found) for model, found in of.items()}
+        mean = {model: _mean(found, "auc") for model, found in of.items()}
         yes = sum(row["yes"] for row in of[CANDIDATES[0]])
         entry = {"group": group, "hours": hours, "yes": yes}
-        entry |= {f"auc_{model}": value for model, value in mean.items()}
+        entry |= {f"auc_{model}": _round(value) for model, value in mean.items()}
+        entry |= {
+            f"auc_after_moment_{model}": _round(_mean(found, "auc_after_moment"))
+            for model, found in of.items()
+        }
         entry["chosen"] = config.REACH_MODEL if yes >= config.REACH_MIN_YES else None
         if entry["chosen"] is not None:
             entry |= _hypotheses(of, mean, entry["chosen"])
@@ -111,9 +133,9 @@ def choice_table(by_year: dict[int, list[dict]]) -> list[dict]:
     return [{name: entry.get(name) for name in names} for entry in choices]
 
 
-def _mean_auc(rows: list[dict]) -> float | None:
-    found = [row["auc"] for row in rows if row["auc"] is not None]
-    return round(float(np.mean(found)), 4) if found else None
+def _mean(rows: list[dict], name: str) -> float | None:
+    found = [row[name] for row in rows if row[name] is not None]
+    return float(np.mean(found)) if found else None
 
 
 def _hypotheses(of: dict[str, list[dict]], mean: dict, chosen: str) -> dict:

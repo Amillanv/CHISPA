@@ -3,9 +3,12 @@
 The rows of the last test are synthetic: they test a rule of the values, and give no result.
 """
 
-import numpy as np
+from pathlib import Path
 
-from chispa import config
+import numpy as np
+import pytest
+
+from chispa import config, reach
 from chispa.evaluation import reach_chance, reach_choice, reach_rows
 from chispa.grid import Grid
 
@@ -15,7 +18,7 @@ GROUPS = tuple(config.REACH_GROUPS)
 
 
 def test_the_first_viirs_pixel_of_the_fire_in_the_zone_gives_the_hours(monkeypatch):
-    monkeypatch.setattr(reach_rows, "layer_grid", lambda: GRID)
+    monkeypatch.setattr(reach, "layer_grid", lambda: GRID)
     zone = np.zeros((4, 4), dtype=bool)
     zone[1, 1] = True
     hour = 3600.0
@@ -43,8 +46,11 @@ def test_a_match_goes_to_the_row_of_the_alert_that_saw_its_fire_first():
 
 def test_each_answer_is_in_one_band_of_hours():
     hours = (-1.0, 0.0, 12.0, 12.5, 200.0, np.inf)
-    rows = [{"km": dict.fromkeys(GROUPS, 1.0), "hours": dict.fromkeys(GROUPS, h)} for h in hours]
-    rows.append({"km": dict.fromkeys(GROUPS, 0.0), "hours": dict.fromkeys(GROUPS, 5.0)})  # At it.
+    rows = [
+        {"at_group": dict.fromkeys(GROUPS, False)} | {"hours": dict.fromkeys(GROUPS, h)}
+        for h in hours
+    ]
+    rows.append({"at_group": dict.fromkeys(GROUPS, True), "hours": dict.fromkeys(GROUPS, 5.0)})
     entry = reach_rows.arrival_table(rows)[0]
     assert (entry["rows"], entry["came"], entry["before_moment"]) == (6, 5, 1)
     assert entry["from_0_to_12_h"] == 2 and entry["from_12_to_24_h"] == 1
@@ -69,6 +75,7 @@ def _year(auc: dict, yes: int) -> list[dict]:
     return [
         {"group": "buildings", "hours": 168, "model": model, "yes": yes, "auc": value}
         | {"top_tenth_later": later.get(model, 0), "brier_skill": 0.1, "expected": float(yes)}
+        | {"auc_after_moment": value}
         for model, value in auc.items()
     ]
 
@@ -88,6 +95,31 @@ def test_each_question_with_enough_answers_has_the_trees_and_hypothesis_1_needs_
     assert few["yes"] == 60 and few["chosen"] is None
 
 
+def test_a_higher_auc_that_rounds_to_the_same_number_is_higher():
+    # The trees are above each baseline by 0.00001 in each year: hypothesis 1 is true.
+    close = {"distance": 0.80001, "growth_risk": 0.80001, "composed": 0.8, "regression": 0.8}
+    years = {year: _year(close | {"trees": 0.80002}, 20) for year in range(2019, 2025)}
+    entry = reach_choice.choice_table(years)[0]
+    assert entry["auc_trees"] == entry["auc_distance"] == 0.8
+    assert entry["years_above_distance"] == 6 and entry["hypothesis_1"] is True
+
+
+def test_the_auc_after_the_moment_leaves_out_a_fire_that_was_there():
+    # Row 1 came before the moment, row 2 at 10 hours, row 3 at exactly 24 hours, row 4 never.
+    hours = np.array([-2.0, 10.0, 24.0, np.inf])
+    found = {"hours": hours, "yes": hours <= 168, "base_rate": 0.5}
+    found["values"] = dict.fromkeys(
+        (*reach_chance.BASELINES, *reach_chance.CANDIDATES), np.array([0.9, 0.1, 0.5, 0.2])
+    )
+    row = reach_choice.score_table({("buildings", 168): found})[0]
+    # All rows: yes 0.9, 0.1, 0.5 against no 0.2. The pairs 0.9 and 0.5 are higher: 2 of 3.
+    assert row["yes"] == 3 and np.isclose(row["auc"], 2 / 3)
+    # After the moment: 0.1 and 0.5 against 0.2. One of 2.
+    assert row["yes_after_moment"] == 2 and row["auc_after_moment"] == 0.5
+    # The answer at exactly 24 hours is not later than 24 hours: as in the bands.
+    assert row["top_tenth_later"] == 0
+
+
 def test_a_chance_for_more_hours_is_not_smaller_and_a_row_at_the_group_is_left_out(monkeypatch):
     monkeypatch.setattr(config, "FORECAST_MAX_TREES", 10)
     monkeypatch.setattr(config, "FORECAST_LEAVES", (4,))
@@ -98,7 +130,8 @@ def test_a_chance_for_more_hours_is_not_smaller_and_a_row_at_the_group_is_left_o
         far = random.uniform(0.0, 8.0)
         return {
             "inputs": {name: float(random.normal()) for name in names},
-            "km": dict.fromkeys(GROUPS, far if far > 0.5 else 0.0),
+            "km": dict.fromkeys(GROUPS, far),
+            "at_group": dict.fromkeys(GROUPS, far < 0.5),
             "hours": dict.fromkeys(GROUPS, float(random.choice([5.0, 20.0, 60.0, 150.0, np.inf]))),
             "size_ha": float(random.choice([0.0, 50.0, 500.0])),
             "matched": False,
@@ -109,7 +142,7 @@ def test_a_chance_for_more_hours_is_not_smaller_and_a_row_at_the_group_is_left_o
     training = [row(2019 + i % 3) for i in range(300)]
     scored = [row(2023) for _ in range(40)]
     values = reach_chance.year_values(training, scored)
-    away = sum(row["km"]["buildings"] > 0 for row in scored)
+    away = sum(not row["at_group"]["buildings"] for row in scored)
     assert len(values[("buildings", 12)]["yes"]) == away < 40
     for model in reach_chance.CANDIDATES:
         chances = [values[("buildings", hours)]["values"][model] for hours in config.REACH_HOURS]
@@ -134,3 +167,42 @@ def test_each_row_of_a_table_has_the_same_columns():
     choice = reach_choice.choice_table(years)
     assert [entry["chosen"] for entry in choice] == ["trees", None]
     assert len({tuple(entry) for entry in choice}) == 1
+
+
+def test_a_group_with_no_cell_stops_with_a_message(monkeypatch):
+    monkeypatch.setattr(config, "REACH_GROUPS", {"buildings": ("buildings_1",)})
+    empty = {"buildings_1": np.zeros((4, 4), dtype=bool)}
+    monkeypatch.setattr(reach, "asset_cells", lambda raw_dir, year: empty)
+    with pytest.raises(RuntimeError, match="buildings has no cell"):
+        reach.group_cells(Path("raw"), 2024)
+
+
+def test_an_alert_needs_each_hour_of_its_questions_in_its_year(monkeypatch):
+    # 2023-12-25 00:00 UTC is 168 hours before the end of 2023: the January pixels are absent.
+    last = 1_703_462_400.0
+    rows = {reach_rows.FIRST: [{"at": last}, {"at": last + 3600.0}]}
+    monkeypatch.setattr(reach_rows, "year_rows", lambda year, store, raw: (rows, "matched"))
+    found, _, _ = reach_rows.matched_rows(2023, Path("store"), Path("raw"))
+    assert [row["at"] for row in found[reach_rows.FIRST]] == [last]
+
+
+def test_an_alert_with_a_detection_in_the_zone_is_at_the_group(monkeypatch):
+    monkeypatch.setattr(reach, "layer_grid", lambda: GRID)
+    monkeypatch.setattr(config, "REACH_COUNT_CELLS", 3)
+    buildings = np.zeros((4, 4), dtype=bool)
+    buildings[0, 3] = True  # North-east corner. The zone is rows 0 and 1, columns 2 and 3.
+    corner = np.array([0.005])  # The centre of the south-west cell (3, 0).
+    places = (np.array([0.005, 0.005, 0.035]), np.array([0.005, 0.005, 0.035]))
+    own = [
+        (np.array([0.005, 0.025]), np.array([0.005, 0.025])),  # The second is in cell (1, 2).
+        (corner, corner),
+        (np.array([0.035]), np.array([0.035])),
+    ]
+    facts = reach.place_facts({"buildings": buildings}, places, own)["buildings"]
+    assert facts["detections_in_zone"].tolist() == [1, 0, 1]
+    assert facts["at_group"].tolist() == [True, False, True]
+    # From cell (3, 0) to cell (1, 2): 2 cells north of 1.10574 km and 2 cells east of 1.1132 km.
+    assert np.isclose(facts["km"][1], np.hypot(2 * 1.10574, 2 * 1.1132), atol=1e-4)
+    assert np.isclose(facts["direction_deg"][1], np.degrees(np.arctan2(1.1132, 1.10574)), atol=0.01)
+    assert facts["km"][2] == 0 and np.isnan(facts["direction_deg"][2])
+    assert facts["cells"].tolist() == [0, 0, 1]

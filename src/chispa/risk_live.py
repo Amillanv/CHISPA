@@ -9,6 +9,7 @@ at a moment is one JSON object in a file that does not change, and the event rec
 """
 
 import sqlite3
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -40,6 +41,7 @@ AND d.lat >= ? AND d.lat < ? AND d.lon >= ? AND d.lon < ?
 NOT_FIRST = "the first detection is not in the Pantanal biome of Brazil"
 ONLY_GOES = "only GOES rows of INPE"
 NEAR_EARLIER = "near an earlier alert"
+Biome = Callable[[np.ndarray, np.ndarray], np.ndarray]  # True for each position in the biome.
 
 
 @dataclass(frozen=True)
@@ -90,9 +92,10 @@ def due(store: sqlite3.Connection, now: datetime, folder: Path) -> list[tuple]:
     return sorted(found, key=lambda one: (one[2][0], one[0], one[1]))
 
 
-def event_at(store: sqlite3.Connection, alert: int, at: datetime, layers: Layers) -> dict | str:
+def event_at(store: sqlite3.Connection, alert: int, at: datetime, in_biome: Biome) -> dict | str:
     """Return the detections in the biome of the event of an alert at a time, or why it has no
     answer: the alert is a part of an older event at that time, or it did not start in the biome.
+    `in_biome` is the test of `Layers.in_biome`.
     """
     replay = record.replay_at(store, at)
     if replay.root(alert) != alert:
@@ -102,9 +105,9 @@ def event_at(store: sqlite3.Connection, alert: int, at: datetime, layers: Layers
     names = ("available", "observed", "lat", "lon")
     rows = zip(*(found[name][own].tolist() for name in names), strict=True)
     _, _, lat, lon = risk_files.first_detection(rows)
-    if not layers.in_biome(np.array([lat]), np.array([lon]))[0]:
+    if not in_biome(np.array([lat]), np.array([lon]))[0]:
         return NOT_FIRST
-    keep = layers.in_biome(found["lat"], found["lon"])
+    keep = in_biome(found["lat"], found["lon"])
     return {name: values[keep] for name, values in found.items()}
 
 
@@ -182,7 +185,7 @@ def read_alert(store: sqlite3.Connection, waiting: tuple, layers: Layers) -> dic
     one |= {"first_available_at": to_text(datetime.fromtimestamp(first[0], UTC))}
     one |= {"first_observed_at": to_text(datetime.fromtimestamp(first[1], UTC))}
     one |= {"first_lat": first[2], "first_lon": first[3]}
-    found = event_at(store, alert, at, layers)
+    found = event_at(store, alert, at, layers.in_biome)
     if isinstance(found, str):
         return one | {"no_answer": found}
     earlier = near_earlier(store, found, alert, layers)

@@ -32,9 +32,9 @@ def year_values(training: list[dict], scored: list[dict]) -> dict[Question, dict
     sizes = size_chances(training, scored)
     found = {}
     for group in config.REACH_GROUPS:
-        keep = np.array([row["km"][group] > 0 for row in scored], dtype=bool)
+        keep = np.array([not row["at_group"][group] for row in scored], dtype=bool)
         rows = [row for row, kept in zip(scored, keep, strict=True) if kept]
-        learn = [row for row in training if row["km"][group] > 0]
+        learn = [row for row in training if not row["at_group"][group]]
         of_rows = {limit: chance[keep] for limit, chance in sizes.items()}
         found |= group_values(group, learn, rows, of_rows)
     return found

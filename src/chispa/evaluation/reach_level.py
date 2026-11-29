@@ -9,7 +9,7 @@ years before the year of an alert: the form of the live use. `docs/method.md` se
 import numpy as np
 
 from chispa import config
-from chispa.evaluation.confidence import separation
+from chispa.evaluation.confidence import full_auc, separation
 from chispa.evaluation.reach_chance import BASELINES
 from chispa.evaluation.report import share
 from chispa.risk import factors, recalibrate
@@ -23,9 +23,14 @@ def level_tables(earlier: Earlier, choice: list[dict]) -> dict[int, Tables]:
     year, and the test of each test year.
 
     `earlier` has the years with two training years or more. The known outcomes of the first of
-    them are of that year only: the year before it has no values.
+    them are of that year only: the year before it has no values. A question gets a chance only
+    with a model and hypothesis 1 true.
     """
-    questions = [(entry["group"], entry["hours"]) for entry in choice if entry["chosen"]]
+    questions = [
+        (entry["group"], entry["hours"])
+        for entry in choice
+        if entry["chosen"] and entry["hypothesis_1"]
+    ]
     tables: dict[int, Tables] = {}
     for year in earlier:
         value, factor = recalibrated(earlier, year)
@@ -144,9 +149,8 @@ def test_table(found: dict, level: list[dict], percentage: list[dict]) -> list[d
     for row in level:
         question = (row["group"], row["hours"])
         yes, values = found[question]["yes"] * 1.0, found[question]["values"]
-        auc = {
-            name: _round(separation(values[name], yes)) for name in (config.REACH_MODEL, *BASELINES)
-        }
+        # The decision reads each AUC with its full precision, and the table has it rounded.
+        auc = {name: full_auc(values[name], yes) for name in (config.REACH_MODEL, *BASELINES)}
         model = auc[config.REACH_MODEL]
         above = model is not None and all(auc[b] is not None and model > auc[b] for b in BASELINES)
         level_ok = (
@@ -156,7 +160,7 @@ def test_table(found: dict, level: list[dict], percentage: list[dict]) -> list[d
         enough = row["yes"] >= config.RISK_TEST_MIN_LARGE  # The minimum of the growth risk test.
         table.append(
             {"group": question[0], "hours": question[1], "rows": row["rows"], "yes": row["yes"]}
-            | {f"auc_{name}": value for name, value in auc.items()}
+            | {f"auc_{name}": _round(value) for name, value in auc.items()}
             | {"hypothesis_3": above if enough else None}
             | {"percentage_in_development": passed[question]}
             | {name: row[name] for name in ("expected", "observed_to_expected", "brier_skill")}

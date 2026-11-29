@@ -12,15 +12,13 @@ from pathlib import Path
 import numpy as np
 from scipy import ndimage
 
-from chispa import config, severity
+from chispa import config
 from chispa.evaluation.run import prepare
 from chispa.grid import layer_grid, pantanal_grid
-from chispa.sources import buildings, landcover, osm, protected, settlements
+from chispa.reach import KM_EAST, KM_NORTH, asset_cells, cell_km
 
 Fields = dict[str, np.ndarray]
 Cells = tuple[np.ndarray, np.ndarray]  # rows, columns
-# Kilometres in one degree of latitude, and of longitude at the equator.
-KM_NORTH, KM_EAST = 110.574, 111.32
 
 
 def reach_tables(year: int, store_path: Path, raw_dir: Path) -> dict[str, list[dict]]:
@@ -81,13 +79,6 @@ def farthest_km(owner: np.ndarray, pixels: tuple, starts: tuple) -> np.ndarray:
     return np.where(np.isfinite(far), far, np.nan)
 
 
-def cell_km() -> tuple[float, float]:
-    """Return the height and the width of a cell of the layer grid in km, at the mean latitude."""
-    grid = layer_grid()
-    lat = np.deg2rad(grid.lats().mean())
-    return grid.pixel_deg * KM_NORTH, grid.pixel_deg * KM_EAST * float(np.cos(lat))
-
-
 def size_classes() -> list[tuple[float, float]]:
     """Return the lower and the upper limit of each size class, in hectares."""
     limits = (*config.REACH_SIZE_CLASSES_HA, np.inf)
@@ -119,19 +110,6 @@ def distance_table(far_km: np.ndarray, area_ha: np.ndarray) -> list[dict]:
             }
         )
     return table
-
-
-def asset_cells(raw_dir: Path, year: int) -> dict[str, np.ndarray]:
-    """Return each kind of asset as the cells of the layer grid that hold it."""
-    people = settlements.read(raw_dir)
-    count = buildings.read(raw_dir)
-    areas, _ = protected.read(raw_dir)
-    cover = landcover.read_year(severity.cover_year(year), raw_dir)
-    held = {f"people_{least:g}": people >= least for least in config.REACH_PEOPLE_MIN}
-    held |= {kind: ids > 0 for kind, ids in areas.items()}
-    held |= {group: np.isin(cover, config.COVER_GROUPS[group]) for group in config.REACH_COVER}
-    held |= {f"buildings_{least}": count >= least for least in config.REACH_BUILDINGS_MIN}
-    return held | osm.read(raw_dir, layer_grid())
 
 
 def reach_of(held: dict, owner: np.ndarray, fire_cells: Cells, start: Cells) -> tuple[dict, dict]:

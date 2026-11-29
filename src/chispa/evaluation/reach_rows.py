@@ -7,19 +7,17 @@ of the group near the alert, and the hours to the first VIIRS pixel of its fire 
 `docs/method.md` section 11.37 gives the rules.
 """
 
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
-from scipy import ndimage
 
 from chispa import config
 from chispa.evaluation.confidence import year_rows
-from chispa.evaluation.reach import asset_cells, cell_km
 from chispa.evaluation.risk import new_or_none, seen_first, sized_rows
 from chispa.evaluation.risk_inputs import add_model_inputs
 from chispa.evaluation.risk_test import monitor_matched, month_of_test, weather_margin
-from chispa.grid import layer_grid
+from chispa.reach import asset_inputs, group_cells, on_grid, place_facts, zone_of
 
 FIRST = "0"  # The first moment of an alert: 30 minutes after its first detection.
 # The bands of the hours of the table `reach_arrivals`: the upper limit of each band.
@@ -28,7 +26,8 @@ BANDS_H = (0, *config.REACH_HOURS)
 
 def reach_rows(year: int, store_path: Path, raw_dir: Path) -> list[dict]:
     """Return the rows of one year with a map: each alert at the first moment that is not on a
-    known fire, with its inputs, its distance to each group and the hours to each group."""
+    known fire, with its inputs, its distance to each group, whether it is at each group, and the
+    hours to each group."""
     rows, (detections, pairs, fires), last_day = matched_rows(year, store_path, raw_dir)
     add_model_inputs(rows[FIRST], detections, raw_dir, year, last_day)
     first = seen_first(detections, pairs, fires)
@@ -37,20 +36,17 @@ def reach_rows(year: int, store_path: Path, raw_dir: Path) -> list[dict]:
     zones = {group: zone_of(found) for group, found in cells.items()}
     hours = arrival_hours(kept, (detections, pairs), first, zones)
     positions = [row.pop("positions") for row in kept]
-    lat, lon = (
+    places = tuple(
         np.array([detections[name][at].mean() for at in positions]) for name in ("lat", "lon")
     )
-    spot = on_grid(lat, lon)
-    for group, found in cells.items():
-        far_km = ndimage.distance_transform_edt(~zones[group], sampling=cell_km())[spot]
-        near = ndimage.uniform_filter(
-            found.astype(np.float32), config.REACH_COUNT_CELLS, mode="constant"
-        )
-        count = np.rint(near * config.REACH_COUNT_CELLS**2)[spot]
+    own = [(detections["lat"][at], detections["lon"][at]) for at in positions]
+    facts = place_facts(cells, places, own)
+    for group in cells:
+        inputs = asset_inputs(facts, group)
         for index, row in enumerate(kept):
-            row["inputs"][f"{group}_km_log"] = float(np.log1p(far_km[index]))
-            row["inputs"][f"{group}_cells_log"] = float(np.log1p(count[index]))
-            row.setdefault("km", {})[group] = float(far_km[index])
+            row["inputs"] |= {name: float(value[index]) for name, value in inputs.items()}
+            row.setdefault("km", {})[group] = float(facts[group]["km"][index])
+            row.setdefault("at_group", {})[group] = bool(facts[group]["at_group"][index])
             row.setdefault("hours", {})[group] = float(hours[group][index])
     for row in kept:
         row["year"] = year
@@ -62,38 +58,20 @@ def matched_rows(year: int, store_path: Path, raw_dir: Path) -> tuple:
     day of the weather that the rows need.
 
     A year with no annual map has the fires of the Monitor map and the alerts to the time of the
-    test of the growth risk, as in section 11.25: the map has their outcomes.
+    test of the growth risk, as in section 11.25: the map has their outcomes. A year with an
+    annual map has the detections of that year only: an alert needs each hour of its questions
+    in the year.
     """
     if year in config.YEAR_ROLES:
         rows, matched = year_rows(year, store_path, raw_dir)
+        last = datetime(year + 1, 1, 1, tzinfo=UTC) - timedelta(hours=max(config.REACH_HOURS))
+        rows[FIRST] = [row for row in rows[FIRST] if row["at"] <= last.timestamp()]
         return rows, matched, date(year + 1, 1, 10)
     detections, pairs, fires, _ = monitor_matched(year, store_path, raw_dir, month_of_test())
     rows, matched = year_rows(year, store_path, raw_dir, (detections, pairs, fires))
     until = config.RISK_TEST_UNTIL
     rows[FIRST] = [row for row in rows[FIRST] if row["at"] <= until.timestamp()]
     return rows, matched, (until + weather_margin()).date()
-
-
-def group_cells(raw_dir: Path, year: int) -> dict[str, np.ndarray]:
-    """Return the cells of the layer grid of each group of assets: the cells of its kinds."""
-    kinds = asset_cells(raw_dir, year)
-    return {
-        group: np.logical_or.reduce([kinds[kind] for kind in names])
-        for group, names in config.REACH_GROUPS.items()
-    }
-
-
-def zone_of(cells: np.ndarray) -> np.ndarray:
-    """Return the zone of a group: its cells and the cells around them."""
-    square = np.ones((3, 3), dtype=bool)
-    return ndimage.binary_dilation(cells, square, iterations=config.REACH_ZONE_CELLS)
-
-
-def on_grid(lat: np.ndarray, lon: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Return the row and the column of the layer grid of each place, in the grid."""
-    grid = layer_grid()
-    rows, cols = grid.rows_cols(lat, lon)
-    return np.clip(rows, 0, grid.height - 1), np.clip(cols, 0, grid.width - 1)
 
 
 def arrival_hours(rows: list[dict], matched: tuple, first: dict, zones: dict) -> dict:
@@ -140,7 +118,7 @@ def arrival_table(rows: list[dict]) -> list[dict]:
     """
     table = []
     for group in config.REACH_GROUPS:
-        hours = np.array([row["hours"][group] for row in rows if row["km"][group] > 0])
+        hours = np.array([row["hours"][group] for row in rows if not row["at_group"][group]])
         entry = {"group": group, "rows": len(hours), "came": int(np.isfinite(hours).sum())}
         entry["before_moment"] = int((hours < 0).sum())
         for low, high in zip(BANDS_H[:-1], BANDS_H[1:], strict=True):

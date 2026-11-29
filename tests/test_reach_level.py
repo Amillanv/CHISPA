@@ -83,3 +83,31 @@ def test_the_test_needs_enough_answers_and_a_percentage_from_the_development_yea
     assert few["hypothesis_3"] is None and few["hypothesis_4"] is None
     rank = reach_level.test_table(found, level, [passed[0] | {"percentage": False}])[0]
     assert rank["hypothesis_3"] is True and rank["hypothesis_4"] is None
+
+
+def test_a_higher_auc_in_the_test_is_higher_with_its_full_precision():
+    # 30 rows yes and 1000 rows no. The trees separate them. Each baseline has one pair in the
+    # wrong sequence: an AUC of 1 - 1 / 30 000, which is 1.0 with 4 decimals.
+    yes = np.array([True] * 30 + [False] * 1000)
+    trees = np.where(yes, 1.0, 0.0)
+    baseline = trees.copy()
+    baseline[29], baseline[30] = 0.5, 0.6
+    found = {("buildings", 168): {"yes": yes, "values": {"trees": trees}}}
+    found[("buildings", 168)]["values"] |= {"distance": baseline, "growth_risk": baseline}
+    passed = [{"group": "buildings", "hours": 168, "percentage": False}]
+    row = reach_level.test_table(found, [_level(30, 30.0, 0.2)], passed)[0]
+    assert row["auc_distance"] == row["auc_trees"] == 1.0 and row["hypothesis_3"] is True
+
+
+def test_a_question_with_hypothesis_1_false_gets_no_level(monkeypatch):
+    monkeypatch.setattr(config, "REACH_GROUPS", {"buildings": ("buildings_1",)})
+    monkeypatch.setattr(config, "REACH_HOURS", (12, 24))
+    one = _found([START_2021], [0.5], [True])
+    earlier = {2021: {("buildings", 12): one, ("buildings", 24): one}}
+    choice = [
+        {"group": "buildings", "hours": 12, "chosen": "trees", "hypothesis_1": True},
+        {"group": "buildings", "hours": 24, "chosen": "trees", "hypothesis_1": False},
+    ]
+    tables = reach_level.level_tables(earlier, choice)[2021]
+    assert [row["hours"] for row in tables["reach_level"]] == [12]
+    assert [row["hours"] for row in tables["reach_percentage"]] == [12]

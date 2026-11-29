@@ -8,7 +8,7 @@ which has the commands that get data, make the store and make the events.
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from chispa import config, front_chance, risk_live
+from chispa import config, front_chance, reach_live, reach_save, risk_live
 from chispa.evaluation import (
     advance,
     burn,
@@ -102,6 +102,16 @@ def update_front_chance() -> str:
     This is a step of `chispa update`, after the growth risk: it reads the files of that step.
     """
     return front_chance.update(lambda: datetime.now(UTC))
+
+
+def update_reach() -> str:
+    """Make the chance to come to an asset of each alert with a new first moment, and return one
+    line. This is a step of `chispa update`, after the growth risk: it reads the files of that
+    step. It first makes the saved trees if they are absent or of other settings.
+    """
+    return reach_live.update(
+        config.STORE_PATH, config.RAW_DIR, datetime.now(UTC), reach_save.refresh
+    )
 
 
 def run_burn(year: int, project: Callable[[], str]) -> None:

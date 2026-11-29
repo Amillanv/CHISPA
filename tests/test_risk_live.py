@@ -222,7 +222,7 @@ def test_alert_of_december_has_its_last_moment_in_a_window_that_starts_in_januar
 def test_alert_near_a_detection_of_an_earlier_alert_has_the_mark(tmp_path, monkeypatch):
     store = store_of(tmp_path, [EARLIER, VIIRS])
     at = AVAILABLE + timedelta(minutes=30)
-    found = risk_live.event_at(store, FIRST_ID + 1, at, layers())
+    found = risk_live.event_at(store, FIRST_ID + 1, at, layers().in_biome)
     assert found["issued"].tolist() == [FIRST_ID + 1]
     mark = risk_live.near_earlier(store, found, FIRST_ID + 1, layers())
     assert (mark["alert"], mark["hours_before"], mark["detections"]) == (FIRST_ID, 48.0, 1)
@@ -230,7 +230,7 @@ def test_alert_near_a_detection_of_an_earlier_alert_has_the_mark(tmp_path, monke
     assert 495 <= mark["distance_m"] <= 505
     assert mark["sensor_families"] == ["modis"]
     # The earlier alert itself has no detection before it.
-    first = risk_live.event_at(store, FIRST_ID, at - timedelta(days=2), layers())
+    first = risk_live.event_at(store, FIRST_ID, at - timedelta(days=2), layers().in_biome)
     assert risk_live.near_earlier(store, first, FIRST_ID, layers()) is None
     monkeypatch.setattr("chispa.config.RISK_NEAR_EARLIER_DAYS", 1)
     assert risk_live.near_earlier(store, found, FIRST_ID + 1, layers()) is None
@@ -250,7 +250,9 @@ def test_mark_gives_the_sensors_of_the_alert_that_it_names(tmp_path):
         available_at=T0 - timedelta(days=4) + timedelta(hours=3),
     )
     store = store_of(tmp_path, [other, EARLIER, VIIRS])
-    found = risk_live.event_at(store, FIRST_ID + 2, AVAILABLE + timedelta(minutes=30), layers())
+    found = risk_live.event_at(
+        store, FIRST_ID + 2, AVAILABLE + timedelta(minutes=30), layers().in_biome
+    )
     mark = risk_live.near_earlier(store, found, FIRST_ID + 2, layers())
     # The nearest is the alert of 2 days before. The answer has its detection and its sensor,
     # and it says that two earlier alerts are near.
@@ -266,7 +268,7 @@ def test_alert_that_did_not_start_in_the_biome_has_no_answer(tmp_path):
     store = store_of(tmp_path, [VIIRS])
     # The detection is at lat -17.5, and this biome ends at lat -17.
     outside = layers(south=-17.0)
-    found = risk_live.event_at(store, FIRST_ID, AVAILABLE + timedelta(minutes=30), outside)
+    found = risk_live.event_at(store, FIRST_ID, AVAILABLE + timedelta(minutes=30), outside.in_biome)
     assert found == risk_live.NOT_FIRST
 
 

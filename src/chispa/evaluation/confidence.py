@@ -116,10 +116,17 @@ def as_table(rows: list[dict], names: tuple[str, ...]) -> tuple[np.ndarray, np.n
 
 def separation(values: np.ndarray, matched: np.ndarray) -> float | None:
     """Return the probability that an event with a match has a larger value than one with none."""
+    found = full_auc(values, matched)
+    return None if found is None else round(found, 4)
+
+
+def full_auc(values: np.ndarray, matched: np.ndarray) -> float | None:
+    """Return `separation` with its full precision: a decision between two values reads it."""
     is_match = matched > 0
     ranks = stats.rankdata(values)
     higher = ranks[is_match].sum() - is_match.sum() * (is_match.sum() + 1) / 2
-    return share(higher, is_match.sum() * (~is_match).sum())
+    pairs = is_match.sum() * (~is_match).sum()
+    return float(higher / pairs) if pairs else None
 
 
 def top_tenth(values: np.ndarray) -> np.ndarray:
