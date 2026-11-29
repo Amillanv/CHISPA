@@ -12,7 +12,7 @@ from dotenv import load_dotenv
 
 from chispa import bucket, checks, config, forecast_checks, forecast_live, live, polls, watch
 from chispa.build import add_live, build_store
-from chispa.evaluation import pool, pool_rows
+from chispa.evaluation import scores
 from chispa.evaluation.report import write_summary, write_tables
 from chispa.evaluation.run import evaluate
 from chispa.fusion import LEVELS, fuse
@@ -84,7 +84,8 @@ def main(arguments: list[str] | None = None) -> None:
     risk = commands.add_parser("risk", help="Make the growth risk tables of each year with fires.")
     risk.add_argument("--test-run", action="store_true", help="Also score the test year.")
     commands.add_parser("reach-chance", help="Make the tables of the chance to reach an asset.")
-    commands.add_parser("pool", help="Make the rows that each model of an alert reads.")
+    for name, text in scores.COMMANDS.items():
+        commands.add_parser(name, help=text)
     forecast = commands.add_parser("forecast", help="Make the growth forecast of the fronts.")
     forecast.add_argument("--test-run", action="store_true", help="Also score the test years.")
     runs = forecast.add_mutually_exclusive_group()
@@ -124,9 +125,8 @@ def main(arguments: list[str] | None = None) -> None:
         checks.run_table(chosen.command, chosen.year)
     elif chosen.command in ("risk", "reach-chance"):
         checks.run_years(chosen.command, chosen.command == "risk" and chosen.test_run)
-    elif chosen.command == "pool":
-        rows = partial(pool_rows.year_rows, store_path=config.STORE_PATH, raw_dir=config.RAW_DIR)
-        print("\n".join(pool.write_years(rows, config.POOL_DIR)))
+    elif chosen.command in scores.COMMANDS:
+        print(scores.run(chosen.command))
     elif chosen.command == "forecast":
         forecast_checks.run(chosen.action, chosen.test_run)
     elif chosen.command == "images":

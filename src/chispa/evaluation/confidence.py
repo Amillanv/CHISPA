@@ -10,11 +10,10 @@ import sqlite3
 from pathlib import Path
 
 import numpy as np
-from scipy import stats
 
 from chispa import confidence, config
 from chispa.evaluation.match import Fields, Pairs
-from chispa.evaluation.report import full_auc, separation, share
+from chispa.evaluation.report import separation, share
 from chispa.evaluation.run import prepare
 from chispa.fusion import LEVELS
 from chispa.inputs import alert_detections, alert_inputs, alert_layers, alert_moments

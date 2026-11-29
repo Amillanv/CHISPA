@@ -15,7 +15,9 @@ LIVE += ("reach", "reach_live")
 # What a module of the folder `inputs` must not import: a model, a live step, the record or
 # the evaluation. A model imports the inputs, and not the other way.
 ABOVE = ("confidence", "risk", "severity", "reach", "front_chance", "forecast", "record")
-ABOVE += ("evaluation", "tools", "checks", "cli")
+ABOVE += ("evaluation", "tools", "checks", "cli", "parts")
+# What a part must not import: it reads rows only, and not the store, a source or the evaluation.
+NOT_FOR_A_PART = ("chispa.store", "chispa.sources", "chispa.evaluation", "sqlite3")
 
 
 def imports_of(path: Path) -> set[str]:
@@ -79,5 +81,17 @@ def test_the_modules_of_the_inputs_get_no_file_from_a_source():
         "download_year",
     }
     assert fetches_of("openmeteo.cover(raw, places, days)\ncursor.fetchmany(5)") == set()
-    for path in sorted((SRC / "inputs").glob("*.py")):
+    for path in [*sorted((SRC / "inputs").glob("*.py")), *sorted((SRC / "parts").glob("*.py"))]:
         assert not fetches_of(path.read_text()), path.name
+
+
+def test_a_part_reads_rows_only():
+    modules = sorted((SRC / "parts").glob("*.py"))
+    assert len(modules) >= 3  # The text of the folder, the shared module and one part or more.
+    for path in modules:
+        used = {
+            module
+            for module in imports_of(path)
+            if any(module.startswith(name) for name in NOT_FOR_A_PART)
+        }
+        assert not used, (path.name, sorted(used))

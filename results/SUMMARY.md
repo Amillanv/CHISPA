@@ -750,6 +750,21 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 | 24h_1000ha | night | 0.0148 |
 | 24h_1000ha | on_forest | -0.0143 |
 
+### 2019 scores
+
+Configuration `15245d74f775`, run on 2026-11-29.
+
+| part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| confidence | 30 minutes | 2019 | cross-validation by year | model | 5989 | 1023 | 0.1708 | 0.7313 | 754.2 | 1.3565 | 0.1301 |  |  |  |
+| confidence | 30 minutes | 2019 | cross-validation by year | percentage | 5593 | 910 | 0.1627 | 0.7069 | 892.7 | 1.0194 | 0.116 |  |  |  |
+| confidence | 30 minutes | 2019 | cross-validation by year | level of the fusion | 5989 | 1023 | 0.1708 | 0.579 |  |  |  |  |  |  |
+| confidence | 30 minutes | 2019 | cross-validation by year | number of detections | 5989 | 1023 | 0.1708 | 0.654 |  |  |  |  |  |  |
+| confidence | 24 hours | 2019 | cross-validation by year | model | 5608 | 876 | 0.1562 | 0.8082 | 695.9 | 1.2589 | 0.2352 |  |  |  |
+| confidence | 24 hours | 2019 | cross-validation by year | percentage | 5402 | 849 | 0.1572 | 0.803 | 828.6 | 1.0246 | 0.2385 |  |  |  |
+| confidence | 24 hours | 2019 | cross-validation by year | level of the fusion | 5608 | 876 | 0.1562 | 0.7231 |  |  |  |  |  |  |
+| confidence | 24 hours | 2019 | cross-validation by year | number of detections | 5608 | 876 | 0.1562 | 0.7722 |  |  |  |  |  |  |
+
 ## 2020 (year before the development year)
 
 ### 2020 forecast
@@ -1635,6 +1650,21 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 | 24h_1000ha | has_modis | 0.0056 |
 | 24h_1000ha | on_savanna | 0.0004 |
 | 24h_1000ha | has_viirs | -0.0004 |
+
+### 2020 scores
+
+Configuration `15245d74f775`, run on 2026-11-29.
+
+| part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| confidence | 30 minutes | 2020 | cross-validation by year | model | 6686 | 921 | 0.1378 | 0.7174 | 711.6 | 1.2944 | 0.1045 |  |  |  |
+| confidence | 30 minutes | 2020 | cross-validation by year | percentage | 5582 | 774 | 0.1387 | 0.706 | 794.6 | 0.9741 | 0.0978 |  |  |  |
+| confidence | 30 minutes | 2020 | cross-validation by year | level of the fusion | 6686 | 921 | 0.1378 | 0.5735 |  |  |  |  |  |  |
+| confidence | 30 minutes | 2020 | cross-validation by year | number of detections | 6686 | 921 | 0.1378 | 0.6234 |  |  |  |  |  |  |
+| confidence | 24 hours | 2020 | cross-validation by year | model | 6168 | 802 | 0.13 | 0.7983 | 637.0 | 1.259 | 0.2258 |  |  |  |
+| confidence | 24 hours | 2020 | cross-validation by year | percentage | 5350 | 755 | 0.1411 | 0.8029 | 716.5 | 1.0538 | 0.2455 |  |  |  |
+| confidence | 24 hours | 2020 | cross-validation by year | level of the fusion | 6168 | 802 | 0.13 | 0.7237 |  |  |  |  |  |  |
+| confidence | 24 hours | 2020 | cross-validation by year | number of detections | 6168 | 802 | 0.13 | 0.7511 |  |  |  |  |  |  |
 
 ## 2021 (year before the development year)
 
@@ -2610,6 +2640,21 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 | 24h_1000ha | has_viirs | -0.0036 |
 | 24h_1000ha | vpd_before_kpa_late | -0.001 |
 
+### 2021 scores
+
+Configuration `15245d74f775`, run on 2026-11-29.
+
+| part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| confidence | 30 minutes | 2021 | cross-validation by year | model | 3558 | 423 | 0.1189 | 0.7701 | 401.9 | 1.0524 | 0.1416 |  |  |  |
+| confidence | 30 minutes | 2021 | cross-validation by year | percentage | 2929 | 317 | 0.1082 | 0.7735 | 331.8 | 0.9554 | 0.1468 |  |  |  |
+| confidence | 30 minutes | 2021 | cross-validation by year | level of the fusion | 3558 | 423 | 0.1189 | 0.5832 |  |  |  |  |  |  |
+| confidence | 30 minutes | 2021 | cross-validation by year | number of detections | 3558 | 423 | 0.1189 | 0.607 |  |  |  |  |  |  |
+| confidence | 24 hours | 2021 | cross-validation by year | model | 3408 | 378 | 0.1109 | 0.7964 | 375.7 | 1.006 | 0.2105 |  |  |  |
+| confidence | 24 hours | 2021 | cross-validation by year | percentage | 2990 | 338 | 0.113 | 0.8212 | 362.7 | 0.9319 | 0.236 |  |  |  |
+| confidence | 24 hours | 2021 | cross-validation by year | level of the fusion | 3408 | 378 | 0.1109 | 0.6729 |  |  |  |  |  |  |
+| confidence | 24 hours | 2021 | cross-validation by year | number of detections | 3408 | 378 | 0.1109 | 0.705 |  |  |  |  |  |  |
+
 ## 2022 (year before the development year)
 
 ### 2022 forecast
@@ -3583,6 +3628,21 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 | 24h_1000ha | on_forest | -0.0223 |
 | 24h_1000ha | has_viirs | 0.0142 |
 | 24h_1000ha | on_savanna | 0.0084 |
+
+### 2022 scores
+
+Configuration `15245d74f775`, run on 2026-11-29.
+
+| part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| confidence | 30 minutes | 2022 | cross-validation by year | model | 2931 | 241 | 0.0822 | 0.8129 | 314.6 | 0.7661 | 0.1737 |  |  |  |
+| confidence | 30 minutes | 2022 | cross-validation by year | percentage | 2570 | 203 | 0.079 | 0.814 | 243.7 | 0.8329 | 0.1848 |  |  |  |
+| confidence | 30 minutes | 2022 | cross-validation by year | level of the fusion | 2931 | 241 | 0.0822 | 0.5868 |  |  |  |  |  |  |
+| confidence | 30 minutes | 2022 | cross-validation by year | number of detections | 2931 | 241 | 0.0822 | 0.5886 |  |  |  |  |  |  |
+| confidence | 24 hours | 2022 | cross-validation by year | model | 2872 | 227 | 0.079 | 0.8379 | 272.7 | 0.8325 | 0.2428 |  |  |  |
+| confidence | 24 hours | 2022 | cross-validation by year | percentage | 2619 | 216 | 0.0825 | 0.8463 | 242.7 | 0.8901 | 0.2544 |  |  |  |
+| confidence | 24 hours | 2022 | cross-validation by year | level of the fusion | 2872 | 227 | 0.079 | 0.6777 |  |  |  |  |  |  |
+| confidence | 24 hours | 2022 | cross-validation by year | number of detections | 2872 | 227 | 0.079 | 0.706 |  |  |  |  |  |  |
 
 ## 2023 (development year)
 
@@ -5030,6 +5090,21 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 | 24h_1000ha | has_viirs | -0.0016 |
 | 24h_1000ha | abi_scans_log | 0.0008 |
 
+### 2023 scores
+
+Configuration `15245d74f775`, run on 2026-11-29.
+
+| part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| confidence | 30 minutes | 2023 | cross-validation by year | model | 5568 | 237 | 0.0426 | 0.7829 | 700.4 | 0.3384 | -0.0422 |  |  |  |
+| confidence | 30 minutes | 2023 | cross-validation by year | percentage | 2811 | 196 | 0.0697 | 0.7719 | 280.0 | 0.6999 | 0.0977 |  |  |  |
+| confidence | 30 minutes | 2023 | cross-validation by year | level of the fusion | 5568 | 237 | 0.0426 | 0.6081 |  |  |  |  |  |  |
+| confidence | 30 minutes | 2023 | cross-validation by year | number of detections | 5568 | 237 | 0.0426 | 0.6234 |  |  |  |  |  |  |
+| confidence | 24 hours | 2023 | cross-validation by year | model | 4925 | 210 | 0.0426 | 0.8683 | 517.8 | 0.4056 | 0.134 |  |  |  |
+| confidence | 24 hours | 2023 | cross-validation by year | percentage | 2771 | 191 | 0.0689 | 0.86 | 283.7 | 0.6733 | 0.1941 |  |  |  |
+| confidence | 24 hours | 2023 | cross-validation by year | level of the fusion | 4925 | 210 | 0.0426 | 0.7836 |  |  |  |  |  |  |
+| confidence | 24 hours | 2023 | cross-validation by year | number of detections | 4925 | 210 | 0.0426 | 0.7876 |  |  |  |  |  |  |
+
 ### 2023 severity
 
 Configuration `ff28cb069294`, run on 2026-11-23.
@@ -6422,6 +6497,29 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 | 24h_1000ha | vpd_before_kpa_late | 0.0028 |
 | 24h_1000ha | abi_night_scans_log | -0.0021 |
 
+### 2024 scores
+
+Configuration `15245d74f775`, run on 2026-11-29.
+
+| part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| confidence | 30 minutes | 2024 | cross-validation by year | model | 4118 | 398 | 0.0966 | 0.7576 | 406.8 | 0.9784 | 0.0719 |  |  |  |
+| confidence | 30 minutes | 2024 | cross-validation by year | percentage | 3181 | 333 | 0.1047 | 0.7445 | 252.3 | 1.3201 | 0.059 |  |  |  |
+| confidence | 30 minutes | 2024 | cross-validation by year | level of the fusion | 4118 | 398 | 0.0966 | 0.5803 |  |  |  |  |  |  |
+| confidence | 30 minutes | 2024 | cross-validation by year | number of detections | 4118 | 398 | 0.0966 | 0.5715 |  |  |  |  |  |  |
+| confidence | 24 hours | 2024 | cross-validation by year | model | 3824 | 339 | 0.0887 | 0.7905 | 333.3 | 1.0171 | 0.1654 |  |  |  |
+| confidence | 24 hours | 2024 | cross-validation by year | percentage | 3071 | 303 | 0.0987 | 0.7914 | 229.3 | 1.3215 | 0.1679 |  |  |  |
+| confidence | 24 hours | 2024 | cross-validation by year | level of the fusion | 3824 | 339 | 0.0887 | 0.669 |  |  |  |  |  |  |
+| confidence | 24 hours | 2024 | cross-validation by year | number of detections | 3824 | 339 | 0.0887 | 0.6731 |  |  |  |  |  |  |
+| confidence | 30 minutes | 2019 to 2024 | cross-validation by year | model | 28850 | 3243 | 0.1124 | 0.762 | 3289.5 | 0.9859 | -0.0422 | 0.3384 | 1.3565 | a rank |
+| confidence | 30 minutes | 2019 to 2024 | cross-validation by year | percentage | 22666 | 2733 | 0.1206 | 0.7528 | 2795.1 | 0.9778 | 0.059 | 0.6999 | 1.3201 | a percentage |
+| confidence | 30 minutes | 2019 to 2024 | cross-validation by year | level of the fusion | 28850 | 3243 | 0.1124 | 0.5851 |  |  |  |  |  |  |
+| confidence | 30 minutes | 2019 to 2024 | cross-validation by year | number of detections | 28850 | 3243 | 0.1124 | 0.6113 |  |  |  |  |  |  |
+| confidence | 24 hours | 2019 to 2024 | cross-validation by year | model | 26805 | 2832 | 0.1057 | 0.8166 | 2832.4 | 0.9999 | 0.134 | 0.4056 | 1.259 | a rank |
+| confidence | 24 hours | 2019 to 2024 | cross-validation by year | percentage | 22203 | 2652 | 0.1194 | 0.8208 | 2663.5 | 0.9957 | 0.1679 | 0.6733 | 1.3215 | a percentage |
+| confidence | 24 hours | 2019 to 2024 | cross-validation by year | level of the fusion | 26805 | 2832 | 0.1057 | 0.7083 |  |  |  |  |  |  |
+| confidence | 24 hours | 2019 to 2024 | cross-validation by year | number of detections | 26805 | 2832 | 0.1057 | 0.7325 |  |  |  |  |  |  |
+
 ### 2024 severity
 
 Configuration `ff28cb069294`, run on 2026-11-23.
@@ -7742,6 +7840,21 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 | 24h_1000ha | vpd_before_kpa_late | 0.0101 |
 | 24h_1000ha | has_viirs | -0.0011 |
 
+### 2025 scores
+
+Configuration `15245d74f775`, run on 2026-11-29.
+
+| part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| confidence | 30 minutes | 2025 | comparison | model | 1537 | 149 | 0.0969 | 0.8195 | 182.3 | 0.8172 | 0.1798 |  |  |  |
+| confidence | 30 minutes | 2025 | comparison | percentage | 1515 | 139 | 0.0917 | 0.8181 | 154.8 | 0.8979 | 0.1779 |  |  |  |
+| confidence | 30 minutes | 2025 | comparison | level of the fusion | 1537 | 149 | 0.0969 | 0.635 |  |  |  |  |  |  |
+| confidence | 30 minutes | 2025 | comparison | number of detections | 1537 | 149 | 0.0969 | 0.6106 |  |  |  |  |  |  |
+| confidence | 24 hours | 2025 | comparison | model | 1510 | 138 | 0.0914 | 0.8724 | 166.6 | 0.8285 | 0.3082 |  |  |  |
+| confidence | 24 hours | 2025 | comparison | percentage | 1507 | 138 | 0.0916 | 0.8737 | 157.2 | 0.8776 | 0.31 |  |  |  |
+| confidence | 24 hours | 2025 | comparison | level of the fusion | 1510 | 138 | 0.0914 | 0.7391 |  |  |  |  |  |  |
+| confidence | 24 hours | 2025 | comparison | number of detections | 1510 | 138 | 0.0914 | 0.7484 |  |  |  |  |  |  |
+
 ### 2025 severity
 
 Configuration `a84ef20c2e1b`, run on 2026-11-23.
@@ -8275,6 +8388,21 @@ Configuration `1814951a61f2`, run on 2026-11-28.
 | 24 | 10.0 | 746 | 96 | 78.1 | 0.8372 | 0.9014 | 0.368 | 1.2295 | True | True | True | True |
 | 24 | 100.0 | 746 | 38 | 31.0 | 0.8288 | 0.9326 | 0.4244 | 1.2244 | True | True | True | True |
 | 24 | 1000.0 | 746 | 13 | 10.0 | 0.8042 | 0.9702 | 0.4022 | 1.3026 | False | True | True |  |
+
+### 2026 scores
+
+Configuration `15245d74f775`, run on 2026-11-29.
+
+| part | model | year | role | value | rows | yes | base_rate | auc | expected | observed_to_expected | brier_skill | level_smallest_year | level_largest_year | answer |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| confidence | 30 minutes | 2026 | comparison | model | 754 | 107 | 0.1419 | 0.8447 | 97.6 | 1.0967 | 0.2224 |  |  |  |
+| confidence | 30 minutes | 2026 | comparison | percentage | 747 | 104 | 0.1392 | 0.8432 | 84.0 | 1.2385 | 0.2037 |  |  |  |
+| confidence | 30 minutes | 2026 | comparison | level of the fusion | 754 | 107 | 0.1419 | 0.6462 |  |  |  |  |  |  |
+| confidence | 30 minutes | 2026 | comparison | number of detections | 754 | 107 | 0.1419 | 0.6459 |  |  |  |  |  |  |
+| confidence | 24 hours | 2026 | comparison | model | 732 | 92 | 0.1257 | 0.9035 | 91.8 | 1.002 | 0.3768 |  |  |  |
+| confidence | 24 hours | 2026 | comparison | percentage | 730 | 92 | 0.126 | 0.9035 | 82.7 | 1.1129 | 0.3689 |  |  |  |
+| confidence | 24 hours | 2026 | comparison | level of the fusion | 732 | 92 | 0.1257 | 0.8091 |  |  |  |  |  |  |
+| confidence | 24 hours | 2026 | comparison | number of detections | 732 | 92 | 0.1257 | 0.8615 |  |  |  |  |  |  |
 
 Limits of these results:
 

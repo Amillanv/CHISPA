@@ -1,0 +1,9 @@
+part,model,year,role,value,rows,yes,base_rate,auc,expected,observed_to_expected,brier_skill,level_smallest_year,level_largest_year,answer
+confidence,30 minutes,2021,cross-validation by year,model,3558,423,0.1189,0.7701,401.9,1.0524,0.1416,,,
+confidence,30 minutes,2021,cross-validation by year,percentage,2929,317,0.1082,0.7735,331.8,0.9554,0.1468,,,
+confidence,30 minutes,2021,cross-validation by year,level of the fusion,3558,423,0.1189,0.5832,,,,,,
+confidence,30 minutes,2021,cross-validation by year,number of detections,3558,423,0.1189,0.607,,,,,,
+confidence,24 hours,2021,cross-validation by year,model,3408,378,0.1109,0.7964,375.7,1.006,0.2105,,,
+confidence,24 hours,2021,cross-validation by year,percentage,2990,338,0.113,0.8212,362.7,0.9319,0.236,,,
+confidence,24 hours,2021,cross-validation by year,level of the fusion,3408,378,0.1109,0.6729,,,,,,
+confidence,24 hours,2021,cross-validation by year,number of detections,3408,378,0.1109,0.705,,,,,,

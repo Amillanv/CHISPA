@@ -11,9 +11,9 @@ from pathlib import Path
 import numpy as np
 
 from chispa import config
-from chispa.evaluation.confidence import full_auc
 from chispa.evaluation.reach_chance import BASELINES, MODEL, year_values
 from chispa.evaluation.reach_rows import arrival_table, reach_rows
+from chispa.evaluation.report import full_auc
 
 Tables = dict[str, list[dict]]
 # The AUC of all rows, and of the rows with a mapped fire and no answer before the moment.

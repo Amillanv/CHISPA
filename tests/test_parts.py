@@ -1,0 +1,76 @@
+"""Tests of the parts of an alert and of their saved files, with cases small enough for paper."""
+
+import numpy as np
+
+from chispa.parts import confidence
+from chispa.parts import fit as models
+
+
+def row(moment: str, size_ha: float, known: bool = False, **inputs: float) -> dict:
+    """A row of the pool with each input of the confidence at 0, but those of the test."""
+    found = dict.fromkeys(confidence.names("24"), 0.0) | inputs
+    found |= {"moment_h": moment, "size_ha": size_ha, "known": known, "only_inpe_goes": False}
+    return found
+
+
+def test_question_of_the_confidence_has_the_inputs_of_each_moment():
+    # The second moment has the two inputs that need a later pass.
+    first, later = confidence.names("0"), confidence.names("24")
+    assert (len(first), len(later)) == (34, 36)
+    assert set(later) - set(first) == {"extent_km_log", "has_advance"}
+    # The calendar and the fire power are not inputs: the weather and the hours replaced them.
+    assert not {"season_sin", "power_log"} & set(later)
+    asked = confidence.question()
+    assert (asked["part"], asked["unit"]) == ("confidence", "alert")
+    assert asked["inputs"]["0"] == first
+
+
+def test_confidence_learns_only_from_the_alerts_of_its_condition(monkeypatch):
+    monkeypatch.setattr("chispa.config.EVAL_MIN_FIRE_HA", 10.0)
+    monkeypatch.setattr("chispa.config.CONFIDENCE_PENALTY", 0.001)
+    # 20 alerts at 30 minutes. A fire of 10 hectares or more came for the alerts with many
+    # detections. Two more alerts are on a known fire: the question is not for them.
+    rows = [row("0", 50.0 if i % 2 else 0.0, detections_log=float(i % 2)) for i in range(20)]
+    rows += [row("0", 500.0, known=True), row("0", 0.0, known=True)]
+    rows += [row("24", 9.0, detections_log=1.0), row("24", 0.0)]
+    assert len(confidence.asked(rows, "0")) == 20
+    assert confidence.outcomes(confidence.asked(rows, "24")).tolist() == [0.0, 0.0]
+    fitted = confidence.fit(rows)
+    model = fitted["models"]["0"]
+    assert model["base_rate"] == 0.5 and len(model["reference"]) == 20
+    value = confidence.values(fitted, [row("0", 0.0, detections_log=1.0), row("0", 0.0)], "0")
+    assert value[0] > 0.9 and value[1] < 0.1
+    # A row of an alert of now has its inputs in one field.
+    live = {"inputs": row("0", 0.0, detections_log=1.0)}
+    assert confidence.values(fitted, [live], "0")[0] == value[0]
+
+
+def test_factor_of_an_alert_reads_only_the_outcomes_that_are_known(monkeypatch):
+    monkeypatch.setattr("chispa.config.RISK_RECALIBRATION_DELAY_DAYS", 1)
+    monkeypatch.setattr("chispa.config.RISK_RECALIBRATION_WINDOW_DAYS", 1000)
+    monkeypatch.setattr("chispa.config.RISK_RECALIBRATION_PRIOR", 1.0)
+    day = 86_400.0
+    # Four older alerts on the days 0 to 3, each with the value 0.5. One had the outcome.
+    past = {"time": np.array([0.0, day, 2 * day, 3 * day]), "value": np.full(4, 0.5)}
+    past |= {"large": np.array([1.0, 0.0, 0.0, 0.0])}
+    # On the day 10 each outcome is known: (1 + 1) / (2 + 1). The odds 1 become 2/3.
+    factor = confidence.factors(np.array([10 * day]), past)
+    assert np.isclose(factor[0], 2 / 3)
+    assert np.isclose(confidence.recalibrate(np.array([0.5]), factor)[0], 0.4)
+    # On the day 2 only the alerts of the days 0 and 1 are known: (1 + 1) / (1 + 1).
+    assert confidence.factors(np.array([2 * day]), past)[0] == 1.0
+
+
+def test_live_answer_uses_a_file_only_with_the_mark_of_the_question_of_now(tmp_path, monkeypatch):
+    monkeypatch.setattr("chispa.config.MODELS_DIR", tmp_path)
+    asked = {"part": "confidence", "inputs": ["x"], "config": {"EVAL_MIN_FIRE_HA": 10.0}}
+    assert models.load("confidence", asked) is None
+    path = models.save("confidence", {"models": {"0": {"weights": [1.0]}}}, asked)
+    assert path == tmp_path / "confidence.json"
+    assert models.load("confidence", asked)["models"] == {"0": {"weights": [1.0]}}
+    # A change of an input or of a value of the configuration makes the file old.
+    assert models.load("confidence", asked | {"inputs": ["x", "y"]}) is None
+    assert models.load("confidence", asked | {"config": {"EVAL_MIN_FIRE_HA": 5.0}}) is None
+    # The file of a different part stays as it is.
+    models.save("size", {"models": {}}, {"part": "size"})
+    assert models.load("confidence", asked) is not None

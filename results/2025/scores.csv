@@ -1,0 +1,9 @@
+part,model,year,role,value,rows,yes,base_rate,auc,expected,observed_to_expected,brier_skill,level_smallest_year,level_largest_year,answer
+confidence,30 minutes,2025,comparison,model,1537,149,0.0969,0.8195,182.3,0.8172,0.1798,,,
+confidence,30 minutes,2025,comparison,percentage,1515,139,0.0917,0.8181,154.8,0.8979,0.1779,,,
+confidence,30 minutes,2025,comparison,level of the fusion,1537,149,0.0969,0.635,,,,,,
+confidence,30 minutes,2025,comparison,number of detections,1537,149,0.0969,0.6106,,,,,,
+confidence,24 hours,2025,comparison,model,1510,138,0.0914,0.8724,166.6,0.8285,0.3082,,,
+confidence,24 hours,2025,comparison,percentage,1507,138,0.0916,0.8737,157.2,0.8776,0.31,,,
+confidence,24 hours,2025,comparison,level of the fusion,1510,138,0.0914,0.7391,,,,,,
+confidence,24 hours,2025,comparison,number of detections,1510,138,0.0914,0.7484,,,,,,

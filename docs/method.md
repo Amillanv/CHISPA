@@ -3373,6 +3373,61 @@ Limits:
 - A pixel of the fire that CHISPA does not have yet is not in the facts: an alert can be at a group, and the answer
   can give it a rank.
 
+### 11.39 The parts from the pool: the confidence
+
+This section is the first part in the form of section 7.4, rule 2. `parts/confidence.py` has the part: its question,
+its fit and its values. `chispa fit` fits it from the pool and saves it in `data/models/confidence.json`. `chispa
+scores` makes the table `scores` of each year (`evaluation/scores.py`): each later part gets rows in the same table,
+with the same columns. The file of a part has a mark of its question: the names of the inputs, the condition, the
+outcome, the years of the fit and the values of `config.py` that the part reads. A change of one part makes only
+its own file old.
+
+The question: for an alert at 30 minutes and at 24 hours after its first detection, with the inputs of its row,
+what is the chance of a new fire of 10 hectares or more, if the alert is not on a known fire?
+
+The rules:
+
+1. The model, its inputs, the recalibration and the three conditions of a percentage are those of the growth risk
+   for 10 hectares (sections 11.21, 11.22 and 11.24): a logistic regression for each moment, with 34 inputs at
+   30 minutes and 36 at 24 hours. No rule and no input changed for this part.
+2. The rows are those of the pool. The weights come from 2019 to 2024. Each of those six years gets its values
+   from the model of the other five years. 2025 and 2026 to 1 September get the model of the six years: a
+   comparison, not a test, because the parts saw those alerts before.
+3. An alert with only GOES rows of INPE gets a rank and no percentage (section 11.24, rule 1). In the factor, the
+   value of an older alert is from a model that did not learn from its year.
+4. The baselines are the level of the fusion at the moment and the number of detections.
+
+What we expected, written in `PLAN.md` on 2026-11-29 before the first run: (1) in each of the six years, the AUC
+of the model is larger than that of each baseline; (2) the mean AUC of the six years is not farther than 0.02
+from 0.7918 at 30 minutes and 0.8497 at 24 hours, the values of section 11.24; (3) the three conditions are true
+at the two moments; (4) in 2025 and in 2026 the Brier skill score is more than 0, and observed to expected is
+from 0.5 to 2.
+
+The result (table `scores` of 2019 to 2026, 2026-11-29). The outcome has the errors of the map (section 11.5).
+
+| Model | Alerts, and with a new fire | Mean AUC: model, level, detections | Percentage: came, and expected | In one year | Smallest Brier skill score | Answer |
+|---|---|---|---|---|---|---|
+| 30 minutes | 28 850, 3243 | 0.7620, 0.5851, 0.6113 | 2733 for 2795.1: 0.9778 | 0.6999 to 1.3201 | 0.0590 | a percentage |
+| 24 hours | 26 805, 2832 | 0.8166, 0.7083, 0.7325 | 2652 for 2663.5: 0.9957 | 0.6733 to 1.3215 | 0.1679 | a percentage |
+
+- (1) is true: the AUC of the model is larger than that of each baseline in each of the six years, at the two
+  moments. The smallest difference of a year is 0.0360, at 24 hours in 2019 against the number of detections.
+- (2) is false: the mean AUC is 0.0298 below the value of section 11.24 at 30 minutes, and 0.0331 below it at
+  24 hours. The six years have 2019 and 2020, which the mean of section 11.24 did not have: 0.7313 and 0.7174 at
+  30 minutes. For the percentage in 2021 to 2024, the AUC of a year is not farther than 0.0100 from that of
+  section 11.24 at 30 minutes (tables `risk_recalibrated`).
+- (3) is true. Before the recalibration it is false at the two moments: in 2023 observed to expected is 0.3384
+  and 0.4056 (the rows with the value `model`).
+- (4) is true. At 30 minutes: 139 alerts with a new fire for 154.8 expected in 2025 (Brier skill score 0.1779),
+  and 104 for 84.0 in 2026 (0.2037). At 24 hours: 138 for 157.2 (0.3100), and 92 for 82.7 (0.3689).
+- The AUC of the model in the comparison years: 0.8195 and 0.8447 at 30 minutes, 0.8724 and 0.9035 at 24 hours.
+
+- No alert gives this value yet: the event record has the rank of section 11.15 until the live answer of this
+  part is built (`PLAN.md`). Its test is the alerts from 2 September 2026 and the saved live answers.
+- The limits of sections 11.21 and 11.24 are also limits of this part: the label is the final size in the map, a
+  live alert does not have the mark of the map, and the factor reads outcomes as if a map gave them after 60 days.
+- The years before August 2022 have GOES detections only from INPE. The part has satellite sources only.
+
 ## 12. Agent and MCP rules
 
 ### 12.1 Tools
