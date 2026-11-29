@@ -268,6 +268,17 @@ Checked 2026-11-27 with live requests, for the weather forecast that we had at a
   `ecmwf_ifs` gave each hour of 2026-11-21 to 2026-11-26. The growth risk of a live alert reads such days only if
   ERA5-Land does not have them (`docs/method.md` section 11.35).
 
+Checked 2026-11-29 with the requests of the weather test (`docs/method.md` section 11.46, `chispa fetch openmeteo`):
+
+- The archive API with `models=ecmwf_ifs` gave each hour of the five fields for each day that we asked for, from
+  2024-12-02 to 2026-11-20: 85 requests with 2985 positions in all, and 92.0 MB. A request had 40 positions or
+  fewer, and the days of one month.
+- With a pause of 6 seconds between two requests, no request got a refusal (the status 429). The 48 requests
+  of 2025 needed 352 seconds.
+- Two connections dropped in those requests: one reset, and one with no answer in 120 seconds. The same
+  request got its answer in the next run. Thus the fetch sends a request a maximum of 3 times.
+- The files are in `data/raw/openmeteo` on the computer of the test, and not in the bucket.
+
 ### 8.5 MapBiomas Fogo
 
 Checked 2026-11-19 against the MapBiomas pages, the method document for Collection 5.1 and Alencar et al. 2022.

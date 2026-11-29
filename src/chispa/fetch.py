@@ -10,6 +10,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from chispa import config
+from chispa.evaluation import forecast_weather
 from chispa.grid import layer_grid, pantanal_grid
 from chispa.sources import (
     border,
@@ -30,7 +31,7 @@ from chispa.sources import (
 )
 
 YEAR_SOURCES = ("firms", "goes", "goes_mask", "inpe", "passes", "scars", "burnday", "landcover")
-YEAR_SOURCES += ("weather", "burned", "monitor")
+YEAR_SOURCES += ("weather", "burned", "monitor", "openmeteo")
 FIXED_SOURCES = ("border", "protected", "settlements", "buildings", "osm")
 
 
@@ -60,6 +61,8 @@ def run(source: str, year: int | None, setting: Callable[[str], str]) -> list[Pa
     if source in ("burnday", "weather", "burned"):
         module = {"burnday": burnday, "weather": weather, "burned": burned}[source]
         return module.download_year(year, setting("EE_PROJECT"), raw_dir)
+    if source == "openmeteo":  # The hours of IFS for the fronts of a year: the weather test.
+        return forecast_weather.fetch(year, config.STORE_PATH, raw_dir)
     if source in ("border", "osm"):
         return osm.download(raw_dir) if source == "osm" else [border.download(raw_dir)]
     if year == config.GOES_GAP_START.year:

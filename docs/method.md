@@ -212,13 +212,15 @@ form: its section says which, and `PLAN.md` has the steps that bring each part t
    cross-validation by year in those years. Each part is compared on the same rows of 2025 and of 2026 to
    1 September. The parts saw those alerts before, thus the comparison is not a new test. The test is the
    alerts from 2 September 2026, with the hypothesis first, and the saved live answers: no model has read them.
-   Sections 11.39 to 11.43 have the parts of the pool. Before 2026-11-29 a part had the form of its
+   Sections 11.39 to 11.42 have the parts of the pool, and sections 11.43 to 11.45 their answer file, the
+   engine and the scores of the saved answers. Before 2026-11-29 a part had the form of its
    section: 2023 to train, 2024 to tune and 2025 to test (sections 11.14 and 11.15), a cross-validation by
    year on 2019 to 2025 with a test on 2026 (section 11.21), or the rules from 2019 to 2024 with one year left
    out in turn, and one test on 2025 and 2026 (section 11.26).
 3. The inputs in time. An input is permitted only as it existed at the moment, and from the source that the fit
    read. The map of a year is an input only from the month when it comes. The weather is an input only to the
-   last day that its source had. The burn scar map can be the label for training. The map of the year of an
+   last day that its source had. One exception has a test: the IFS model stands in for ERA5-Land for the newest
+   days of a live look (section 11.46). The burn scar map can be the label for training. The map of the year of an
    alert is never an input. A row of the pool reads the ten newest annual maps of burned ground that existed
    on its day: before 1 July, the newest is that of two years before. It reads the land cover of two years
    before (`inputs/alert_layers.py`, `maps_on`).
@@ -3054,6 +3056,48 @@ The rule that stays, written before the run:
   and for a look. That needs the hours of IFS for the fronts of 2019 to 2024: the owner decides, because the
   free API gives them only in some days (`PLAN.md`).
 - The rows of `ifs` are measures, not statements. They say what a fit on IFS can expect.
+
+The result (table `forecast_weather` of 2025 and of 2026, 2026-11-29). The command ran one time: the two
+statements are true. Each front of the table `forecast` has its weather in the three sets: 630 and 560 fronts
+of 3 pixels or more at 12 hours, and 478 and 420 at 24 hours. The rows of `era5_land` are those of the table
+`forecast`. An AUC is the mean of the two years, from the values of the table with 4 decimals.
+
+| Question | Hours | `era5_land` | `ifs` | `live_rule` | Came, and expected by `live_rule` |
+|---|---|---|---|---|---|
+| New ground | 12 | 0.84425 | 0.84305 | 0.84405 | 230 for 266.1 |
+| New ground | 24 | 0.78930 | 0.78755 | 0.78860 | 289 for 346.1 |
+| Large growth | 12 | 0.85045 | 0.84635 | 0.85075 | 91 for 99.8 |
+| Large growth | 24 | 0.84515 | 0.84875 | 0.84680 | 134 for 169.1 |
+| Sector | 12 | 0.86410 | 0.86435 | 0.86510 | 511 for 601.7 |
+| Sector | 24 | 0.81305 | 0.81290 | 0.81330 | 745 for 946.8 |
+
+- Statement 1 is true. For new ground, the mean AUC of `live_rule` is lower than that of `era5_land` by 0.0002
+  at 12 hours and by 0.0007 at 24 hours. The margin is 0.01.
+- Statement 2 is true. The Brier skill score of `live_rule` is 0.1353 to 0.3161 in the 12 cells of year,
+  question and hours.
+- With `ifs`, the mean AUC of new ground is lower than that of `era5_land` by 0.00120 and by 0.00175.
+- The level does not change: with `era5_land` the chances of new ground expect 267.3 and 348.3 fronts. Each set
+  expects more fronts with new ground than came.
+- With `live_rule`, the stated chance of new ground is different by more than 0.10 for 5 of 1190 fronts at
+  12 hours, and for 0 of 898 at 24 hours. With `ifs`: 10 of 1190, and 0 of 898.
+- The direction is in 45 degrees of the new pixels for 79 of 157 fronts at 12 hours with `era5_land`, for 81 with
+  `ifs` and for 79 with `live_rule`. At 24 hours: 97, 97 and 99 of 226.
+- The fronts of 1 or 2 pixels are not in the statements. For new ground at 12 hours, their AUC with `live_rule`
+  is 0.7983 and 0.8021 in the two years, against 0.8060 and 0.8034 with `era5_land`. At 24 hours: 0.7318 and
+  0.7462, against 0.7328 and 0.7462.
+
+Thus the first rule stays: ERA5-Land is the weather of the forecast, and IFS is its stand-in for the days that
+ERA5-Land does not have yet.
+
+- The trees are those of ERA5-Land in each set. The test does not say what trees that learn from IFS do: no fit
+  on IFS exists. `PLAN.md` has the requests that such a fit needs.
+- `live_rule` has IFS for the day of the look and for the 6 days before it. A live look has ERA5-Land to its
+  last day on disk: that can be more days or fewer.
+- The IFS of the test is that of the archive on 2026-11-29. A live look gets the values of its day, and an
+  answer for a recent day can change (`docs/sources.md` section 8.4).
+- This is one comparison, on 1190 fronts of 3 pixels or more at 12 hours. We did not measure how much a
+  difference of 0.001 changes by chance. The two years were test years of the forecast before.
+- The test has satellite sources only.
 
 ## 12. Agent and MCP rules
 

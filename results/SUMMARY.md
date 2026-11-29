@@ -3395,6 +3395,49 @@ Configuration `af9e040fd8d0`, run on 2026-11-27.
 | 12 | 72 | 1736 | 0.3403 | 46 | 512 | 53 | 941 | 57 | 1211 |
 | 24 | 97 | 3207 | 0.375 | 65 | 627 | 76 | 1583 | 84 | 2059 |
 
+### 2025 forecast_weather
+
+Configuration `d6e49ae5d4e4`, run on 2026-11-29.
+
+| weather | question | hours | size | rows | rows_in_forecast | positive | auc | expected | brier_skill | changed_010 | fronts_with_direction | in_45 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| era5_land | new_ground | 12 | 3 or more | 630 | 630 | 101 | 0.8706 | 128.9 | 0.3191 |  |  |  |
+| ifs | new_ground | 12 | 3 or more | 630 | 630 | 101 | 0.8678 | 126.7 | 0.3189 | 6 |  |  |
+| live_rule | new_ground | 12 | 3 or more | 630 | 630 | 101 | 0.8686 | 127.9 | 0.3161 | 5 |  |  |
+| era5_land | new_ground | 12 | 1 or 2 | 801 | 801 | 44 | 0.806 | 47.8 | 0.1403 |  |  |  |
+| ifs | new_ground | 12 | 1 or 2 | 801 | 801 | 44 | 0.798 | 46.2 | 0.1321 | 1 |  |  |
+| live_rule | new_ground | 12 | 1 or 2 | 801 | 801 | 44 | 0.7983 | 47.4 | 0.1401 | 1 |  |  |
+| era5_land | new_ground | 24 | 3 or more | 478 | 478 | 127 | 0.8111 | 172.6 | 0.2805 |  |  |  |
+| ifs | new_ground | 24 | 3 or more | 478 | 478 | 127 | 0.8067 | 170.1 | 0.2788 | 0 |  |  |
+| live_rule | new_ground | 24 | 3 or more | 478 | 478 | 127 | 0.8094 | 171.3 | 0.2787 | 0 |  |  |
+| era5_land | new_ground | 24 | 1 or 2 | 590 | 590 | 55 | 0.7328 | 78.5 | 0.1185 |  |  |  |
+| ifs | new_ground | 24 | 1 or 2 | 590 | 590 | 55 | 0.7339 | 76.2 | 0.1207 | 0 |  |  |
+| live_rule | new_ground | 24 | 1 or 2 | 590 | 590 | 55 | 0.7318 | 77.3 | 0.1204 | 0 |  |  |
+| era5_land | large_growth | 12 | 3 or more | 630 | 630 | 44 | 0.8644 | 49.7 | 0.1808 |  |  |  |
+| ifs | large_growth | 12 | 3 or more | 630 | 630 | 44 | 0.8605 | 47.4 | 0.1792 | 7 |  |  |
+| live_rule | large_growth | 12 | 3 or more | 630 | 630 | 44 | 0.865 | 48.5 | 0.1796 | 3 |  |  |
+| era5_land | large_growth | 12 | 1 or 2 | 801 | 801 | 10 | 0.9503 | 11.4 | 0.1061 |  |  |  |
+| ifs | large_growth | 12 | 1 or 2 | 801 | 801 | 10 | 0.9521 | 10.6 | 0.1021 | 0 |  |  |
+| live_rule | large_growth | 12 | 1 or 2 | 801 | 801 | 10 | 0.9474 | 11.2 | 0.1036 | 0 |  |  |
+| era5_land | large_growth | 24 | 3 or more | 478 | 478 | 55 | 0.8601 | 84.9 | 0.2207 |  |  |  |
+| ifs | large_growth | 24 | 3 or more | 478 | 478 | 55 | 0.8601 | 82.9 | 0.2199 | 11 |  |  |
+| live_rule | large_growth | 24 | 3 or more | 478 | 478 | 55 | 0.8573 | 84.2 | 0.2131 | 7 |  |  |
+| era5_land | large_growth | 24 | 1 or 2 | 590 | 590 | 13 | 0.898 | 21.7 | 0.1086 |  |  |  |
+| ifs | large_growth | 24 | 1 or 2 | 590 | 590 | 13 | 0.8795 | 19.9 | 0.1106 | 2 |  |  |
+| live_rule | large_growth | 24 | 1 or 2 | 590 | 590 | 13 | 0.8716 | 21.2 | 0.1012 | 1 |  |  |
+| era5_land | sector | 12 | 3 or more | 5040 | 5040 | 233 | 0.8847 | 294.0 | 0.1821 |  | 72 | 41 |
+| ifs | sector | 12 | 3 or more | 5040 | 5040 | 233 | 0.8846 | 278.7 | 0.1831 | 28 | 72 | 40 |
+| live_rule | sector | 12 | 3 or more | 5040 | 5040 | 233 | 0.884 | 284.9 | 0.1802 | 18 | 72 | 40 |
+| era5_land | sector | 12 | 1 or 2 | 6408 | 6408 | 69 | 0.8431 | 87.5 | 0.0523 |  | 22 | 11 |
+| ifs | sector | 12 | 1 or 2 | 6408 | 6408 | 69 | 0.8434 | 79.9 | 0.0555 | 6 | 22 | 10 |
+| live_rule | sector | 12 | 1 or 2 | 6408 | 6408 | 69 | 0.8382 | 84.1 | 0.0536 | 1 | 22 | 9 |
+| era5_land | sector | 24 | 3 or more | 3824 | 3824 | 328 | 0.8275 | 483.3 | 0.1442 |  | 97 | 46 |
+| ifs | sector | 24 | 3 or more | 3824 | 3824 | 328 | 0.8261 | 456.0 | 0.1565 | 36 | 97 | 48 |
+| live_rule | sector | 24 | 3 or more | 3824 | 3824 | 328 | 0.8269 | 463.7 | 0.1511 | 27 | 97 | 47 |
+| era5_land | sector | 24 | 1 or 2 | 4720 | 4720 | 95 | 0.7713 | 143.8 | 0.0549 |  | 36 | 8 |
+| ifs | sector | 24 | 1 or 2 | 4720 | 4720 | 95 | 0.7669 | 133.4 | 0.0518 | 7 | 36 | 9 |
+| live_rule | sector | 24 | 1 or 2 | 4720 | 4720 | 95 | 0.7647 | 139.8 | 0.044 | 2 | 36 | 7 |
+
 ### 2025 front_alerts
 
 Configuration `af9e040fd8d0`, run on 2026-11-27.
@@ -3822,6 +3865,49 @@ Configuration `af9e040fd8d0`, run on 2026-11-27.
 |---|---|---|---|---|---|---|---|---|---|
 | 12 | 85 | 1673 | 0.3353 | 52 | 346 | 65 | 796 | 74 | 1070 |
 | 24 | 129 | 4153 | 0.3663 | 71 | 932 | 87 | 1870 | 108 | 2502 |
+
+### 2026 forecast_weather
+
+Configuration `d6e49ae5d4e4`, run on 2026-11-29.
+
+| weather | question | hours | size | rows | rows_in_forecast | positive | auc | expected | brier_skill | changed_010 | fronts_with_direction | in_45 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| era5_land | new_ground | 12 | 3 or more | 560 | 560 | 129 | 0.8179 | 138.4 | 0.2435 |  |  |  |
+| ifs | new_ground | 12 | 3 or more | 560 | 560 | 129 | 0.8183 | 135.8 | 0.2464 | 4 |  |  |
+| live_rule | new_ground | 12 | 3 or more | 560 | 560 | 129 | 0.8195 | 138.2 | 0.2472 | 0 |  |  |
+| era5_land | new_ground | 12 | 1 or 2 | 684 | 684 | 46 | 0.8034 | 45.2 | 0.1163 |  |  |  |
+| ifs | new_ground | 12 | 1 or 2 | 684 | 684 | 46 | 0.8038 | 43.7 | 0.1202 | 1 |  |  |
+| live_rule | new_ground | 12 | 1 or 2 | 684 | 684 | 46 | 0.8021 | 44.7 | 0.1162 | 0 |  |  |
+| era5_land | new_ground | 24 | 3 or more | 420 | 420 | 162 | 0.7675 | 175.7 | 0.1958 |  |  |  |
+| ifs | new_ground | 24 | 3 or more | 420 | 420 | 162 | 0.7684 | 173.3 | 0.1986 | 0 |  |  |
+| live_rule | new_ground | 24 | 3 or more | 420 | 420 | 162 | 0.7678 | 174.8 | 0.1967 | 0 |  |  |
+| era5_land | new_ground | 24 | 1 or 2 | 526 | 526 | 72 | 0.7462 | 81.1 | 0.0952 |  |  |  |
+| ifs | new_ground | 24 | 1 or 2 | 526 | 526 | 72 | 0.7438 | 78.9 | 0.0959 | 0 |  |  |
+| live_rule | new_ground | 24 | 1 or 2 | 526 | 526 | 72 | 0.7462 | 80.2 | 0.0959 | 0 |  |  |
+| era5_land | large_growth | 12 | 3 or more | 560 | 560 | 47 | 0.8365 | 51.6 | 0.1387 |  |  |  |
+| ifs | large_growth | 12 | 3 or more | 560 | 560 | 47 | 0.8322 | 49.0 | 0.1377 | 12 |  |  |
+| live_rule | large_growth | 12 | 3 or more | 560 | 560 | 47 | 0.8365 | 51.3 | 0.1353 | 0 |  |  |
+| era5_land | large_growth | 12 | 1 or 2 | 684 | 684 | 12 | 0.8501 | 11.6 | 0.0802 |  |  |  |
+| ifs | large_growth | 12 | 1 or 2 | 684 | 684 | 12 | 0.8544 | 10.9 | 0.075 | 2 |  |  |
+| live_rule | large_growth | 12 | 1 or 2 | 684 | 684 | 12 | 0.8506 | 11.6 | 0.0789 | 0 |  |  |
+| era5_land | large_growth | 24 | 3 or more | 420 | 420 | 79 | 0.8302 | 86.0 | 0.2397 |  |  |  |
+| ifs | large_growth | 24 | 3 or more | 420 | 420 | 79 | 0.8374 | 83.4 | 0.2573 | 9 |  |  |
+| live_rule | large_growth | 24 | 3 or more | 420 | 420 | 79 | 0.8363 | 84.9 | 0.2554 | 4 |  |  |
+| era5_land | large_growth | 24 | 1 or 2 | 526 | 526 | 23 | 0.8162 | 23.8 | 0.0258 |  |  |  |
+| ifs | large_growth | 24 | 1 or 2 | 526 | 526 | 23 | 0.8172 | 22.5 | 0.0384 | 1 |  |  |
+| live_rule | large_growth | 24 | 1 or 2 | 526 | 526 | 23 | 0.8189 | 23.4 | 0.0357 | 0 |  |  |
+| era5_land | sector | 12 | 3 or more | 4480 | 4480 | 278 | 0.8435 | 324.2 | 0.1393 |  | 85 | 38 |
+| ifs | sector | 12 | 3 or more | 4480 | 4480 | 278 | 0.8441 | 305.8 | 0.1351 | 43 | 85 | 41 |
+| live_rule | sector | 12 | 3 or more | 4480 | 4480 | 278 | 0.8462 | 316.8 | 0.141 | 12 | 85 | 39 |
+| era5_land | sector | 12 | 1 or 2 | 5472 | 5472 | 92 | 0.8623 | 97.8 | 0.0684 |  | 30 | 16 |
+| ifs | sector | 12 | 1 or 2 | 5472 | 5472 | 92 | 0.8675 | 92.3 | 0.0718 | 8 | 30 | 14 |
+| live_rule | sector | 12 | 1 or 2 | 5472 | 5472 | 92 | 0.8678 | 95.7 | 0.0644 | 2 | 30 | 14 |
+| era5_land | sector | 24 | 3 or more | 3360 | 3360 | 417 | 0.7986 | 494.0 | 0.1476 |  | 129 | 51 |
+| ifs | sector | 24 | 3 or more | 3360 | 3360 | 417 | 0.7997 | 473.9 | 0.151 | 12 | 129 | 49 |
+| live_rule | sector | 24 | 3 or more | 3360 | 3360 | 417 | 0.7997 | 483.1 | 0.1515 | 2 | 129 | 52 |
+| era5_land | sector | 24 | 1 or 2 | 4208 | 4208 | 155 | 0.8056 | 170.5 | 0.0565 |  | 45 | 16 |
+| ifs | sector | 24 | 1 or 2 | 4208 | 4208 | 155 | 0.8072 | 163.3 | 0.0563 | 0 | 45 | 14 |
+| live_rule | sector | 24 | 1 or 2 | 4208 | 4208 | 155 | 0.8049 | 168.0 | 0.0537 | 0 | 45 | 14 |
 
 ### 2026 front_alerts
 
