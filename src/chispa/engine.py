@@ -8,12 +8,10 @@ Each step returns one line, and each step writes a row in a log file. A step tha
 not stop the steps that do not need it: its line says why, and the next pass does it again.
 """
 
-import csv
 import sqlite3
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 
 from chispa import answers, config, forecast_live, polls, pool
 from chispa.build import add_live
@@ -84,7 +82,7 @@ def outcomes_step(now: datetime, project: str | None) -> str:
     new month, make the rows after the time of the test again: the factor of the confidence
     reads their outcomes. An outcome is known some weeks after an alert, thus this step does
     not run in each pass."""
-    last = newest_row(config.ENGINE_LOG_PATH, "outcomes", "outcomes: the map")
+    last = newest_row(now, "outcomes", "outcomes: the map")
     if last and now - last < timedelta(hours=config.OUTCOMES_CHECK_HOURS):
         return "outcomes: not due."
     if not project:
@@ -111,17 +109,21 @@ STEPS: dict[str, Callable] = {
 }
 
 
-def newest_row(path: Path, step: str, start: str) -> datetime | None:
+def log_rows(now: datetime) -> list[dict]:
+    """Return the rows of the log of the day of a time and of the day before it. The log has
+    one file for each day (UTC), and it is the memory of the engine: it has no other state."""
+    days = (now.date() - timedelta(days=1), now.date())
+    return [row for day in days for row in polls.read_rows(config.ENGINE_LOG_DIR / f"{day}.csv")]
+
+
+def newest_row(now: datetime, step: str, start: str) -> datetime | None:
     """Return the time of the newest pass with a row of one step whose result starts with some
-    words, or None. The log is the memory of the engine: it has no other state."""
-    if not path.exists():
-        return None
-    with path.open(newline="") as file:
-        times = [
-            row["pass_at"]
-            for row in csv.DictReader(file)
-            if row["step"] == step and row["result"].startswith(start)
-        ]
+    words, in the log of the two last days, or None."""
+    times = [
+        row["pass_at"]
+        for row in log_rows(now)
+        if row["step"] == step and row["result"].startswith(start)
+    ]
     return datetime.fromisoformat(times[-1]) if times else None
 
 
@@ -141,5 +143,5 @@ def run(now: datetime, project: str | None) -> list[str]:
         lines.append(line)
         if line.startswith(f"{name}: failed") and name in NEEDED:
             break
-    polls.append_rows(config.ENGINE_LOG_PATH, rows)
+    polls.append_rows(config.ENGINE_LOG_DIR / f"{now.date()}.csv", rows)
     return lines

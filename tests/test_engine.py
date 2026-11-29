@@ -14,7 +14,7 @@ NOW = datetime(2026, 11, 29, 12, tzinfo=UTC)
 
 @pytest.fixture(autouse=True)
 def settings(monkeypatch, tmp_path):
-    monkeypatch.setattr("chispa.config.ENGINE_LOG_PATH", tmp_path / "engine_log.csv")
+    monkeypatch.setattr("chispa.config.ENGINE_LOG_DIR", tmp_path / "engine")
     monkeypatch.setattr("chispa.config.OUTCOMES_CHECK_HOURS", 24)
     monkeypatch.setattr("chispa.config.RAW_DIR", tmp_path)
     monkeypatch.setattr("chispa.config.POOL_DIR", tmp_path / "pool")
@@ -22,8 +22,12 @@ def settings(monkeypatch, tmp_path):
 
 
 def log_rows(tmp_path) -> list[dict]:
-    with (tmp_path / "engine_log.csv").open(newline="") as file:
-        return list(csv.DictReader(file))
+    """The rows of the log of the engine: it has one file for each day."""
+    rows = []
+    for path in sorted((tmp_path / "engine").glob("*.csv")):
+        with path.open(newline="") as file:
+            rows += list(csv.DictReader(file))
+    return rows
 
 
 def test_pass_does_each_step_in_sequence_and_writes_a_row_for_each(monkeypatch, tmp_path):

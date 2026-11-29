@@ -1,9 +1,12 @@
-"""The watch of the live poller: a text to the owner each morning, and an alarm for a stop.
+"""The watch of the live poller and of the engine: a text to the owner each morning, and an
+alarm for a stop.
 
 The server that records the live logs runs with no person. This module reads the poll log and
 finds the texts that are due: a report each morning, an alarm when the poller is late, and one
-text when it is good again. A log has each text, and the module reads its state from that log.
-A server that is off sends no text: an absent morning text is then the sign.
+text when it is good again. On a computer that runs the engine it also reads the log of the
+engine: an alarm when the engine makes no pass, when a step fails in each of its newest passes,
+or when a part has no saved model. A log has each text, and the module reads its state from
+that log. A server that is off sends no text: an absent morning text is then the sign.
 """
 
 import math
@@ -24,6 +27,13 @@ SOURCES = {"firms": "FIRMS", "goes": "GOES", "inpe": "INPE"}
 
 # A function that sends one text. It returns True for a text that went out, and a note.
 Send = Callable[[str], tuple[bool, str]]
+# The words of a line of the engine that say a problem: a step that failed, a step with no
+# answer, and a part or a forecast with no saved model of now.
+PROBLEMS = (": failed.", ": no answer.", ": no forecast.", "No saved part of now")
+PROBLEMS += ("the saved trees are not those of now",)
+# A step has a problem only if each of this number of the newest passes says so: one failure
+# of a source goes with the next pass.
+ENGINE_PASSES = 3
 
 
 def run(raw_dir: Path, now: datetime, send: Send) -> list[tuple[str, bool]]:
@@ -65,7 +75,47 @@ def due(raw_dir: Path, now: datetime) -> list[tuple[str, str]]:
     local = now.astimezone(zone)
     if local.hour >= config.WATCH_REPORT_HOUR and day != local.date():
         texts.append(("report", report_text(raw_dir, now, late)))
-    return texts
+    return texts + engine_due(raw_dir, now)
+
+
+def engine_due(raw_dir: Path, now: datetime) -> list[tuple[str, str]]:
+    """Return the alarm text of the engine that is due at `now`: "engine" when the engine has
+    a problem and the newest alarm text of the engine is not "engine", and "engine_back" when
+    it has no problem after such a text. A computer with no log of the engine has no text."""
+    if not config.ENGINE_LOG_DIR.exists():
+        return []
+    problem, alarm = engine_problem(now), _newest(raw_dir, ("engine", "engine_back"))
+    if problem and (alarm is None or alarm["kind"] == "engine_back"):
+        return [("engine", problem)]
+    if not problem and alarm is not None and alarm["kind"] == "engine":
+        since = _when(datetime.fromisoformat(alarm["sent_at"]))
+        good = f"The engine of CHISPA is well again as of {_when(now)}."
+        return [("engine_back", f"{good} The alarm went out at {since}.")]
+    return []
+
+
+def engine_problem(now: datetime) -> str | None:
+    """Return the alarm text for the problem of the engine at a time, from its log of the two
+    last days, or None. The engine is late with no pass in the time of `config.ENGINE_LATE`.
+    A step has a problem if its line says so in each of its newest passes (`ENGINE_PASSES`)."""
+    days = (now.date() - timedelta(days=1), now.date())
+    rows = [r for day in days for r in polls.read_rows(config.ENGINE_LOG_DIR / f"{day}.csv")]
+    passes = sorted({row["pass_at"] for row in rows})
+    newest = datetime.fromisoformat(passes[-1]) if passes else None
+    if newest is None or now - newest > config.ENGINE_LATE:
+        minutes = config.ENGINE_LATE / timedelta(minutes=1)
+        last = f"Its last pass was at {_when(newest)}." if newest else "It has no pass in 2 days."
+        alarm = f"CHISPA alarm: the engine made no pass for {minutes:g} minutes. {last}"
+        return f"{alarm} New alerts get no answers until it runs again."
+    recent = passes[-ENGINE_PASSES:]
+    for step in dict.fromkeys(row["step"] for row in rows):
+        lines = [r["result"] for r in rows if r["step"] == step and r["pass_at"] in recent]
+        bad = [line for line in lines if any(words in line for words in PROBLEMS)]
+        if lines and len(bad) == len(recent):
+            since = _when(datetime.fromisoformat(recent[0]))
+            said = bad[-1].split(": ", 1)[-1]
+            return f"CHISPA alarm: the engine has a problem since {since}. It says: {said}"
+    return None
 
 
 def report_text(raw_dir: Path, now: datetime, late: bool) -> str:

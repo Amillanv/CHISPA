@@ -3671,8 +3671,14 @@ The rules:
 
 - A pass fits no model. `chispa fit` fits the parts, and `chispa forecast --trees` the trees of the forecast.
   A part or a forecast with no saved file of now gives no answer and says so. The other steps continue.
-- Each step gives one line, and each step writes a row in `data/engine_log.csv`: the time of the pass, the step,
-  its seconds and its line. The log is the memory of the engine: it has no other state.
+- Each step gives one line, and each step writes a row in the log of the engine: the time of the pass, the
+  step, its seconds and its line. The log has one file for each day in `data/engine`. It is the memory of the
+  engine: it has no other state.
+- `chispa watch` reads the log on a computer that has it. It sends one alarm text when the engine made no pass
+  for 30 minutes, or when a step says a problem in each of its 3 newest passes: a step that failed, a step with
+  no answer, or a part or a forecast with no saved model of now. It sends one text when the engine is well
+  again. One failure of a source in one pass is not an alarm: the next pass does the step again.
+- `deploy/chispa-update.service` and its timer start a pass each 5 minutes, 2 minutes after the poller.
 - A step that fails does not stop the pass, but the store and the events: each later step reads them. The next
   pass does a failed step again.
 - A pass with no new detection: 8 seconds with the look for a month of the map, and 710 MB (2026-11-29, one run).

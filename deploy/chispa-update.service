@@ -1,0 +1,18 @@
+# One pass of the CHISPA engine: the store, the events, the growth forecast and the answer files.
+# The timer starts it each 5 minutes. A pass fits no model: run `chispa fit` after `chispa pool`.
+# Install: copy the two files to /etc/systemd/system/. Then run `systemctl enable --now chispa-update.timer`.
+# The computer needs the store, the raw files of the layers and of the weather, the pool of the two
+# last years and the saved parts (`data/models`). The file .env needs EE_PROJECT for ERA5-Land and
+# for the Monitor map. A pass with a new alert needs approximately 2.2 GB of memory.
+[Unit]
+Description=CHISPA engine: one pass
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=chispa
+WorkingDirectory=/home/chispa/chispa
+ExecStart=/home/chispa/chispa/venv/bin/chispa update
+# A pass with a new month of the Monitor map makes the fires of the year again: some minutes.
+TimeoutStartSec=3600

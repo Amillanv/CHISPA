@@ -610,8 +610,9 @@ POOL_COMPARE_YEARS = (2025, 2026)
 MODELS_DIR = DATA_DIR / "models"
 # One file for each alert at each moment, with the answer of each part as we gave it.
 ANSWERS_DIR = DATA_DIR / "answers"
-# The log of the engine: one row for each step of each pass (`engine.py`).
-ENGINE_LOG_PATH = DATA_DIR / "engine_log.csv"
+# The log of the engine: one file for each day, with one row for each step of each pass
+# (`engine.py`).
+ENGINE_LOG_DIR = DATA_DIR / "engine"
 # A pass looks one time in this many hours for a new month of the Monitor map.
 OUTCOMES_CHECK_HOURS = 24
 
@@ -690,6 +691,10 @@ WATCH_REPORT_SPAN = timedelta(hours=24)
 # The report counts a scan or a file as not read only if it is older than this time. A GOES
 # file comes approximately 10 minutes after its scan start, and a pass starts each 5 minutes.
 WATCH_ITEM_MARGIN = timedelta(minutes=30)
+
+# The engine is late if its newest pass started more than this time ago. A timer starts a pass
+# each 5 minutes (`deploy/chispa-update.timer`), and a pass with new months of a map is long.
+ENGINE_LATE = timedelta(minutes=30)
 
 # --- Tools ---
 

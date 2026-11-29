@@ -1,0 +1,12 @@
+# Start one pass of the CHISPA engine each 5 minutes, 2 minutes after the poller.
+# systemd does not start a pass while the pass before it runs.
+[Unit]
+Description=CHISPA engine: each 5 minutes
+
+[Timer]
+OnCalendar=*:2/5
+AccuracySec=1s
+Persistent=true
+
+[Install]
+WantedBy=timers.target
