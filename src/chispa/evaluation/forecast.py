@@ -16,14 +16,14 @@ import numpy as np
 from chispa import config, fronts
 from chispa.evaluation import fronts as steps
 from chispa.evaluation.report import average_precision, separation
-from chispa.inputs import front_inputs
+from chispa.inputs import front_inputs, front_weather
 from chispa.parts import forecast as forecast_part
 
 
 def year_rows(year: int, store_path: Path, raw_dir: Path, in_biome: np.ndarray) -> dict:
     """Return the answers and the inputs of the fronts of one year that count."""
     pixels = fronts.load_pixels(sqlite3.connect(store_path), year)
-    masks, layers = steps.open_masks(raw_dir, year), front_inputs.load_layers(raw_dir, year)
+    masks, layers = steps.open_masks(raw_dir, year), front_weather.layers(raw_dir, year)
     parts = {"answers": [], "inputs": []}
     for a, b, look in fronts.each_look(pixels):
         answers = steps.look_rows(pixels, (a, b), look, masks)

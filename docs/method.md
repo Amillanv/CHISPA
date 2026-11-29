@@ -250,7 +250,8 @@ form: its section says which, and `PLAN.md` has the steps that bring each part t
     `alert_detections.py` has what the detections say, and `alert_layers.py` has the place, the burned ground
     and the weather. The pool reads a year as one span, and the live step reads the last days: the two call
     that one function. Thus a recorded alert and an alert of now have one path, and no table compares two
-    paths. The inputs of a front are in `inputs/front_inputs.py`. The layer reads
+    paths. The inputs of a front are in `inputs/front_inputs.py`, and `inputs/front_weather.py` gives its
+    weather to a recorded look and to a live look (section 11.46). The layer reads
     the store and the raw files, and it imports no model: a model imports the layer. It gets no file from a
     source: a fetch step gets the files before the rows are made (`weather_fetch.py` for the weather of a live
     pass), and a row with a day that no file has gets no answer. A test does a check of the two rules. A
@@ -1878,7 +1879,7 @@ trees, as an answer file loads each saved part. The rule is for the modules of t
    ERA5-Land to its last day on disk.
    The later days come from Open-Meteo, with the model IFS, for the weather cell of each front. A fetch step
    gets them before the inputs are made (`weather_fetch.py`): each new look gets a new answer, and the inputs
-   read the newest saved answer.
+   read the newest saved answer (`inputs/front_weather.py`). Section 11.46 has the test of this rule.
 4. The answer of the command is JSON: one object for each look, with the time of the look, the time to which it
    has pixels (`pixels_to`), the minimum of a large growth on that day, the mark of the trees that made it
    (`trees`), and each front.
@@ -3087,7 +3088,8 @@ of 3 pixels or more at 12 hours, and 478 and 420 at 24 hours. The rows of `era5_
   0.7462, against 0.7328 and 0.7462.
 
 Thus the first rule stays: ERA5-Land is the weather of the forecast, and IFS is its stand-in for the days that
-ERA5-Land does not have yet.
+ERA5-Land does not have yet. `inputs/front_weather.py` has the one function that gives a front that weather:
+the fit and a live look call it.
 
 - The trees are those of ERA5-Land in each set. The test does not say what trees that learn from IFS do: no fit
   on IFS exists. `PLAN.md` has the requests that such a fit needs.

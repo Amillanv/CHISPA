@@ -22,7 +22,7 @@ from chispa import config, fronts
 from chispa.evaluation import forecast, forecast_run
 from chispa.evaluation import fronts as steps
 from chispa.grid import pantanal_grid
-from chispa.inputs import front_inputs
+from chispa.inputs import front_inputs, front_weather
 from chispa.parts import fit as models
 from chispa.sources import border, openmeteo, weather
 
@@ -152,7 +152,7 @@ def year_rows(year: int, store_path: Path, raw_dir: Path, in_biome: np.ndarray) 
     """Return the answers and the inputs of the fronts of one year that count, for each set of
     the weather. Only the weather inputs are different between two sets."""
     pixels = fronts.load_pixels(sqlite3.connect(store_path), year)
-    masks, layers = steps.open_masks(raw_dir, year), front_inputs.load_layers(raw_dir, year)
+    masks, layers = steps.open_masks(raw_dir, year), front_weather.layers(raw_dir, year)
     ifs = ifs_layers(raw_dir, layers)
     live = replace(
         ifs, days={name: found.copy() for name, found in ifs.days.items()}, wind=ifs.wind.copy()
