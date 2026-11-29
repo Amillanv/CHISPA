@@ -11,14 +11,14 @@ no model and no module of the evaluation: a model imports them.
 """
 
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 import numpy as np
 
 from chispa import config
-from chispa.grid import Grid, pantanal_grid
+from chispa.grid import Grid
 from chispa.inputs import alert_detections, alert_layers
-from chispa.sources import border
 
 FAMILIES = ("abi", "viirs", "modis", "avhrr")
 COVERS = ("forest", "savanna", "wetland", "grassland", "pasture", "farming")
@@ -36,7 +36,7 @@ class Layers:
     def in_biome(self, lat: np.ndarray, lon: np.ndarray) -> np.ndarray:
         """Return True for each position in the biome, by the rule of the evaluation: the
         pixel of the scar grid that holds the position has its centre in the border."""
-        return border.contains(self.rings, pantanal_grid(), lat, lon)
+        return alert_layers.in_region(self.rings, lat, lon)
 
 
 def load_layers(raw_dir: Path, year: int) -> Layers:
@@ -44,8 +44,19 @@ def load_layers(raw_dir: Path, year: int) -> Layers:
     for a moment in January of the next year. The evaluation gives an alert the layers of the
     year of the alert."""
     places = alert_layers.load_places(raw_dir, alert_layers.cover_year(year))
-    rings = border.read_rings(raw_dir / "border" / "pantanal.geojson")
+    rings = alert_layers.region_rings(raw_dir)
     return Layers(places, rings, alert_layers.ground_before(raw_dir, year))
+
+
+def layers_on(raw_dir: Path, day: date) -> Layers:
+    """Return the layers as they existed on a day: the land cover and the burned ground of
+    the maps of `alert_layers.maps_on`. The pool of the validation reads these layers. The live
+    answer reads them when its models learn from the pool (`PLAN.md`, step P3)."""
+    cover, newest = alert_layers.maps_on(day)
+    places = alert_layers.load_places(raw_dir, cover)
+    return Layers(
+        places, alert_layers.region_rings(raw_dir), alert_layers.ground_to(raw_dir, newest)
+    )
 
 
 def facts(

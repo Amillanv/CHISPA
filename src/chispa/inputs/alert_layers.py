@@ -8,6 +8,7 @@ rules of the layers.
 """
 
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 import numpy as np
@@ -15,7 +16,7 @@ from scipy import ndimage
 
 from chispa import config
 from chispa.grid import Grid, layer_grid, pantanal_grid
-from chispa.sources import burned, landcover, monitor, protected, settlements
+from chispa.sources import border, burned, landcover, monitor, protected, settlements
 
 RAIN = tuple(f"rain_{days}d_log" for days in config.RISK_RAIN_DAYS)
 WEATHER_BEFORE = (*RAIN, "no_rain_days_log", "wind_before_kmh", "vpd_before_kpa")
@@ -157,3 +158,40 @@ def ground_before(raw_dir: Path, year: int) -> dict[str, np.ndarray]:
     newest = year > config.RISK_TEST_YEAR
     shares = [burned_share(raw_dir, one, newest and one == year - 1) for one in before]
     return burned_layers(shares)
+
+
+def region_rings(raw_dir: Path) -> list[np.ndarray]:
+    """Return the border of the region of the project: now the Pantanal biome of Brazil.
+
+    An alert is a unit only if its first detection is in this border, and its inputs read only
+    the detections in it (`docs/method.md` section 7.4, rule 8). This function is the one
+    place that names the file of the border. A different file refines the region, and the
+    ring of the full box removes the limit.
+    """
+    return border.read_rings(raw_dir / "border" / "pantanal.geojson")
+
+
+def in_region(rings: list[np.ndarray], lat: np.ndarray, lon: np.ndarray) -> np.ndarray:
+    """Return True for each position in the region, by the rule of the evaluation: the pixel
+    of the scar grid that holds the position has its centre in the border."""
+    return border.contains(rings, pantanal_grid(), lat, lon)
+
+
+def maps_on(day: date) -> tuple[int, int]:
+    """Return the year of the land cover and the year of the newest burned map of a day: the
+    maps as they existed then (`docs/method.md` section 7.4, rule 3).
+
+    The land cover is the map of some years before. The annual map of the burned ground of a
+    year comes in the middle of the next year: before that month, the newest map is that of
+    two years before. `config.py` has the two values.
+    """
+    cover = min(day.year - config.FRONT_COVER_YEARS_BEFORE, config.LANDCOVER_LAST_YEAR)
+    late = day.month >= config.FRONT_LAST_YEAR_FROM_MONTH
+    return cover, day.year - (1 if late else 2)
+
+
+def ground_to(raw_dir: Path, newest: int) -> dict[str, np.ndarray]:
+    """Return the inputs of the ground that burned before, from the annual maps to one year:
+    the newest map that existed (`maps_on`). They read no map of a different source."""
+    years = range(newest - config.RISK_BURNED_YEARS + 1, newest + 1)
+    return burned_layers([burned.read_year(year, raw_dir) for year in years])

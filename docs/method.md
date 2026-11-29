@@ -199,15 +199,21 @@ The owner agreed to rules 2, 3 and 8 to 12 on 2026-11-29. A part from before tha
 form: its section says which, and `PLAN.md` has the steps that bring each part to these rules.
 
 1. Write the hypothesis of the part before its result. Give the baseline: the rule that the part must be better than.
-2. The years. A trained part learns from each year that has its outcome. Its validation is a cross-validation
-   by year. Its test is the saved live answers, which no model has read, or a year that the hypothesis names
-   before the run. Before 2026-11-29 a part had the form of its section: 2023 to train, 2024 to tune and 2025
-   to test (sections 11.14 and 11.15), a cross-validation by year on 2019 to 2025 with a test on 2026 (section
-   11.21), or the rules from 2019 to 2024 with one year left out in turn, and one test on 2025 and 2026 (section 11.26).
+2. The years and the pool. Each model of an alert reads one pool of rows (`chispa pool`): an alert at a moment
+   with its inputs and its outcomes. Each model learns from the rows of 2019 to 2024, and its validation is a
+   cross-validation by year in those years. Each part is compared on the same rows of 2025 and of 2026 to
+   1 September. The parts saw those alerts before, thus the comparison is not a new test. The test is the
+   alerts from 2 September 2026, with the hypothesis first, and the saved live answers: no model has read them.
+   The parts move to the pool one at a time (`PLAN.md`). Before 2026-11-29 a part had the form of its
+   section: 2023 to train, 2024 to tune and 2025 to test (sections 11.14 and 11.15), a cross-validation by
+   year on 2019 to 2025 with a test on 2026 (section 11.21), or the rules from 2019 to 2024 with one year left
+   out in turn, and one test on 2025 and 2026 (section 11.26).
 3. The inputs in time. An input is permitted only as it existed at the moment, and from the source that the fit
    read. The map of a year is an input only from the month when it comes. The weather is an input only to the
    last day that its source had. The burn scar map can be the label for training. The map of the year of an
-   alert is never an input.
+   alert is never an input. A row of the pool reads the ten newest annual maps of burned ground that existed
+   on its day: before 1 July, the newest is that of two years before. It reads the land cover of two years
+   before (`inputs/alert_layers.py`, `maps_on`).
 4. The label has the errors of the map (section 11.5). Say this adjacent to each result.
 5. A person must be able to explain the output. Give the inputs that had the largest effect.
 6. A growth forecast is permitted only after a test against measured growth. Publish the test with the forecast.
@@ -216,7 +222,11 @@ form: its section says which, and `PLAN.md` has the steps that bring each part t
    is an event from its first detection, as it was at the moment (`issued.py`). It is a possible fire, not a
    fire. The moments of an alert are its first detection, 30 minutes after it and 24 hours after it, from the
    time when CHISPA had that detection. The moment of a front is its look. A change of the fusion changes the
-   units: fit each model again after it.
+   units: fit each model again after it. An alert is a unit only if its first detection is in the region of
+   the project: now the Pantanal biome of Brazil. Its inputs read only the detections in the region. One
+   function names the border (`inputs/alert_layers.py`): a different file refines the region or removes the
+   limit, and the outcomes then need a map of the new ground. If two detections have one time, the first is
+   the first in the sequence of the observation time, the latitude and the longitude.
 9. The outcome. A later source gives the outcome, never the fusion: a map of burned ground, or the later looks
    of the satellites. In an outcome, "fire" has one meaning: an alert with a new fire (section 6). An alert on
    a known fire gets a mark, not a different model. A better fusion makes an event nearer to one fire. A better

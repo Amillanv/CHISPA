@@ -629,6 +629,10 @@ FORECAST_LIVE_DIR = DATA_DIR / "forecasts"
 # The live forecast is for the fronts of the looks that started in this many hours before now.
 FORECAST_LIVE_HOURS = 24
 
+# The pool: one file of rows for each year, which each model of an alert reads. `chispa pool`
+# makes the files (`docs/method.md` section 7.4).
+POOL_DIR = DATA_DIR / "pool"
+
 # What a live alert needs for its growth risk: the models, and the known outcomes of the older
 # alerts. `chispa update` makes the file, and it makes it again for a new month of the Monitor map.
 RISK_MODELS_PATH = DATA_DIR / "risk_models.json"

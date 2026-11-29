@@ -165,3 +165,43 @@ def near_count(counts: np.ndarray, place: tuple, time_s: float, lat: float, lon:
         max(day - config.CONFIDENCE_NEAR_DAYS, 0) : day, row - 1 : row + 2, col - 1 : col + 2
     ]
     return int(before.sum())
+
+
+def first_of_each(detections: dict) -> dict[int, int]:
+    """Return, for each alert, the position of its first detection in the arrays of a year.
+
+    Of the detections with the first time when CHISPA had them, it is the first in the sequence
+    of the observation time, the latitude and the longitude: the rule of
+    `risk_files.first_detection`, for all alerts of a year. No id of the store is in this rule.
+    """
+    names = ("lon", "lat", "observed", "available", "issued")  # The last name sorts first.
+    order = np.lexsort(tuple(detections[name] for name in names))
+    alerts, starts = np.unique(detections["issued"][order], return_index=True)
+    return dict(zip(alerts.astype(int).tolist(), order[starts].tolist(), strict=True))
+
+
+def in_sequence(found: dict) -> dict:
+    """Return the detections of an alert in one fixed sequence: by the time when CHISPA had
+    them, then the observation time, the place, the source and the platform.
+
+    Two detections can have one time. An input that reads "the first" then gets the same
+    detection from each path, whatever the sequence of the rows in the store.
+    """
+    names = ("platform", "source", "lon", "lat", "observed", "available")
+    order = np.lexsort(tuple(found[name] for name in names))
+    return {name: values[order] for name, values in found.items()}
+
+
+def activity_of(store: sqlite3.Connection, times: tuple[float, float], inside: Biome) -> tuple:
+    """Return the answer of `activity` for each detection of the store in the region that
+    became available from one time to before a second time, in seconds.
+
+    The arrays of a year have only the events of that year. An alert of the first days of
+    January needs the detections of December: they are in the store.
+    """
+    span = tuple(_text(time) for time in times)
+    query = "SELECT lat, lon, CAST(strftime('%s', available_at) AS INTEGER) FROM detections"
+    rows = store.execute(f"{query} WHERE available_at >= ? AND available_at < ?", span)
+    lat, lon, available = (np.array(column) for column in zip(*rows.fetchall(), strict=True))
+    keep = inside(lat, lon)
+    return activity({"lat": lat[keep], "lon": lon[keep], "available": available[keep]})
