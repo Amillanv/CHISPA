@@ -16,10 +16,10 @@ import numpy as np
 from chispa import config
 from chispa.evaluation import pool, pool_rows
 from chispa.evaluation.report import separation, share, write_summary, write_tables
-from chispa.parts import confidence, size
+from chispa.parts import confidence, front_chance, size
 from chispa.parts import fit as models
 
-PARTS = (confidence, size)
+PARTS = (confidence, size, front_chance)
 # The commands of the pool, with the text of their help.
 COMMANDS = {
     "pool": "Make the rows that each model of an alert reads.",
@@ -37,11 +37,14 @@ DETECTIONS = {"number of detections": "detections_log"}
 ADVANCE = {"advance of the newest step": "advance_m"}
 
 
-def baselines(part: object, key: object) -> dict[str, str]:
+def baselines(part: object, key: object) -> dict:
     """Return the baselines of one model of a part: the name of each value that the model must
-    put in a better sequence, and the field of a row that has it."""
+    put in a better sequence, with the field of a row that has it. A baseline that is a model
+    itself has, in the place of a field, the function that gives its values."""
     if part is confidence:
         return {"level of the fusion": "level"} | DETECTIONS
+    if part is front_chance:
+        return DETECTIONS | {"hour of the first detection": front_chance.hour_values}
     return DETECTIONS | (ADVANCE if key[0] == list(MOMENT_NAMES)[-1] else {})
 
 
@@ -111,6 +114,7 @@ def facts_of(part: object, rows_of: dict[int, list[dict]], fitted: dict, key: ob
         value, yes = part.values(fitted[year], asked, key), part.outcomes(asked, key)
         constant = fitted[year]["models"][part.name_of(key)]["base_rate"]
         facts[year] = {"rows": asked, "value": value, "yes": yes, "constant": constant}
+        facts[year] |= {"fitted": fitted[year]}
         if part is confidence:
             keep = confidence.with_percentage(asked)
             time = np.array([row["at"] for row in asked])[keep]
@@ -144,8 +148,10 @@ def model_rows(part: object, rows_of: dict[int, list[dict]], fitted: dict, key: 
             found = measures(chance, kept) | level(chance, kept, one["constant"])
             table.append(head | {"value": "percentage"} | found)
         for name, field in baselines(part, key).items():
-            # A row with no value of a baseline gets the lowest place.
-            other = np.array([row[field] or 0.0 for row in one["rows"]], dtype=float)
+            if callable(field):
+                other = field(one["fitted"], one["rows"])
+            else:  # A row with no value of a baseline gets the lowest place.
+                other = np.array([row[field] or 0.0 for row in one["rows"]], dtype=float)
             table.append(head | {"value": name} | measures(other, yes) | NO_LEVEL)
     return [row | TOGETHER for row in table]
 

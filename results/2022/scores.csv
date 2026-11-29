@@ -17,3 +17,6 @@ size,"24 hours, 100 hectares",2022,cross-validation by year,advance of the newes
 size,"24 hours, 1000 hectares",2022,cross-validation by year,model,227,24,0.1057,0.8578,22.3,1.0774,0.1941,,,
 size,"24 hours, 1000 hectares",2022,cross-validation by year,number of detections,227,24,0.1057,0.7895,,,,,,
 size,"24 hours, 1000 hectares",2022,cross-validation by year,advance of the newest step,227,24,0.1057,0.5827,,,,,,
+front_chance,30 minutes,2022,cross-validation by year,model,953,404,0.4239,0.734,362.3,1.1151,0.1615,,,
+front_chance,30 minutes,2022,cross-validation by year,number of detections,953,404,0.4239,0.6163,,,,,,
+front_chance,30 minutes,2022,cross-validation by year,hour of the first detection,953,404,0.4239,0.6313,,,,,,

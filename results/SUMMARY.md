@@ -774,6 +774,9 @@ Configuration `15245d74f775`, run on 2026-11-29.
 | size | 24 hours, 1000 hectares | 2019 | cross-validation by year | model | 876 | 71 | 0.0811 | 0.6447 | 85.7 | 0.8285 | 0.0287 |  |  |  |
 | size | 24 hours, 1000 hectares | 2019 | cross-validation by year | number of detections | 876 | 71 | 0.0811 | 0.574 |  |  |  |  |  |  |
 | size | 24 hours, 1000 hectares | 2019 | cross-validation by year | advance of the newest step | 876 | 71 | 0.0811 | 0.5273 |  |  |  |  |  |  |
+| front_chance | 30 minutes | 2019 | cross-validation by year | model | 686 | 393 | 0.5729 | 0.835 | 308.6 | 1.2735 | 0.4468 |  |  |  |
+| front_chance | 30 minutes | 2019 | cross-validation by year | number of detections | 686 | 393 | 0.5729 | 0.5929 |  |  |  |  |  |  |
+| front_chance | 30 minutes | 2019 | cross-validation by year | hour of the first detection | 686 | 393 | 0.5729 | 0.7348 |  |  |  |  |  |  |
 
 ## 2020 (year before the development year)
 
@@ -1685,6 +1688,9 @@ Configuration `15245d74f775`, run on 2026-11-29.
 | size | 24 hours, 1000 hectares | 2020 | cross-validation by year | model | 802 | 73 | 0.091 | 0.7533 | 71.2 | 1.0255 | 0.1287 |  |  |  |
 | size | 24 hours, 1000 hectares | 2020 | cross-validation by year | number of detections | 802 | 73 | 0.091 | 0.7267 |  |  |  |  |  |  |
 | size | 24 hours, 1000 hectares | 2020 | cross-validation by year | advance of the newest step | 802 | 73 | 0.091 | 0.5827 |  |  |  |  |  |  |
+| front_chance | 30 minutes | 2020 | cross-validation by year | model | 2290 | 604 | 0.2638 | 0.8611 | 695.9 | 0.868 | 0.4085 |  |  |  |
+| front_chance | 30 minutes | 2020 | cross-validation by year | number of detections | 2290 | 604 | 0.2638 | 0.5685 |  |  |  |  |  |  |
+| front_chance | 30 minutes | 2020 | cross-validation by year | hour of the first detection | 2290 | 604 | 0.2638 | 0.8156 |  |  |  |  |  |  |
 
 ## 2021 (year before the development year)
 
@@ -2684,6 +2690,9 @@ Configuration `15245d74f775`, run on 2026-11-29.
 | size | 24 hours, 1000 hectares | 2021 | cross-validation by year | model | 378 | 40 | 0.1058 | 0.7976 | 40.1 | 0.9979 | 0.1573 |  |  |  |
 | size | 24 hours, 1000 hectares | 2021 | cross-validation by year | number of detections | 378 | 40 | 0.1058 | 0.7315 |  |  |  |  |  |  |
 | size | 24 hours, 1000 hectares | 2021 | cross-validation by year | advance of the newest step | 378 | 40 | 0.1058 | 0.549 |  |  |  |  |  |  |
+| front_chance | 30 minutes | 2021 | cross-validation by year | model | 1024 | 447 | 0.4365 | 0.8675 | 390.1 | 1.1459 | 0.4354 |  |  |  |
+| front_chance | 30 minutes | 2021 | cross-validation by year | number of detections | 1024 | 447 | 0.4365 | 0.6119 |  |  |  |  |  |  |
+| front_chance | 30 minutes | 2021 | cross-validation by year | hour of the first detection | 1024 | 447 | 0.4365 | 0.7825 |  |  |  |  |  |  |
 
 ## 2022 (year before the development year)
 
@@ -3683,6 +3692,9 @@ Configuration `15245d74f775`, run on 2026-11-29.
 | size | 24 hours, 1000 hectares | 2022 | cross-validation by year | model | 227 | 24 | 0.1057 | 0.8578 | 22.3 | 1.0774 | 0.1941 |  |  |  |
 | size | 24 hours, 1000 hectares | 2022 | cross-validation by year | number of detections | 227 | 24 | 0.1057 | 0.7895 |  |  |  |  |  |  |
 | size | 24 hours, 1000 hectares | 2022 | cross-validation by year | advance of the newest step | 227 | 24 | 0.1057 | 0.5827 |  |  |  |  |  |  |
+| front_chance | 30 minutes | 2022 | cross-validation by year | model | 953 | 404 | 0.4239 | 0.734 | 362.3 | 1.1151 | 0.1615 |  |  |  |
+| front_chance | 30 minutes | 2022 | cross-validation by year | number of detections | 953 | 404 | 0.4239 | 0.6163 |  |  |  |  |  |  |
+| front_chance | 30 minutes | 2022 | cross-validation by year | hour of the first detection | 953 | 404 | 0.4239 | 0.6313 |  |  |  |  |  |  |
 
 ## 2023 (development year)
 
@@ -5154,6 +5166,9 @@ Configuration `15245d74f775`, run on 2026-11-29.
 | size | 24 hours, 1000 hectares | 2023 | cross-validation by year | model | 210 | 24 | 0.1143 | 0.7216 | 35.6 | 0.675 | -0.0237 |  |  |  |
 | size | 24 hours, 1000 hectares | 2023 | cross-validation by year | number of detections | 210 | 24 | 0.1143 | 0.6334 |  |  |  |  |  |  |
 | size | 24 hours, 1000 hectares | 2023 | cross-validation by year | advance of the newest step | 210 | 24 | 0.1143 | 0.5233 |  |  |  |  |  |  |
+| front_chance | 30 minutes | 2023 | cross-validation by year | model | 4668 | 867 | 0.1857 | 0.7999 | 1170.7 | 0.7406 | 0.3159 |  |  |  |
+| front_chance | 30 minutes | 2023 | cross-validation by year | number of detections | 4668 | 867 | 0.1857 | 0.5814 |  |  |  |  |  |  |
+| front_chance | 30 minutes | 2023 | cross-validation by year | hour of the first detection | 4668 | 867 | 0.1857 | 0.6016 |  |  |  |  |  |  |
 
 ### 2023 severity
 
@@ -6571,6 +6586,9 @@ Configuration `15245d74f775`, run on 2026-11-29.
 | size | 24 hours, 1000 hectares | 2024 | cross-validation by year | model | 339 | 57 | 0.1681 | 0.7004 | 53.1 | 1.0733 | 0.1161 |  |  |  |
 | size | 24 hours, 1000 hectares | 2024 | cross-validation by year | number of detections | 339 | 57 | 0.1681 | 0.7108 |  |  |  |  |  |  |
 | size | 24 hours, 1000 hectares | 2024 | cross-validation by year | advance of the newest step | 339 | 57 | 0.1681 | 0.5299 |  |  |  |  |  |  |
+| front_chance | 30 minutes | 2024 | cross-validation by year | model | 3446 | 1005 | 0.2916 | 0.8344 | 968.9 | 1.0372 | 0.3197 |  |  |  |
+| front_chance | 30 minutes | 2024 | cross-validation by year | number of detections | 3446 | 1005 | 0.2916 | 0.6282 |  |  |  |  |  |  |
+| front_chance | 30 minutes | 2024 | cross-validation by year | hour of the first detection | 3446 | 1005 | 0.2916 | 0.6449 |  |  |  |  |  |  |
 | confidence | 30 minutes | 2019 to 2024 | cross-validation by year | model | 28850 | 3243 | 0.1124 | 0.762 | 3289.5 | 0.9859 | -0.0422 | 0.3384 | 1.3565 | a rank |
 | confidence | 30 minutes | 2019 to 2024 | cross-validation by year | percentage | 22666 | 2733 | 0.1206 | 0.7528 | 2795.1 | 0.9778 | 0.059 | 0.6999 | 1.3201 | a percentage |
 | confidence | 30 minutes | 2019 to 2024 | cross-validation by year | level of the fusion | 28850 | 3243 | 0.1124 | 0.5851 |  |  |  |  |  |  |
@@ -6589,6 +6607,9 @@ Configuration `15245d74f775`, run on 2026-11-29.
 | size | 24 hours, 1000 hectares | 2019 to 2024 | cross-validation by year | model | 2832 | 289 | 0.102 | 0.7459 | 308.0 | 0.9383 | -0.0237 | 0.675 | 1.0774 | a rank |
 | size | 24 hours, 1000 hectares | 2019 to 2024 | cross-validation by year | number of detections | 2832 | 289 | 0.102 | 0.6943 |  |  |  |  |  |  |
 | size | 24 hours, 1000 hectares | 2019 to 2024 | cross-validation by year | advance of the newest step | 2832 | 289 | 0.102 | 0.5491 |  |  |  |  |  |  |
+| front_chance | 30 minutes | 2019 to 2024 | cross-validation by year | model | 13067 | 3720 | 0.2847 | 0.822 | 3896.5 | 0.9547 | 0.1615 | 0.7406 | 1.2735 | a percentage |
+| front_chance | 30 minutes | 2019 to 2024 | cross-validation by year | number of detections | 13067 | 3720 | 0.2847 | 0.5999 |  |  |  |  |  |  |
+| front_chance | 30 minutes | 2019 to 2024 | cross-validation by year | hour of the first detection | 13067 | 3720 | 0.2847 | 0.7018 |  |  |  |  |  |  |
 
 ### 2024 severity
 
@@ -7934,6 +7955,9 @@ Configuration `15245d74f775`, run on 2026-11-29.
 | size | 24 hours, 1000 hectares | 2025 | comparison | model | 138 | 10 | 0.0725 | 0.8797 | 19.4 | 0.5149 | 0.2127 |  |  |  |
 | size | 24 hours, 1000 hectares | 2025 | comparison | number of detections | 138 | 10 | 0.0725 | 0.8332 |  |  |  |  |  |  |
 | size | 24 hours, 1000 hectares | 2025 | comparison | advance of the newest step | 138 | 10 | 0.0725 | 0.5461 |  |  |  |  |  |  |
+| front_chance | 30 minutes | 2025 | comparison | model | 678 | 249 | 0.3673 | 0.8297 | 219.8 | 1.1329 | 0.3148 |  |  |  |
+| front_chance | 30 minutes | 2025 | comparison | number of detections | 678 | 249 | 0.3673 | 0.7275 |  |  |  |  |  |  |
+| front_chance | 30 minutes | 2025 | comparison | hour of the first detection | 678 | 249 | 0.3673 | 0.6193 |  |  |  |  |  |  |
 
 ### 2025 severity
 
@@ -8493,6 +8517,9 @@ Configuration `15245d74f775`, run on 2026-11-29.
 | size | 24 hours, 1000 hectares | 2026 | comparison | model | 92 | 12 | 0.1304 | 0.8812 | 13.9 | 0.8659 | 0.2835 |  |  |  |
 | size | 24 hours, 1000 hectares | 2026 | comparison | number of detections | 92 | 12 | 0.1304 | 0.8995 |  |  |  |  |  |  |
 | size | 24 hours, 1000 hectares | 2026 | comparison | advance of the newest step | 92 | 12 | 0.1304 | 0.6135 |  |  |  |  |  |  |
+| front_chance | 30 minutes | 2026 | comparison | model | 294 | 164 | 0.5578 | 0.7625 | 144.8 | 1.1324 | 0.3438 |  |  |  |
+| front_chance | 30 minutes | 2026 | comparison | number of detections | 294 | 164 | 0.5578 | 0.672 |  |  |  |  |  |  |
+| front_chance | 30 minutes | 2026 | comparison | hour of the first detection | 294 | 164 | 0.5578 | 0.5269 |  |  |  |  |  |  |
 
 Limits of these results:
 

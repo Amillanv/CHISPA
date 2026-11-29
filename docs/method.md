@@ -3476,6 +3476,40 @@ The result (table `scores` of 2019 to 2026, 2026-11-29). The outcome has the err
   reads it beside the confidence. The label is the final size in the map (section 11.21).
 - The part has satellite sources only.
 
+### 11.41 The parts from the pool: the chance of a front
+
+`parts/front_chance.py` has the question of section 11.34 in the form of section 11.39, with no change of a rule.
+
+The question: for an alert at 30 minutes after its first detection, with only GOES detections, what is the chance
+that its event has a front 24 hours after that detection? A front is a VIIRS pixel of FIRMS that CHISPA has then.
+
+The rules: the model and its 30 inputs are those of section 11.34. The rows are those of the pool: only the units
+(section 7.4, rule 8), and for 2026 the alerts to 1 September. The baselines are the number of detections and a
+regression with only the hour of the first detection, from the same training rows.
+
+What we expected, written in `PLAN.md` on 2026-11-29 before the first run: (1) the mean AUC of the six years is
+not farther than 0.02 from 0.8217, the mean of the same years in tables `front_chance`; (2) in each of the six
+years the AUC of the model is larger than that of each baseline; (3) the three conditions of a percentage
+(section 11.21) are true with no recalibration; (4) in 2025 and in 2026 the Brier skill score is more than 0 and
+observed to expected is from 0.5 to 2.
+
+The result (table `scores` of 2019 to 2026, 2026-11-29). Each of the four is true.
+
+| Years | Alerts, and with a front | AUC: model, detections, hour | Came, and expected | Brier skill score |
+|---|---|---|---|---|
+| 2019 to 2024 | 13 067, 3720 | 0.8220, 0.5999, 0.7018 (means) | 3720 for 3896.5: 0.9547 | 0.1615 (the smallest) |
+| 2025 | 678, 249 | 0.8297, 0.7275, 0.6193 | 249 for 219.8: 1.1329 | 0.3148 |
+| 2026 to 1 September | 294, 164 | 0.7625, 0.6720, 0.5269 | 164 for 144.8: 1.1324 | 0.3438 |
+
+- In one year of the six, observed to expected is 0.7406 to 1.2735. The smallest difference to a baseline in
+  one year is 0.0455: 2020 against the hour of the first detection.
+- The pool has 13 067 rows for the six years, and the tables of section 11.34 have 13 274: an alert whose first
+  detection is not in the biome is not a unit.
+- The limits of section 11.34 are limits of this part. The hour is not the real opportunity of a VIIRS view. In
+  the two later years more alerts had a front than the chances expected: 1.13 for each year.
+- No alert gives this value yet: the event record has the chance of section 11.34 until the live answer of
+  this part is built (`PLAN.md`). The part has satellite sources only.
+
 ## 12. Agent and MCP rules
 
 ### 12.1 Tools

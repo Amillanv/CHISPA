@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from chispa.parts import confidence, size
+from chispa.parts import confidence, front_chance, size
 from chispa.parts import fit as models
 
 
@@ -98,3 +98,29 @@ def test_size_learns_only_from_the_alerts_with_a_new_fire(monkeypatch):
     assert value[0] > 0.9 and value[1] < 0.1
     # The inputs are those of the confidence at the same moment.
     assert size.question()["inputs"]["24h_100ha"] == confidence.names("24")
+
+
+def test_chance_of_a_front_is_for_an_alert_with_only_goes_detections(monkeypatch):
+    monkeypatch.setattr("chispa.config.CONFIDENCE_PENALTY", 0.001)
+    goes = {"families": 1.0, "has_abi": 1.0}
+    # 20 alerts with only GOES detections: the alerts near a VIIRS pass got a front.
+    rows = [
+        row("0", 0.0, **goes, hour_sin=float(i % 2)) | {"front_24h": bool(i % 2)} for i in range(20)
+    ]
+    # The question is not for an alert with a VIIRS detection, for the second moment, or for an
+    # alert with no outcome: its second moment is after its year.
+    rows += [row("0", 0.0, families=2.0, has_abi=1.0, has_viirs=1.0) | {"front_24h": True}]
+    rows += [row("24", 0.0, **goes) | {"front_24h": True}]
+    rows += [row("0", 0.0, **goes) | {"front_24h": None}]
+    assert len(front_chance.asked(rows, "0")) == 20
+    assert front_chance.outcomes(front_chance.asked(rows, "0"), "0").sum() == 10
+    fitted = front_chance.fit(rows)
+    assert fitted["models"]["front"]["base_rate"] == 0.5
+    near, far = row("0", 0.0, **goes, hour_sin=1.0), row("0", 0.0, **goes)
+    value = front_chance.values(fitted, [near, far], "0")
+    assert value[0] > 0.9 and value[1] < 0.1
+    # The baseline has only the hour of the first detection: here it has the same sequence.
+    hour = front_chance.hour_values(fitted, [near, far])
+    assert hour[0] > hour[1]
+    # The inputs do not have the ground that burned before.
+    assert len(front_chance.NAMES) == 30 and "burned_times" not in front_chance.NAMES
