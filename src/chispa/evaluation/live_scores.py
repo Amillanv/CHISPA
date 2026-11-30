@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import answers, config, pool
+from chispa import answers, config, parts, pool
 from chispa.evaluation import scores
 from chispa.evaluation.report import write_summary, write_tables
 from chispa.parts import fit as models
@@ -112,7 +112,7 @@ def tables(answers_dir: Path, pool_dir: Path) -> tuple[dict[int, list[dict]], li
         rows = joined(saved, pool.read_after(pool_dir, int(folder.name)))
         found[int(folder.name)] = [
             {"year": int(folder.name)} | row
-            for part in scores.PARTS
+            for part in parts.PARTS
             for key in part.keys()
             for row in model_rows(part, key, rows, fitted[part.NAME])
         ]

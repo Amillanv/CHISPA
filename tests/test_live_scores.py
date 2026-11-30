@@ -6,8 +6,8 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from chispa import answers, pool
-from chispa.evaluation import live_scores, scores
+from chispa import answers, parts, pool
+from chispa.evaluation import live_scores
 from chispa.parts import confidence, reach, size
 from chispa.store import to_text
 
@@ -100,7 +100,7 @@ def test_saved_values_are_scored_against_what_came_with_the_late_answers_apart()
 
 def files_of(tmp_path, pairs: list[tuple[dict, dict]], monkeypatch) -> tuple:
     """Put some answers in the folder of 2026, and return the three folders of a run."""
-    monkeypatch.setattr(scores, "PARTS", (confidence,))
+    monkeypatch.setattr(parts, "PARTS", (confidence,))
     monkeypatch.setattr(answers, "load_parts", lambda: {"confidence": SAVED})
     folder = tmp_path / "answers" / "2026"
     folder.mkdir(parents=True)

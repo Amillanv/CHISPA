@@ -16,11 +16,10 @@ from pathlib import Path
 
 from chispa import config, pool, weather_fetch
 from chispa.inputs import alert_inputs, alert_layers, alert_moments
-from chispa.parts import confidence, front_chance, reach, severity, size
+from chispa.parts import PARTS, confidence, front_chance, reach, severity, size
 from chispa.parts import fit as models
 from chispa.store import to_text
 
-PARTS = (confidence, size, front_chance, reach)
 # The form of the time of the first detection in the name of a file, in UTC.
 FIRST = "%Y%m%dT%H%M%S"
 # The name of each moment in the event record.

@@ -17,10 +17,9 @@ import numpy as np
 from chispa import config, pool
 from chispa.evaluation import pool_rows
 from chispa.evaluation.report import full_auc, share, write_summary, write_tables
-from chispa.parts import confidence, front_chance, reach, size
+from chispa.parts import PARTS, confidence, front_chance, reach
 from chispa.parts import fit as models
 
-PARTS = (confidence, size, front_chance, reach)
 # The commands of the pool, with the text of their help.
 COMMANDS = {
     "pool": "Make the rows that each model of an alert reads.",
