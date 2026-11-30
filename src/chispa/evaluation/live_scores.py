@@ -1,11 +1,11 @@
 """The scores of the saved live answers: what each part said for an alert, against what came.
 
-An answer file (`answers.py`) has the answer of each part as an alert of now got it. No model
-has read it. When the Monitor map has the outcome of the alert, the pool has the row of the
-alert with that outcome (`pool.read_after`). This module joins the two by the first detection
-of the alert, and it scores the answers of each model with the measures of the table `scores`.
-An answer that we made late is apart: a person did not have it at the moment. `chispa score`
-makes the table `scores_live` of each year with answers (`docs/method.md` section 11.45).
+An answer file (`answers/alert_answers.py`) has the answer of each part as an alert of now got it.
+No model has read it. When the Monitor map has the outcome of the alert, the pool has the row of
+the alert with that outcome (`pool.read_after`). This module joins the two by the first detection
+of the alert, and it scores the answers of each model with the measures of the table `scores`. An
+answer that we made late is apart: a person did not have it at the moment. `chispa score` makes
+the table `scores_live` of each year with answers (`docs/method.md` section 11.45).
 """
 
 import json
@@ -14,7 +14,8 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import answers, config, parts
+from chispa import config, parts
+from chispa.answers import alert_answers
 from chispa.evaluation import scores
 from chispa.evaluation.report import write_summary, write_tables
 from chispa.inputs import pool
@@ -100,7 +101,7 @@ def model_rows(part: object, key: object, rows: list[dict], saved: dict) -> list
 
 def tables(answers_dir: Path, pool_dir: Path) -> tuple[dict[int, list[dict]], list[str]]:
     """Return the table of each year with saved answers, and one line for each year."""
-    fitted = answers.load_parts()
+    fitted = alert_answers.load_parts()
     old = sorted(name for name, saved in fitted.items() if saved is None)
     if old:
         raise RuntimeError(f"No saved part of now: {', '.join(old)}. Run `chispa fit` first.")

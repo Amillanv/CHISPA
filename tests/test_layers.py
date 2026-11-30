@@ -9,11 +9,10 @@ import sys
 from pathlib import Path
 
 SRC = Path(__file__).parent.parent / "src" / "chispa"
-LIVE = ("fusion/fronts", "forecast_live", "forecast_files", "service/record")
-LIVE += ("config_hash", "answers", "inputs/pool", "sources/weather_fetch")
+LIVE = ("fusion/fronts", "service/record", "config_hash", "sources/weather_fetch")
 # What a module of the folder `inputs` must not import: a model, a live step, the record or
 # the evaluation. A model imports the inputs, and not the other way.
-ABOVE = ("parts", "answers", "forecast", "service", "evaluation", "checks", "cli")
+ABOVE = ("parts", "answers", "service", "evaluation", "checks", "forecast_checks", "engine", "cli")
 # The modules of `sources/` that are not one source: the client of Earth Engine, the poll log
 # and the estimate of an arrival, which the sources share, and the steps that start the sources.
 SHARED, STEPS = ("earthengine", "polls", "arrival"), ("fetch", "live", "weather_fetch")
@@ -35,7 +34,9 @@ def imports_of(path: Path) -> set[str]:
 
 
 def test_the_live_paths_import_no_module_of_the_evaluation():
-    for path in [*(SRC / f"{name}.py" for name in LIVE), *sorted((SRC / "inputs").glob("*.py"))]:
+    folders = [*sorted((SRC / "inputs").glob("*.py")), *sorted((SRC / "answers").glob("*.py"))]
+    assert len(folders) >= 13
+    for path in [*(SRC / f"{name}.py" for name in LIVE), *folders]:
         used = {module for module in imports_of(path) if "evaluation" in module}
         assert not used, (path.name, sorted(used))
 
@@ -44,7 +45,8 @@ def test_the_live_paths_and_the_record_load_with_the_evaluation_blocked():
     # A module that the live path imports can import the evaluation. Only a real import of the
     # live path, in a new process that cannot import the evaluation, shows that.
     code = "import sys; sys.modules['chispa.evaluation'] = None; "
-    code += "import chispa.forecast_live, chispa.service.record, chispa.answers"
+    code += "import chispa.answers.forecast_live, chispa.service.record"
+    code += ", chispa.answers.alert_answers"
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)
     assert done.returncode == 0, done.stderr[-500:]
 

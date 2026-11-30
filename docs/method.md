@@ -1852,11 +1852,11 @@ the rows of the band, at 12 hours.
 
 ### 11.29 The live growth forecast
 
-`forecast_live.py` makes the forecast of section 11.28 for the fronts that burn now. The command
+`answers/forecast_live.py` makes the forecast of section 11.28 for the fronts that burn now. The command
 `chispa forecast --live` gives it, and `chispa update` makes it for each new look. The event record has it
 (section 7.3): the owner agreed to that field on 2026-11-27.
-The modules of this path (`fusion/fronts.py`, `inputs/front_inputs.py`, `parts/forecast.py`, `forecast_live.py` and
-`forecast_files.py`) import no module of the evaluation: a test does a check of that. They load the saved
+The modules of this path (`fusion/fronts.py`, `inputs/front_inputs.py`, `parts/forecast.py`, `answers/forecast_live.py` and
+`answers/forecast_files.py`) import no module of the evaluation: a test does a check of that. They load the saved
 trees, as an answer file loads each saved part. The rule is for the modules of the path:
 `cli.py` imports each command, and thus the evaluation also.
 
@@ -1890,7 +1890,7 @@ trees, as an answer file loads each saved part. The rule is for the modules of t
    distance and no speed. A window that ended before the run gets no forecast. A front with no weather before
    its look, or with no pixel with a fire power, has its windows with no chance, and the reason: the trees have
    no row and no score for it.
-5. Each look gets its object as a file in `data/forecasts` (`forecast_files.py`). A file has `made_at`: the time
+5. Each look gets its object as a file in `data/forecasts` (`answers/forecast_files.py`). A file has `made_at`: the time
    when it was complete, which is later than `pixels_to`. Its name has the time of the look and that time, and a
    file does not change. A look gets a second file when a forecast has more pixels, because a second satellite
    came, or more fronts with a chance, or other trees. The first forecast stays as we gave it.
@@ -2916,7 +2916,7 @@ the group, in the six years. The outcome has the errors of the map (section 11.5
 
 ### 11.43 The answer file of an alert
 
-`answers.py` makes one file for each alert at each of its two moments, with the answer of each part of sections
+`answers/alert_answers.py` makes one file for each alert at each of its two moments, with the answer of each part of sections
 11.39 to 11.42. `chispa update` makes it for each moment of the last 30 days that has no file. The files are in
 `data/answers`. The event record reads them (section 7.3): the owner agreed to its fields on 2026-11-29.
 

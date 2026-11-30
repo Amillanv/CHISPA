@@ -41,7 +41,7 @@ def question() -> dict:
 
     A value of `config.py` is here as its text: a time span has no form in JSON. The names of
     the inputs are not here: the saved trees have them, and a live forecast compares them with
-    the names of its own table (`forecast_live.py`).
+    the names of its own table (`answers/forecast_live.py`).
     """
     values = {name: repr(getattr(config, name)) for name in CONFIG}
     asked = {"unit": "front", "condition": CONDITION, "outcome": OUTCOME, "questions": QUESTIONS}

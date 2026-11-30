@@ -14,7 +14,8 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import config, forecast_live
+from chispa import config
+from chispa.answers import forecast_live
 from chispa.evaluation import burn, forecast
 from chispa.evaluation import fronts as steps
 from chispa.evaluation.report import separation

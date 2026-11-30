@@ -14,7 +14,8 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import answers, config, forecast_files
+from chispa import config
+from chispa.answers import alert_answers, forecast_files
 from chispa.fusion import fronts, growth, view
 from chispa.fusion.fusion import LEVELS
 from chispa.fusion.issued import Replay
@@ -180,11 +181,12 @@ def event_record(store: sqlite3.Connection, event_id: int, as_of: datetime, raw_
 
 def _add_answers(record: dict, found: dict, ids: list[int], as_of: datetime) -> dict:
     """Add what the parts of an alert said: the confidence, the size and the reach if it is a
-    fire, and the forecast of the fronts or the chance of a front (`answers.py`). The answers
+    fire, and the forecast of the fronts or the chance of a front (`answers/alert_answers.py`).
+    The answers
     are those of the alert that started the event, from its saved files."""
-    saved = answers.of_event(config.ANSWERS_DIR, found, record["event_id"], as_of)
+    saved = alert_answers.of_event(config.ANSWERS_DIR, found, record["event_id"], as_of)
     front = (found["family"] == fronts.SENSOR_FAMILY) & (found["source"] == fronts.SOURCE)
-    fields, notes = answers.record_fields(saved, bool(front.any()), as_of)
+    fields, notes = alert_answers.record_fields(saved, bool(front.any()), as_of)
     forecast = forecast_files.of_event(config.FORECAST_LIVE_DIR, ids, as_of)
     chance = fields.pop("front_chance")
     if forecast is None and chance:  # The forecast of a front replaces the chance of a front.

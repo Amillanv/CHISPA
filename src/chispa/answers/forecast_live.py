@@ -1,15 +1,14 @@
 """A growth forecast for the fronts that burn now, from the trees of the development years.
 
-The evaluation scores the forecast on recorded years. This module makes the forecast of the
-newest looks: the same fronts, the same inputs and the same trees, with no answer yet.
-It loads the saved trees, and it imports no module of the evaluation.
-ERA5-Land is some days late, thus the weather of the newest days comes from Open-Meteo: a
-fetch step gets it before the inputs are made (`sources/weather_fetch.py`), and one function of the
-inputs gives the layers with that weather (`inputs/front_weather.py`).
-The forecast of each look is one JSON object. `forecast_files.py` saves it in a file with the
-time when we made it, and the event record reads that file.
-A later run can score those files against what came: they are data that no model has read.
-`docs/method.md` section 11.29 gives the rules.
+The evaluation scores the forecast on recorded years. This module makes the forecast of the newest
+looks: the same fronts, the same inputs and the same trees, with no answer yet. It loads the saved
+trees, and it imports no module of the evaluation. ERA5-Land is some days late, thus the weather
+of the newest days comes from Open-Meteo: a fetch step gets it before the inputs are made
+(`sources/weather_fetch.py`), and one function of the inputs gives the layers with that weather
+(`inputs/front_weather.py`). The forecast of each look is one JSON object.
+`forecast_files.py` saves it in a file with the time when we made it, and the event record
+reads that file. A later run can score those files against what came: they are data that no model
+has read. `docs/method.md` section 11.29 gives the rules.
 """
 
 import sqlite3
@@ -18,7 +17,8 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import config, forecast_files
+from chispa import config
+from chispa.answers import forecast_files
 from chispa.fusion import fronts
 from chispa.fusion.store import to_text
 from chispa.grid import pantanal_grid

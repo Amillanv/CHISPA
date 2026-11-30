@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from chispa import forecast_files
+from chispa.answers import forecast_files
 
 LOOK = datetime(2026, 11, 25, 17, 19, tzinfo=UTC)
 
@@ -37,7 +37,7 @@ def front(pixels: int, events: list[int], look_at: datetime = LOOK, chance: bool
 
 
 def look_of(fronts: list[dict], look_at: datetime = LOOK) -> dict:
-    """The forecast of a look as `forecast_live.py` makes it. A large growth is 10 new pixels."""
+    """The forecast of a look as the live step makes it. A large growth is 10 new pixels."""
     times = {"look_at": text(look_at), "pixels_to": text(look_at)}
     return times | {"large_growth_pixels": 10, "fronts": fronts}
 

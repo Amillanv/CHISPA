@@ -6,7 +6,8 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from chispa import answers, parts
+from chispa import parts
+from chispa.answers import alert_answers
 from chispa.evaluation import live_scores
 from chispa.fusion.store import to_text
 from chispa.inputs import pool
@@ -28,7 +29,7 @@ def pair(number: int, size_ha: float, found: dict | None, late_h: float = 0.5) -
     first detection of each alert came `number` minutes after T0: that names the alert. The
     confidence gave `found`, and the answer was complete `late_h` hours after its moment."""
     first = (int((T0 + timedelta(minutes=number)).timestamp()), int(T0.timestamp()), -17.5, -57.5)
-    answer = answers.head(number, "0", first)
+    answer = alert_answers.head(number, "0", first)
     made = datetime.fromisoformat(answer["moment_at"]) + timedelta(hours=late_h)
     answer |= {"made_at": to_text(made), "parts": {"confidence": found}}
     row = {"moment_h": "0", "first_available": first[0], "first_observed": first[1]}
@@ -102,7 +103,7 @@ def test_saved_values_are_scored_against_what_came_with_the_late_answers_apart()
 def files_of(tmp_path, pairs: list[tuple[dict, dict]], monkeypatch) -> tuple:
     """Put some answers in the folder of 2026, and return the three folders of a run."""
     monkeypatch.setattr(parts, "PARTS", (confidence,))
-    monkeypatch.setattr(answers, "load_parts", lambda: {"confidence": SAVED})
+    monkeypatch.setattr(alert_answers, "load_parts", lambda: {"confidence": SAVED})
     folder = tmp_path / "answers" / "2026"
     folder.mkdir(parents=True)
     for number, (_, answer) in enumerate(pairs):
@@ -136,6 +137,6 @@ def test_table_of_a_year_has_the_answers_whose_outcome_is_in_the_pool(tmp_path, 
 
 def test_score_needs_the_saved_part_of_now(tmp_path, monkeypatch):
     folders = files_of(tmp_path, [], monkeypatch)
-    monkeypatch.setattr(answers, "load_parts", lambda: {"confidence": None})
+    monkeypatch.setattr(alert_answers, "load_parts", lambda: {"confidence": None})
     with pytest.raises(RuntimeError, match="Run `chispa fit` first"):
         live_scores.run(*folders)

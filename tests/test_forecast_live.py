@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from chispa import forecast_live
+from chispa.answers import forecast_live
 from chispa.evaluation import forecast_trees
 from chispa.fusion import fronts
 from chispa.fusion.store import open_store, to_text

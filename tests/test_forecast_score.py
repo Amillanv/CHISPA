@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from scipy.spatial import cKDTree
 
-from chispa import forecast_files
+from chispa.answers import forecast_files
 from chispa.evaluation import forecast_score
 from chispa.evaluation import fronts as steps
 from chispa.fusion import fronts

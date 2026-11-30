@@ -13,7 +13,8 @@ import time
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
-from chispa import answers, config, forecast_live
+from chispa import config
+from chispa.answers import alert_answers, forecast_live
 from chispa.evaluation import monitor_fires, pool_rows
 from chispa.fusion.build import add_live
 from chispa.fusion.fusion import LEVELS, fuse
@@ -81,7 +82,7 @@ def forecast_step(now: datetime, project: str | None) -> str:
 
 def answers_step(now: datetime, project: str | None) -> str:
     """Make the answer file of each alert with a new moment."""
-    return answers.update(config.STORE_PATH, config.RAW_DIR, now, project)
+    return alert_answers.update(config.STORE_PATH, config.RAW_DIR, now, project)
 
 
 def outcomes_step(now: datetime, project: str | None) -> str:
