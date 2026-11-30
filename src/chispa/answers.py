@@ -14,9 +14,9 @@ import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from chispa import config, pool
+from chispa import config
 from chispa.fusion.store import to_text
-from chispa.inputs import alert_inputs, alert_layers, alert_moments
+from chispa.inputs import alert_inputs, alert_layers, alert_moments, pool
 from chispa.parts import PARTS, confidence, front_chance, reach, severity, size
 from chispa.parts import fit as models
 from chispa.sources import weather_fetch

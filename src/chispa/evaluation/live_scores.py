@@ -14,9 +14,10 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import answers, config, parts, pool
+from chispa import answers, config, parts
 from chispa.evaluation import scores
 from chispa.evaluation.report import write_summary, write_tables
+from chispa.inputs import pool
 from chispa.parts import fit as models
 
 LIVE, LATE = "live answers", "live answers, late"

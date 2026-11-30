@@ -14,9 +14,10 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import config, pool
+from chispa import config
 from chispa.evaluation import pool_rows
 from chispa.evaluation.report import full_auc, share, write_summary, write_tables
+from chispa.inputs import pool
 from chispa.parts import PARTS, confidence, front_chance, reach
 from chispa.parts import fit as models
 

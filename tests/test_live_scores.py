@@ -6,9 +6,10 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from chispa import answers, parts, pool
+from chispa import answers, parts
 from chispa.evaluation import live_scores
 from chispa.fusion.store import to_text
+from chispa.inputs import pool
 from chispa.parts import confidence, reach, size
 
 T0 = datetime(2026, 11, 1, 12, tzinfo=UTC)

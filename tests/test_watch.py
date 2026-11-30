@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 import requests
 
-from chispa import watch
+from chispa.service import watch
 from chispa.sources import polls
 
 HEADER = "polled_at,source,item,result,new_rows\n"
@@ -166,7 +166,7 @@ def test_text_goes_to_textbelt_and_the_note_has_no_key_and_no_number(monkeypatch
         posted.append((url, data))
         return Answer()
 
-    monkeypatch.setattr("chispa.watch.requests.post", post)
+    monkeypatch.setattr("chispa.service.watch.requests.post", post)
     assert watch.send_text("a text", "5551234567", "abc") == (True, "texts left: 49")
     assert posted == [
         ("https://textbelt.com/text", {"phone": "5551234567", "message": "a text", "key": "abc"})
@@ -177,7 +177,7 @@ def test_text_goes_to_textbelt_and_the_note_has_no_key_and_no_number(monkeypatch
     def fail(url, data, timeout):
         raise requests.ConnectionError("no network for key abc")
 
-    monkeypatch.setattr("chispa.watch.requests.post", fail)
+    monkeypatch.setattr("chispa.service.watch.requests.post", fail)
     assert watch.send_text("a text", "5551234567", "abc") == (False, "ConnectionError")
 
 

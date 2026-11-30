@@ -5,4 +5,5 @@ with the inputs that we had then, what is the chance of an outcome? The modules 
 make the row of a unit from the store and from the raw files: its facts, its marks and its
 inputs. One function makes the row of a recorded alert for the pool and the row of an alert of
 now. The modules import no model and no module of the evaluation: a model imports them.
+`pool.py` is the file of the rows of one year, which each part reads.
 """

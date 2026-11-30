@@ -672,7 +672,7 @@ Read 2026-11-23 by a research agent, on the pages of each owner. `UNVERIFIED`: n
 
 ### 8.19 Textbelt, for a text to the owner
 
-Checked 2026-11-24 on the page of the service, and with one text. `chispa watch` uses it (`watch.py`).
+Checked 2026-11-24 on the page of the service, and with one text. `chispa watch` uses it (`service/watch.py`).
 
 - One HTTPS POST to `https://textbelt.com/text` with the fields `phone`, `message` and `key` sends a text.
 - The answer is JSON. It has `success`, and then `quotaRemaining` or `error`.

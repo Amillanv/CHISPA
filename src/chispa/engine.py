@@ -13,7 +13,7 @@ import time
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
-from chispa import answers, config, forecast_live, pool
+from chispa import answers, config, forecast_live
 from chispa.evaluation import monitor_fires, pool_rows
 from chispa.fusion.build import add_live
 from chispa.fusion.fusion import LEVELS, fuse
@@ -24,6 +24,7 @@ from chispa.fusion.store import (
     replace_fusion,
     stale_years,
 )
+from chispa.inputs import pool
 from chispa.sources import monitor, polls
 
 # The steps that the later steps need: with no store or no events, a pass stops.

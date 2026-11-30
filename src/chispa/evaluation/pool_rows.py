@@ -1,6 +1,6 @@
 """The rows of the pool: each alert of one year at each moment, with its inputs and its outcomes.
 
-`pool.py` has the file of the pool, which each model reads. This module makes the rows of one
+`inputs/pool.py` has the file of the pool, which each model reads. This module makes the rows of one
 year. `inputs/alert_inputs.py` makes each row with its inputs, by the rules of
 `docs/method.md` section 7.4: the live step calls the same function for an alert of now.
 This module adds what only a past alert has: its outcomes, from the map of the year and from
@@ -20,7 +20,7 @@ from chispa.evaluation.match import Fields, Pairs, match
 from chispa.evaluation.monitor_fires import known_until, monitor_fires, month_of_test
 from chispa.grid import pantanal_grid
 from chispa.inputs import alert_assets, alert_inputs, alert_layers, alert_moments
-from chispa.pool import HEAD, MARKS, OUTCOMES
+from chispa.inputs.pool import HEAD, MARKS, OUTCOMES
 
 
 def input_rows(record: alert_inputs.Record, times: tuple[float, float]) -> list[dict]:

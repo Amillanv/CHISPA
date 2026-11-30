@@ -5,12 +5,11 @@ from datetime import UTC, date, datetime, timedelta
 
 import numpy as np
 
-from chispa import pool
 from chispa.evaluation import pool_rows
 from chispa.fusion.fusion import fuse
 from chispa.fusion.store import add_detections, open_store, read_detections, replace_fusion
 from chispa.grid import Grid
-from chispa.inputs import alert_assets, alert_detections, alert_layers, alert_moments
+from chispa.inputs import alert_assets, alert_detections, alert_layers, alert_moments, pool
 from tests.test_alert_inputs import EARLIER, FIRST_ID, GOES, NIGHT_PASS, RINGS, record_of, store_of
 from tests.test_fusion import VIIRS
 
