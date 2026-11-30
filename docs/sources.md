@@ -5,6 +5,25 @@ The section numbers are fixed. Other files refer to them.
 
 ## 8. Data sources
 
+The sources, in short. The numbered sections below have the checked facts of each.
+
+| Source | Content | Access |
+|---|---|---|
+| [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/) | VIIRS and MODIS hotspots | Free key |
+| [GOES-16 and GOES-19](https://registry.opendata.aws/noaa-goes/) | Fire product at intervals of 10 minutes, with a mask of what the sensor examined | Open |
+| [NASA CMR](https://cmr.earthdata.nasa.gov/search/) | The time and the ground of each VIIRS pass | Open |
+| [INPE Queimadas](https://terrabrasilis.dpi.inpe.br/queimadas/portal/) | Hotspot database for Brazil | Open |
+| [MapBiomas Fogo](https://brasil.mapbiomas.org/) | Burn scar maps: where a fire burned | Open |
+| [MODIS MCD64A1](https://doi.org/10.5067/MODIS/MCD64A1.061) | Burn days: when a fire burned | Open |
+| [IBGE](https://www.ibge.gov.br/) | Border of the Pantanal biome | Open |
+| [Sentinel-2](https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S2_SR_HARMONIZED) | Images of 10 m to 20 m, for the burn check of events | Open |
+| [MapBiomas Monitor do Fogo](https://brasil.mapbiomas.org/monitor-do-fogo/) and [Sentinel-1](https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S1_GRD) | The burned ground of each month, and radar backscatter: candidates for the burned ground | Open. Terms not checked. |
+| [Google Open Buildings](https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_Research_open-buildings_v3_polygons) and [OpenStreetMap](https://www.openstreetmap.org/copyright) | Buildings, roads, power lines and named places, for the measure of what fires reached | Open: CC BY 4.0, and the ODbL for OpenStreetMap. Not in the bucket |
+| MapBiomas land cover, [WDPA](https://www.protectedplanet.net/), [GHSL](https://human-settlement.emergency.copernicus.eu/) and [ERA5-Land](https://developers.google.com/earth-engine/datasets/catalog/ECMWF_ERA5_LAND_HOURLY) | Land cover, protected and indigenous land, and people, for the severity. The weather of each day, for the inputs of an alert and of a front. [Open-Meteo](https://open-meteo.com/) (data: CC BY 4.0; its free API is for non-commercial use) gives the weather of the newest days to the live growth forecast. The bucket has its weather forecasts of the past, for the test of section 11.30 of the method | Open. Terms not checked. |
+
+Each source owns its data. `README.md` has the attribution text of each source, and the public bucket has a file
+`README.txt` with the terms of each source.
+
 Each fact here that is marked `UNVERIFIED` comes from memory, not from a check.
 Do a check against the source documentation before you write code that uses the fact.
 When you complete the check, remove the mark and correct the fact.

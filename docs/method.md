@@ -1,6 +1,7 @@
 # Method
 
 This file gives the glossary, the stages, the data conventions and the rules for the fusion, the evaluation and the agent.
+Section 7.5 is its index: one table with the stage, the hypothesis and the finding of each part. Start there.
 Section 13 gives the assumptions behind the rules, with the reason and the pitfall of each.
 The section numbers are fixed. Other files refer to them.
 
@@ -14,7 +15,7 @@ Use each term only with this meaning.
 | Hotspot | A detection from a satellite thermal sensor. |
 | Source | A provider of detections, for example FIRMS or INPE. |
 | Sensor family | One type of instrument: VIIRS, MODIS, ABI, AVHRR, camera or person. |
-| Stage | One of the eight steps in the life of a fire. `README.md` has the table. Section 7 has the rules. |
+| Stage | One of the eight steps in the life of a fire. Section 7.1 has the table. Section 7 has the rules. |
 | Event | A group of detections that CHISPA assigns to one fire. |
 | Event record | All that CHISPA knows about one event at an as-of time, stage by stage (section 7.3). |
 | First alert | The alert of an event immediately after its first detection. |
@@ -54,10 +55,30 @@ Use each term only with this meaning.
 
 ## 7. Stages and the event record
 
-`README.md` has the table of the eight stages: what drives each stage, its part of the alert, its measure and its state.
-This section gives what we can know at each stage, and the rules for the parts that we build on the stages.
+Section 7.1 has the table of the eight stages, and what we can know at each stage. Section 7.4 has the rules for
+a part. Section 7.5 has each part with its stage, its hypothesis and its finding, and section 7.6 has the findings
+in full.
 
-### 7.1 What we can know at each stage
+### 7.1 The eight stages, and what we can know at each
+
+All the work follows eight stages. Each stage gives one part of the alert, and each part has its own measure.
+
+| Stage | What occurs | What drives it | Part of the alert | Measure | State |
+|---|---|---|---|---|---|
+| 1. Ignition | The fire starts. No source records this. | Nothing | The earliest possible start | Not possible directly. Visibility can give a limit. | Not built |
+| 2. Observation | A sensor sees heat on the ground. | The VIIRS, MODIS, ABI and AVHRR satellites | Position, time and fire power | Fire recall of each sensor family | Built |
+| 3. Publication | A source publishes the detection. | FIRMS, NOAA and INPE. `sources/`, with the poller `sources/live.py` | The age of the data | Source delay, from the live poller | Built. Measured only live. |
+| 4. Alert | CHISPA puts the detection into an event with a confidence level. | `fusion/fusion.py` | The event and its level | Fire recall, unmatched share, purity, completeness | Built. Scored on 2024 and 2025. |
+| 5. Growth | The fire gets larger. | VIIRS passes. `fusion/growth.py` | New pixels, advance and direction at each pass | Short against long times between passes. No reference. | Built. In the event record. |
+| 6. Confirmation | More passes see the event. The level can go up. | `fusion/fusion.py` | The change of the level | Matched share of each level, delay to each level | Built. Scored on 2024 and 2025. |
+| 7. End | The fire stops. | Not built | "No detection", with the visibility | Not decided | Not built |
+| 8. Mapping | Months later, a map shows the burned ground. | MapBiomas and MCD64A1. `fusion/fires.py`, `evaluation/` | The track record of the alerts | It is the reference for the other stages. | Built |
+
+- Stages 2 to 6 repeat for each new observation. Visibility is part of each stage: could a sensor examine this place? It is built for GOES and for mapped fires, and the event record has it for the place of an event.
+- We cannot make stages 1 to 3 quicker. We read each source by its quickest route, at intervals of 5 minutes.
+- Our work is stage 4 and the stages after it: what the alert says, and how we know it.
+
+What we can know at each stage:
 
 1. **Ignition.** No source records it. We know only that it is not after the first `observed_at`.
    Visibility can give a second limit: the last time that a sensor examined the place and saw no fire.
@@ -287,6 +308,57 @@ form: its section says which, and `PLAN.md` has the steps that bring each part t
     a new part has a test before a person reads its answer. The record then has a note with the names of the
     parts that are not in an alert. On 2026-11-29 the gate has each part that the record gave before the gate:
     which part stays in it waits for the answer of the owner.
+
+### 7.5 Each part: its stage, its hypothesis and its finding
+
+This table is the index of the document. The hypothesis is the statement that we wrote before the result. The
+section has the rules, the tables and the limits. Each finding has satellite sources only, and most of them use
+the map of burn scars as the reference (section 11.5). A part with a model has its question in the form of
+section 7.4.
+
+| Part or function | Stage | Code | Hypothesis, written before the result | Finding | Sections |
+|---|---|---|---|---|---|
+| The merge of the sources | 2 to 4 | `sources/`, `fusion/` | A merged alert finds the same mapped fires earlier than one source alone, with no larger share of unmatched alerts. | True only in part. In 2024 it found 2864 of 4246 mapped fires, and GOES found 2668. It is not earlier for the typical fire. The statement on the unmatched share has no test. | 11.2 to 11.7, findings 1 and 2 |
+| The event and its level | 4 and 6 | `fusion/fusion.py` | The matched share of the events increases with the level: LOW, then MEDIUM, then HIGH. | True in each year. In 2024, 1273 of 1582 HIGH events and 1511 of 2914 LOW events matched a mapped fire. The share of a level changes with the year, and one event is not always one fire. | 10.2, 10.3, 11.2, finding 3 |
+| The unmatched alerts | 8 | `evaluation/checks/burn.py`, `images.py` | The statements of section 11.10. | A person said "burned" for 22 of 50 unmatched HIGH events of 2024 with a clear answer, and for 6 of 23 of 2025. An unmatched alert is not always a place with no burn. | 11.5, 11.10, finding 4 |
+| The visibility | Each stage | `fusion/view.py` | GOES examined the place of most fires with no detection in less than half of their scans. | False. The median was 76 percent of the scans, for 1382 fires of 2024 and for 283 of 2025. We found no sign that cloud is the main cause. | 7.2, 11.11, finding 5 |
+| The measured growth | 5 | `fusion/growth.py` | The median advance of the steps of less than 2 hours is less than half of that of the steps of 6 to 18 hours. | False in 2023, 2024 and 2025: the advance of a typical step is not larger than the position error. For fires of some days it agreed with the new burned ground of Sentinel-2 to a factor of 2 for 57 of 80 events of 2024. No area and no speed. | 11.12, 11.13, 11.20, finding 6 |
+| The severity | 4 | `parts/severity.py` | Its rank correlation with the outcome is larger than that of the number of detections. | True on 2023 and 2025, false on 2024. It is a heuristic of priorities, and the owner keeps it. | 11.14, findings 7 and 8 |
+| The confidence | 4 | `parts/confidence.py` | In each of the six years the AUC of the model is larger than that of each baseline, and the percentage keeps its three conditions. | True. The mean AUC is 0.7620 at 30 minutes, against 0.5851 for the level and 0.6113 for the number of detections. 2733 alerts with a new fire came for 2795.1 expected. One more statement was false: the mean AUC is lower than that of the older tables. | 11.39, finding 9 |
+| The size, if it is a fire | 5 | `parts/size.py` | The mean AUC of each model is larger than that of each baseline, and the percentage holds at 24 hours. | True for the mean AUC, which is 0.64 to 0.75. A percentage only for 100 hectares at 24 hours: the three other models give a rank. | 11.40 |
+| The chance of a front | 6 | `parts/front_chance.py` | In each of the six years the AUC is larger than that of each baseline, and the percentage holds with no correction. | True. The mean AUC is 0.8220, against 0.5999 and 0.7018. In 2025 and 2026 more alerts had a front than the chances expected: 1.13. | 11.41 |
+| The reach, if it is a fire | 5 | `parts/reach.py` | For buildings, the model has a larger mean AUC than the distance alone, in 5 or 6 of the 6 years. | True at 24, 72 and 168 hours: a rank. False at 12 hours. Roads, power lines and protected land get no rank. | 11.36, 11.42 |
+| The growth forecast | 5 | `parts/forecast.py` | For new ground the trees have a higher AUC than persistence in each year, and their direction is in 45 degrees for more fronts than that of the wind. | New ground at 12 hours: an AUC of 0.8706 in 2025 and 0.8179 in 2026, against 0.7069 and 0.6528 for persistence. The direction is weak: in 45 degrees for 79 of 157 fronts at 12 hours. | 11.26 to 11.33, 11.46 |
+| The burn curve | 8 | `evaluation/checks/curve.py` | In each year from 2023 to 2026, the burned share at day 30 increases with the level. | True in each of the four years. The rule does not find most small burns. | 11.16, 11.17 |
+| The hectares of the burn rule | 8 | `evaluation/checks/pixels.py` | The rank correlation with the hectares of the map is 0.7 or more, and the median ratio is from 0.5 to 2. | False in each year: the median ratio was 0.2153 to 0.4644. The rule gives no area. | 11.19 |
+| The live answers | 3 and 4 | `answers/`, `evaluation/live_scores.py` | The statements of sections 11.45 and 11.32, for the saved answers with a known outcome. | No result yet. On 2026-11-30, 258 answers were saved, each of them late, and none had a known outcome. | 11.43 to 11.45, 11.32 |
+| The start, the end and the type of a fire | 1 and 7 | Not built | None. | Not built. The event record has only a minimum age of the fire. | 7.1 |
+
+### 7.6 What we found
+
+Each finding has a command that makes it again. Findings 1 to 6, 8 and 9 have a hypothesis that we wrote before the run. Finding 7 came after its run on 2024. Its statement for 2025 came before that run.
+A negative result is here in the same way as a positive result.
+The first numbers of a finding are for 2024, with satellite sources only, in the Brazilian part of the Pantanal. The rules come from 2023.
+2024 was the test year of the merge (findings 1 to 3). The later parts used 2024 to examine their rules. Their test year is 2025. Each finding has a run on 2025: a year with 589 counted fires, and 2024 has 4246. Each link goes to the table in [results/SUMMARY.md](../results/SUMMARY.md). The section that a finding names has its method.
+
+1. **The merge finds more fires, by a small amount.** It found 2864 of 4246 mapped fires. GOES, the best single sensor family, found 2668. Almost all of the gain is fires smaller than 100 hectares. In 2025 it found 306 of 589, and GOES found 270. FIRMS alone, with three sensor families, found 302. ([configurations](../results/SUMMARY.md#2024-configurations), [2025](../results/SUMMARY.md#2025-configurations), section 11.2 and 11.4)
+2. **The merge is not earlier for the typical fire.** It is earlier where GOES was late: on 30 of 140 isolated fires, a polar-orbit satellite was first. A simple comparison showed GOES hours before VIIRS. That lead came from the large GOES pixel, which reaches the fires adjacent to its fire. In 2025 a polar-orbit satellite was first on 11 of 76 isolated fires. ([merge_gain](../results/SUMMARY.md#2024-merge_gain), [2025](../results/SUMMARY.md#2025-merge_gain), section 11.2 and 11.6)
+3. **The confidence level has a measured meaning.** 1273 of 1582 HIGH events matched a mapped fire, and 1511 of 2914 LOW events. An event is not always one fire: 1104 of the 2864 fires that we found are in one event only. In 2025: 214 of 407 HIGH events, and 252 of 959 LOW events. The sequence of the levels is the same in each year. The matched share of a level is not. ([events](../results/SUMMARY.md#2024-events), [2025](../results/SUMMARY.md#2025-events), section 10.3 and 11.2)
+4. **An alert with no mapped fire is not always a false alarm.** A rule on Sentinel-2 images said "burned" for 153 of 298 unmatched HIGH events with a clear view. For those with no mapped fire of the year in their box it was 94 of 209. For HIGH events with a match it was 82 of 97, and for boxes with no fire 22 of 98. In 2025 it was 93 of 186, 83 of 100 with a match, and 17 of 100 boxes with no fire. The rule is weak: read the numbers together. In pictures, with up to three views of each place, a person said "burned" for 22 of 50 unmatched HIGH events with a clear answer, for 18 of 25 with a match, and for 3 of 57 boxes with no fire. In 2025: 6 of 23, 16 of 18 and 0 of 30. ([burn_check](../results/SUMMARY.md#2024-burn_check), [image_check_2](../results/SUMMARY.md#2024-image_check_2), section 11.10)
+5. **We found no sign that cloud is the main cause of a fire with no detection.** GOES examined the place of a typical such fire in 76 percent of the hourly scans of its months (1382 fires). The table uses the months of a fire, not its hours: a short fire under cloud stays possible. In 2025 the median was also 76 percent of the scans of a fire (283 fires). ([visibility](../results/SUMMARY.md#2024-visibility), [2025](../results/SUMMARY.md#2025-visibility), section 11.11)
+6. **We can measure where a fire goes, not how much it burned.** A VIIRS pixel is as large as a small fire, thus we give no burned area. In 1736 of 4546 steps of 6 to 18 hours, a new pixel was past a floor of 850 m. The floor comes from the steps of less than 2 hours, where a fire moves little: 1691 of 10 697 of those steps also had such a pixel. In 2025: 118 of 377 steps, and 144 of 1242. For fires of some days, the advance of VIIRS and the new burned ground of two Sentinel-2 images agreed to a factor of 2 for 23 of 34 events in 2023 and for 57 of 80 in 2024. Their directions agreed to 45 degrees for 24 of 34 and for 56 of 80. 2025 has 5 such events: too few for an answer (section 11.20). ([growth_steps](../results/SUMMARY.md#2024-growth_steps), [2025](../results/SUMMARY.md#2025-growth_steps), section 11.12 and 11.13)
+7. **The first day separates the alerts.** 24 hours after its first detection, 357 of 404 alerts with a severity of 50 or more matched a mapped fire, and 253 of those had a later detection. Below 25, 1131 of 3358 matched, and 141 of those had one. In 2024 the number of detections alone separated the alerts a little better (0.6742 against 0.6678). We found this after the run on 2024. With the statement written before the run, 2025 gave: 50 of 63 alerts of 50 or more matched, and 30 of those had a later detection. Below 25: 107 of 1196, and 7 of those. ([severity](../results/SUMMARY.md#2024-severity), [2025](../results/SUMMARY.md#2025-severity), section 11.14)
+8. **A severity number shows priorities. It is not a forecast.** Its rank correlation with the final burned area was 0.2838. For the number of detections alone it was 0.3155. In 2025 the two values were 0.3751 and 0.2679, and the fire power alone had 0.391. No measure was the best in each year. For the alerts with a match only, the severity was not better in 2025 (0.3143 against 0.3174): its gain is the separation of the alerts with a match, not the sequence of the areas. ([severity_rank](../results/SUMMARY.md#2024-severity_rank), [2025](../results/SUMMARY.md#2025-severity_rank), section 11.14)
+9. **A model gives the chance that an alert has a new fire, and its sequence is better than the level.** The fire is a new mapped fire of 10 hectares or more. Each year of 2019 to 2024 gets its values from the model of the other five years. Thirty minutes after the first detection of an alert, the mean AUC is 0.7620, against 0.5851 for the level and 0.6113 for the number of detections. At 24 hours it is 0.8166, against 0.7083 and 0.7325. The chance is a percentage with a measured level: at 30 minutes, 2733 alerts had a new fire, and the chances expected 2795.1. In one year, that ratio is from 0.70 to 1.32. In 2025, a year that gave the model no weight, 139 came for 154.8 expected, and the AUC was 0.8195 against 0.6350 for the level. The models saw 2025 before: this is a comparison, not a new test. The test is the alerts from 2 September 2026. The model of 2023 before this one gave a rank only: commit `8621ab7` has its tables. ([scores](../results/SUMMARY.md#2024-scores), section 11.39)
+
+The limits of these findings:
+
+- The reference is a map of burned ground. It gives the day of a burn with an uncertainty of some days, and it does not show each small fire. Thus we measure delay between sources, not delay from ignition.
+- Only isolated fires give a delay: a small sample. One event is not always one fire: the results give the purity.
+- Findings 7 to 9 count each alert as it was at that time, before later merges. Findings 1 to 6 use the events of the end of the year.
+- A place with no detection is not a place with no fire. A step with no measured advance is not a fire that stopped.
+- Finding 7 came after the run on 2024. One year tested it: 2025, with 63 alerts of a severity of 50 or more.
+- We cannot measure the true goal yet: the minutes to brigade acknowledgment, and the share of alerts that brigades say were worth action.
 
 ## 9. Data conventions
 
