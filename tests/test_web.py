@@ -9,8 +9,8 @@ from urllib.request import urlopen
 
 import pytest
 
-from chispa import tools
-from chispa.web.server import Handler
+from chispa.service import tools
+from chispa.service.web.server import Handler
 from tests.test_fusion import T0
 from tests.test_tools import store  # noqa: F401  The fixture: a store with two events.
 

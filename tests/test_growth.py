@@ -2,8 +2,9 @@
 
 import numpy as np
 
-from chispa import growth, record
+from chispa import growth
 from chispa.evaluation.growth import step_table
+from chispa.service import record
 
 M = 1 / 110_574  # one metre north, in degrees, at the equator
 

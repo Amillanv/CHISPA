@@ -14,8 +14,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from chispa import config, tools
+from chispa import config
 from chispa.fusion import LEVELS
+from chispa.service import tools
 from chispa.store import to_text
 
 STATIC = (Path(__file__).parent / "static").resolve()

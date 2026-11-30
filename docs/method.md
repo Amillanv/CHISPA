@@ -98,7 +98,7 @@ for the earliest possible start and for the end.
 
 ### 7.3 The event record
 
-The event record is the one object that an alert, a tool and a report read. `record.py` makes it, and the tool
+The event record is the one object that an alert, a tool and a report read. `service/record.py` makes it, and the tool
 `event_record` gives it. It holds, for one event at an as-of time, what we know at each stage and how we know it.
 The event is the event as it was at that time (`issued.py`), not the event of the end of the year.
 
@@ -3113,7 +3113,7 @@ the newest pass in which no source failed, and the time from which the data is l
 a text can hold a key or an address. A source with no row in a pass read no new item and recorded no failure.
 Read these rules before you write or change a tool. A test does a check of the rules that a program can examine.
 
-1. A tool is one function in `tools.py` with typed arguments, a typed return value and a docstring.
+1. A tool is one function in `service/tools.py` with typed arguments, a typed return value and a docstring.
 2. A tool has no logic. It does a check of its arguments, opens the store and calls a module that has the logic
    and its tests. If a tool needs a new calculation, write it in that module first.
 3. Each tool that reads events has an as-of time. It uses only detections with `available_at` at or before that time,
@@ -3163,7 +3163,7 @@ The agent must:
 
 ### 12.6 Dashboard
 
-`chispa serve` starts the dashboard. `web/server.py` calls the tools, and the page shows their answers.
+`chispa serve` starts the dashboard. `service/web/server.py` calls the tools, and the page shows their answers.
 
 1. The page formats values. It calculates no new fact and has no threshold. Each value has its unit and its time.
 2. The page has one as-of time. Live: the time of the request, again each few minutes. Replay: a recorded moment.

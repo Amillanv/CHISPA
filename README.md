@@ -1,4 +1,4 @@
-![CHISPA Banner](src/chispa/web/static/chispa.png)
+![CHISPA Banner](src/chispa/service/web/static/chispa.png)
 
 CHISPA merges fire detections from different sources into one alert for each fire.
 It measures how good those alerts are, and it publishes the result: good or bad.
@@ -69,7 +69,7 @@ The system has four layers. [docs/method.md](docs/method.md) section 7.4 gives t
 | Severity | Which alert first? | A number from 0 to 100: a heuristic, not a forecast | 11.14, finding 8 |
 
 - The checks of the ground and of the sensors, with their sections of the method: `chispa burn` and `chispa images` (11.10), `chispa visibility` (11.11), `chispa growth` (11.13), `chispa severity` (11.14), `chispa candidates` (11.16), `chispa curve` (11.17), `chispa pixels` (11.19), `chispa advance` (11.20), `chispa fronts` (11.26), `chispa flames` (11.27) and `chispa reach` (11.36: what the fires of 2019 to 2024 reached).
-- `tools.py` answers questions about the alerts and the results at a given time (section 12.1), and `chispa serve` starts the dashboard on this computer (section 12.6). The map needs a MapTiler key in `.env` (`MAPTILER_KEY`). Section 13 gives each assumption, its reason and its pitfall.
+- `service/tools.py` answers questions about the alerts and the results at a given time (section 12.1), and `chispa serve` starts the dashboard on this computer (section 12.6). The map needs a MapTiler key in `.env` (`MAPTILER_KEY`). Section 13 gives each assumption, its reason and its pitfall.
 - Not built: the parts that the stage table marks, the live delay report, the MCP server and a small agent. The agent will not say that a burn is safe. Later: delivery of alerts by SMS, radio or an offline app, camera detections, community reports and other regions.
 
 ## Limits you must know

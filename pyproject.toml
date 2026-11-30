@@ -32,7 +32,7 @@ where = ["src"]
 
 # The page of the dashboard is in the package, thus a normal install has it too.
 [tool.setuptools.package-data]
-chispa = ["web/static/*"]
+chispa = ["service/web/static/*"]
 
 [tool.ruff]
 line-length = 100

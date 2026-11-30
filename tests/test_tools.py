@@ -7,8 +7,9 @@ from datetime import timedelta
 import numpy as np
 import pytest
 
-from chispa import forecast_files, tools
+from chispa import forecast_files
 from chispa.fusion import fuse
+from chispa.service import tools
 from chispa.store import add_detections, open_store, read_detections, replace_fusion
 from tests.test_fusion import KM, T0, VIIRS
 

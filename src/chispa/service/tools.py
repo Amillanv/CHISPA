@@ -11,8 +11,9 @@ import sqlite3
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from chispa import config, polls, record, region
+from chispa import config, polls
 from chispa.evaluation.report import read_stamps
+from chispa.service import record, region
 from chispa.store import to_text
 
 NEAR = """

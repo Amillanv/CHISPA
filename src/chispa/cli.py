@@ -24,9 +24,9 @@ from chispa.build import build_store
 from chispa.evaluation import live_scores, scores
 from chispa.evaluation.report import write_summary, write_tables
 from chispa.evaluation.run import evaluate
+from chispa.service.web import server
 from chispa.sources import firms, scars
 from chispa.store import open_store
-from chispa.web import server
 
 # The commands that make results. A test year needs `--test-run` for them.
 RESULTS = ("evaluate", "burn", "candidates", "curve", "pixels", "advance", "images")

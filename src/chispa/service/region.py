@@ -9,8 +9,8 @@ detections became available in that step, with the level after its newest detect
 import sqlite3
 from datetime import datetime, timedelta
 
-from chispa import record
 from chispa.fusion import LEVELS
+from chispa.service import record
 from chispa.store import to_text
 
 # A step number counts back from the as-of time: step 0 ends at the as-of time.
