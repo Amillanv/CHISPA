@@ -1,6 +1,7 @@
 """Tests of the rules of the layers. Each folder of the package has one rule.
 
-`sources/`: a source imports no different source and no layer above it. `fusion/`: it reads
+`sources/`: only this folder asks a source for data, and a source imports no different
+source and no layer above it. `fusion/`: it reads
 the sources only, and the fusion rules read detections only. `inputs/`: its modules import no
 model, and they get no file from a source. `parts/`: a part reads rows only. `answers/` and
 the event record: the live paths do not import the evaluation. `evaluation/`: its fixed
@@ -151,3 +152,11 @@ def test_the_fixed_modules_of_the_evaluation_import_no_check_and_no_forecast_tab
         used = {name for name in imports_of(path) if name.startswith("chispa.evaluation.")}
         folders = {name for name in used if name.split(".")[2] in ("checks", "forecast")}
         assert not folders, (path.name, sorted(folders))
+
+
+def test_only_the_sources_ask_for_data_from_outside():
+    # The watch sends a text to a person: it gets no data.
+    for path in sorted(SRC.rglob("*.py")):
+        asks = imports_of(path) & {"ee", "requests"}
+        permitted = "sources" in path.parts or path.name == "watch.py"
+        assert not asks or permitted, (path.name, sorted(asks))

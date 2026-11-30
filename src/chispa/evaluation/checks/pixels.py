@@ -12,7 +12,6 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
-import ee
 from scipy import stats
 
 from chispa import config
@@ -49,17 +48,7 @@ def _measure(target: dict) -> dict:
     if marks is None:
         return {**row, **dict.fromkeys(FIELDS[2:], "")}
     mapped = scars.month_marks(first.year, months_of(first, last))
-    clear, burned = marks.select("clear"), marks.select("burned")
-    hectares = ee.Image.pixelArea().divide(10_000)
-    bands = [
-        hectares.updateMask(clear).rename("clear_ha"),
-        hectares.updateMask(clear.And(burned)).rename("rule_ha"),
-        hectares.updateMask(clear.And(mapped)).rename("map_ha"),
-        hectares.updateMask(clear.And(burned).And(mapped)).rename("both_ha"),
-    ]
-    region = ee.Geometry.Rectangle([west, south, east, north])  # Earth Engine uses lon, lat.
-    sums = ee.Image.cat(bands).reduceRegion(ee.Reducer.sum(), region, SCALE_M, maxPixels=1e10)
-    return {**row, **{name: round(value, 2) for name, value in sums.getInfo().items()}}
+    return {**row, **sentinel2_ground.areas_with_a_map(marks, mapped, box, SCALE_M)}
 
 
 def measure(targets: list[dict], path: Path) -> None:

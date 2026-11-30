@@ -141,6 +141,23 @@ def rule_marks(box: Box, before: Period, after: Period, rule: tuple) -> ee.Image
     return in_patch.unmask(0).rename("burned").addBands(clear.unmask(0).rename("clear"))
 
 
+def areas_with_a_map(marks: ee.Image, mapped: ee.Image, box: Box, scale_m: int) -> dict:
+    """Return the hectares of a box that are clear, that the rule marks as burned, that a map
+    marks, and that the two mark. `marks` is the answer of `rule_marks`."""
+    south, west, north, east = box
+    clear, burned = marks.select("clear"), marks.select("burned")
+    hectares = ee.Image.pixelArea().divide(10_000)
+    bands = [
+        hectares.updateMask(clear).rename("clear_ha"),
+        hectares.updateMask(clear.And(burned)).rename("rule_ha"),
+        hectares.updateMask(clear.And(mapped)).rename("map_ha"),
+        hectares.updateMask(clear.And(burned).And(mapped)).rename("both_ha"),
+    ]
+    region = ee.Geometry.Rectangle([west, south, east, north])  # Earth Engine uses lon, lat.
+    sums = ee.Image.cat(bands).reduceRegion(ee.Reducer.sum(), region, scale_m, maxPixels=1e10)
+    return {name: round(value, 2) for name, value in sums.getInfo().items()}
+
+
 def burned_by_day(box: Box, before: Period, start: datetime, ends: dict, rule: tuple) -> dict:
     """Return the burn curve of a box: for each day, the number of images, the share of the box
     with a clear view, and the burned hectares.
