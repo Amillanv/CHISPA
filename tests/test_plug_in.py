@@ -2,15 +2,23 @@
 new part goes through the answers, the scores and the event record with no change of them."""
 
 import inspect
-from datetime import UTC, datetime
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import numpy as np
 
 from chispa import config, parts
-from chispa.answers import alert_answers
+from chispa.answers import alert_answers, forecast_files
 from chispa.evaluation import live_scores, scores
+from chispa.fusion.fusion import fuse
+from chispa.fusion.store import add_detections, open_store, read_detections, replace_fusion, to_text
 from chispa.parts import fit as models
+from chispa.service import tools
+from tests.test_fusion import T0, VIIRS
+
+# VIIRS was observed at T0, and CHISPA had it 3 hours later. GOES is the same detection of GOES.
+GOES = replace(VIIRS, sensor_family="abi", platform="GOES16", footprint_m=1250.0)
 
 # The names that each part has, and the names that a part can have (`parts/__init__.py`).
 NECESSARY = ("NAME", "FIELD", "CONDITION", "OUTCOME", "CONFIG", "keys", "name_of", "label")
@@ -118,3 +126,51 @@ def test_new_part_is_in_the_scores_the_answer_file_and_the_record(monkeypatch):
     fitted = {"mark": "m1", "models": {"one": {"base_rate": 0.5}}}
     values = {row["value"] for row in live_scores.model_rows(NIGHT, "0", joined, fitted)}
     assert values == {"percentage", "rank", "number of detections"}
+
+
+def store_with(tmp_path, monkeypatch, detection) -> None:
+    """Make a store with one event, the event 100, and put each folder of the record in a
+    test folder."""
+    monkeypatch.setattr("chispa.config.STORE_PATH", tmp_path / "store.sqlite")
+    monkeypatch.setattr("chispa.config.RAW_DIR", tmp_path)
+    monkeypatch.setattr("chispa.config.FORECAST_LIVE_DIR", tmp_path / "forecasts")
+    monkeypatch.setattr("chispa.config.ANSWERS_DIR", tmp_path / "answers")
+    connection = open_store(tmp_path / "store.sqlite")
+    add_detections(connection, [detection])
+    found = read_detections(connection, T0, T0 + timedelta(days=1))
+    replace_fusion(connection, (100, 200), fuse(found, first_id=100))
+
+
+def test_event_record_has_the_chance_of_a_front_where_a_forecast_would_be(tmp_path, monkeypatch):
+    # An event that only GOES started has no front, thus no forecast of its fronts.
+    store_with(tmp_path, monkeypatch, GOES)
+    available = T0 + timedelta(hours=3)
+    first = (int(available.timestamp()), int(T0.timestamp()), GOES.lat, GOES.lon)
+    front = {"chance": 0.3, "rank": 0.6, "model": "f"}
+    front |= {"until": to_text(available + timedelta(hours=24))}
+    answer = alert_answers.head(100, "0", first) | {"near_earlier": None}
+    answer |= {"parts": {"front_chance": front}}
+    alert_answers.save(answer, tmp_path / "answers", available + timedelta(minutes=31))
+    # The answer of the part is in the field of the forecast, from its file to its end.
+    forecast = tools.event_record(100, as_of=T0 + timedelta(hours=4))["forecast"]
+    assert forecast["front_chance"]["chance"] == 0.3
+    assert tools.event_record(100, as_of=T0 + timedelta(hours=28))["forecast"] is None
+
+
+def test_event_record_gives_only_the_parts_of_the_gate(tmp_path, monkeypatch):
+    store_with(tmp_path, monkeypatch, VIIRS)
+    # A look at 3 hours with one front of the event. Its forecast is from 5 hours.
+    look, made = (T0 + timedelta(hours=hours) for hours in (3, 5))
+    window = {"from": (look + timedelta(hours=6)).isoformat(), "new_ground": 0.3}
+    window |= {"to": (look + timedelta(hours=18)).isoformat(), "sectors": {"north": 0.1}}
+    front = {"lat": -17.5, "lon": -57.5, "pixels": 4, "events": [100], "hours_12": window}
+    found = {"look_at": look.isoformat(), "large_growth_pixels": 10, "fronts": [front]}
+    forecast_files.save([found], tmp_path / "forecasts", made)
+    as_of = T0 + timedelta(hours=6)
+    assert tools.event_record(100, as_of=as_of)["forecast"] is not None
+    # With the forecast out of the gate, the record does not give it, and a note says so.
+    monkeypatch.setattr("chispa.config.ALERT_PARTS", ("confidence", "severity"))
+    record = tools.event_record(100, as_of=as_of)
+    assert record["forecast"] is None
+    closed = "Not in an alert: size, front_chance, reach, forecast."
+    assert sum(note.startswith(closed) for note in record["notes"]) == 1
