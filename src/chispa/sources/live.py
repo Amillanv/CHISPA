@@ -15,8 +15,8 @@ import numpy as np
 import requests
 
 from chispa import config
-from chispa.polls import PASS_END, append_rows, read_rows
 from chispa.sources import firms, goes, inpe
+from chispa.sources.polls import PASS_END, append_rows, read_rows
 
 # The fields that identify one FIRMS row. A row that we saw before is not a new detection.
 FIRMS_KEY = ("satellite", "acq_date", "acq_time", "latitude", "longitude")

@@ -5,7 +5,7 @@ late, thus a look of now gets its newest days from the IFS model: the saved answ
 Open-Meteo. One function gives the layers for the two. A recorded year has each of its days
 from ERA5-Land. A look of now has IFS after the last day of ERA5-Land on disk. A test on the
 fronts of 2025 and 2026 found no loss from that rule (`docs/method.md` section 11.46).
-This module reads files only: a fetch step gets them before (`weather_fetch.py`).
+This module reads files only: a fetch step gets them before (`sources/weather_fetch.py`).
 """
 
 from dataclasses import replace

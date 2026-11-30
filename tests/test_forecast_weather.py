@@ -9,7 +9,7 @@ import requests
 
 from chispa.evaluation import forecast_weather
 from chispa.inputs import front_inputs
-from chispa.sources import openmeteo, weather
+from chispa.sources import openmeteo, weather, weather_fetch
 
 SAMPLE = Path(__file__).parent / "samples" / "openmeteo" / "two_cells.json"
 
@@ -26,10 +26,10 @@ def layers(first: date, days: int, value: float) -> front_inputs.Layers:
 
 
 def test_month_gets_one_span_of_days_and_its_cells_in_groups(monkeypatch):
-    monkeypatch.setattr(forecast_weather, "REQUEST_CELLS", 2)
+    monkeypatch.setattr(weather_fetch, "REQUEST_CELLS", 2)
     needed = {date(2025, 8, 30): {(1, 1)}, date(2025, 8, 31): {(1, 1), (1, 2), (2, 2)}}
     needed[date(2025, 9, 1)] = {(2, 2)}
-    assert forecast_weather.requests_of(needed) == [
+    assert weather_fetch.requests_of(needed) == [
         ((date(2025, 8, 30), date(2025, 8, 31)), [(1, 1), (1, 2)]),
         ((date(2025, 8, 30), date(2025, 8, 31)), [(2, 2)]),
         ((date(2025, 9, 1), date(2025, 9, 1)), [(2, 2)]),
@@ -96,7 +96,7 @@ def test_front_is_a_row_only_if_each_set_has_its_weather():
 def test_fetch_sends_no_request_that_a_saved_answer_has(tmp_path, monkeypatch):
     needed = {date(2026, 11, 19): {(20, 20)}, date(2026, 11, 20): {(20, 20), (27, 35)}}
     monkeypatch.setattr(forecast_weather, "needs", lambda *arguments: needed)
-    monkeypatch.setattr(forecast_weather, "PAUSE_S", 0)
+    monkeypatch.setattr(weather_fetch, "PAUSE_S", 0)
 
     class Clock:
         """A clock that goes on by one second at each look: the name of a file has its second."""

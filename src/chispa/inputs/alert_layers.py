@@ -135,7 +135,7 @@ def read_weather(raw_dir: Path, needs: tuple[date, date, set[Cell]]) -> Weather:
 
     The days are those of ERA5-Land. For a later day, the cells have the newest saved answer
     of Open-Meteo that has each of them. This gets no file: the fetch step gets them before
-    (`weather_fetch.py`). With a day that no file has, a row of that day has no answer.
+    (`sources/weather_fetch.py`). With a day that no file has, a row of that day has no answer.
     """
     first, last, cells = needs
     start = first.replace(day=1)

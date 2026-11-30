@@ -9,10 +9,11 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from chispa import answers, weather_fetch
+from chispa import answers
 from chispa.fusion import fuse
 from chispa.grid import Grid
 from chispa.inputs import alert_assets, alert_inputs, alert_layers
+from chispa.sources import weather_fetch
 from chispa.store import add_detections, open_store, read_detections, replace_fusion, to_text
 from tests.test_alert_inputs import FIRST_ID, RINGS, store_of
 from tests.test_fusion import KM, T0, VIIRS

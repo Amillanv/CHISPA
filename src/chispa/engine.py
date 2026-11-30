@@ -1,11 +1,11 @@
 """One pass of the engine: from the live logs to the answers, with a log row for each step.
 
-The poller records each new detection (`live.py`). A pass of the engine does the rest with no
-person, in this sequence: it puts the live logs into the store, it makes the events again, it
+The poller records each new detection (`sources/live.py`). A pass of the engine does the rest with
+no person, in this sequence: it puts the live logs into the store, it makes the events again, it
 makes the growth forecast of each new look, it makes the answer file of each alert with a new
 moment, and it looks for the outcomes that came. A pass fits no model: `chispa fit` does that.
-Each step returns one line, and each step writes a row in a log file. A step that fails does
-not stop the steps that do not need it: its line says why, and the next pass does it again.
+Each step returns one line, and each step writes a row in a log file. A step that fails does not
+stop the steps that do not need it: its line says why, and the next pass does it again.
 """
 
 import sqlite3
@@ -13,11 +13,11 @@ import time
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
-from chispa import answers, config, forecast_live, polls, pool
+from chispa import answers, config, forecast_live, pool
 from chispa.build import add_live
 from chispa.evaluation import monitor_fires, pool_rows
 from chispa.fusion import LEVELS, fuse
-from chispa.sources import monitor
+from chispa.sources import monitor, polls
 from chispa.store import clear_stale, open_store, read_detections, replace_fusion, stale_years
 
 # The steps that the later steps need: with no store or no events, a pass stops.

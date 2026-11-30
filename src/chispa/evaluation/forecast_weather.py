@@ -10,13 +10,11 @@ times: with each day from ERA5-Land, with each day from IFS, and with the days o
 
 import json
 import sqlite3
-import time
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
-import requests
 
 from chispa import config, fronts
 from chispa.evaluation import forecast, forecast_run
@@ -24,15 +22,10 @@ from chispa.evaluation import fronts as steps
 from chispa.grid import pantanal_grid
 from chispa.inputs import front_inputs, front_weather
 from chispa.parts import fit as models
-from chispa.sources import border, openmeteo, weather
+from chispa.sources import border, openmeteo, weather, weather_fetch
 
 # The sets of the weather of a front: as the fit has it, each day from IFS, and as a live look.
 SETS = ("era5_land", "ifs", "live_rule")
-# The positions of one request, and the seconds between two requests: the free API has a
-# limit of calls for each minute (`docs/sources.md` section 8.4).
-REQUEST_CELLS, PAUSE_S = 40, 6
-# A connection to the API can drop, or get no answer: a request goes out this number of times.
-TRIES = 3
 BLOCKS = 24 // weather.BLOCK_HOURS  # The wind blocks of one day.
 Layers = front_inputs.Layers
 
@@ -66,46 +59,10 @@ def needs(year: int, store_path: Path, raw_dir: Path) -> dict[date, set[tuple[in
     return found
 
 
-def requests_of(needed: dict[date, set]) -> list[tuple[tuple[date, date], list]]:
-    """Return the requests for some days and their cells: for each month, one span of days,
-    and the cells that read a day of it in groups of the size of one request."""
-    months: dict[tuple[int, int], dict] = {}
-    for day, cells in needed.items():
-        one = months.setdefault((day.year, day.month), {"days": [], "cells": set()})
-        one["days"].append(day)
-        one["cells"] |= cells
-    found = []
-    for _, one in sorted(months.items()):
-        cells, days = sorted(one["cells"]), (min(one["days"]), max(one["days"]))
-        found += [
-            (days, cells[at : at + REQUEST_CELLS]) for at in range(0, len(cells), REQUEST_CELLS)
-        ]
-    return found
-
-
 def fetch(year: int, store_path: Path, raw_dir: Path) -> list[Path]:
     """Get the hours of IFS that the test reads for the fronts of one year, and return the new
-    files. A request that a saved answer has is not sent again: a run that stopped continues."""
-    paths = []
-    for days, cells in requests_of(needs(year, store_path, raw_dir)):
-        places = weather.cell_places(set(cells))
-        if openmeteo.cover(raw_dir, places, days) is None:
-            paths.append(_download(places, days, raw_dir))
-            time.sleep(PAUSE_S)
-    return paths
-
-
-def _download(places: tuple, days: tuple[date, date], raw_dir: Path) -> Path:
-    """Send one request, again after a pause if the connection drops or gives no answer. A
-    refusal of the API is not sent again: the limit of calls is then full."""
-    for left in reversed(range(TRIES)):
-        try:
-            return openmeteo.download(*places, days, raw_dir)
-        except requests.RequestException:
-            if not left:
-                raise
-            time.sleep(PAUSE_S)
-    raise AssertionError("not reached")
+    files (`sources/weather_fetch.py` sends the requests)."""
+    return weather_fetch.for_days(raw_dir, needs(year, store_path, raw_dir))
 
 
 def ifs_layers(raw_dir: Path, layers: Layers) -> Layers:

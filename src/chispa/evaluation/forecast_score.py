@@ -14,12 +14,13 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import config, forecast_live, fronts, polls
+from chispa import config, forecast_live, fronts
 from chispa.build import live_logs
 from chispa.evaluation import burn, forecast
 from chispa.evaluation import fronts as steps
 from chispa.evaluation.report import separation
 from chispa.inputs import front_inputs
+from chispa.sources import polls
 from chispa.store import read_log_sizes
 
 SIZES = {"3 or more": False, "1 or 2": True}
@@ -48,11 +49,11 @@ def check_store(store: sqlite3.Connection, raw_dir: Path) -> None:
 def answered(raw_dir: Path, window: dict, now: datetime) -> bool:
     """Return True if the live data can give the answer of one window of a saved forecast.
 
-    The poller must have a pass that read each source with no failure (`polls.py`) in a span of
-    time. The span starts some hours after the end of the window: the hours in which a look must
-    be complete (`config.py`), because the pixels of its last pass come late. The span ends one
-    read-back of the poller after the start of the window: a later pass does not get the pixels
-    and the masks of the window. The time of the clock is not sufficient: after a stop of a
+    The poller must have a pass that read each source with no failure (`sources/polls.py`) in a
+    span of time. The span starts some hours after the end of the window: the hours in which a
+    look must be complete (`config.py`), because the pixels of its last pass come late. The span
+    ends one read-back of the poller after the start of the window: a later pass does not get the
+    pixels and the masks of the window. The time of the clock is not sufficient: after a stop of a
     source, "no pixel" must not become "no new ground".
     """
     first = datetime.fromisoformat(window["to"]) + timedelta(hours=_hours()[0])

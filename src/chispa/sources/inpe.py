@@ -17,8 +17,8 @@ from pathlib import Path
 import requests
 
 from chispa import config
-from chispa.arrival import live_available
 from chispa.models import Detection
+from chispa.sources.arrival import live_available
 
 FOLDER = "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/mensal/Brasil/"
 # INPE keeps the monthly files of the newest years only. An older year is one annual file.

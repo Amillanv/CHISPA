@@ -4,7 +4,7 @@ The evaluation scores the forecast on recorded years. This module makes the fore
 newest looks: the same fronts, the same inputs and the same trees, with no answer yet.
 It loads the saved trees, and it imports no module of the evaluation.
 ERA5-Land is some days late, thus the weather of the newest days comes from Open-Meteo: a
-fetch step gets it before the inputs are made (`weather_fetch.py`), and one function of the
+fetch step gets it before the inputs are made (`sources/weather_fetch.py`), and one function of the
 inputs gives the layers with that weather (`inputs/front_weather.py`).
 The forecast of each look is one JSON object. `forecast_files.py` saves it in a file with the
 time when we made it, and the event record reads that file.
@@ -18,12 +18,12 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import config, forecast_files, fronts, weather_fetch
+from chispa import config, forecast_files, fronts
 from chispa.grid import pantanal_grid
 from chispa.inputs import front_inputs, front_weather
 from chispa.parts import fit as models
 from chispa.parts import forecast as forecast_part
-from chispa.sources import border, weather
+from chispa.sources import border, weather, weather_fetch
 from chispa.store import to_text
 
 SECTORS = ("north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west")

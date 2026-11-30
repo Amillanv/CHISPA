@@ -11,10 +11,10 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import config, fires, polls
+from chispa import config, fires
 from chispa.grid import pantanal_grid
 from chispa.models import Detection
-from chispa.sources import border, burnday, firms, goes, inpe, scars
+from chispa.sources import border, burnday, firms, goes, inpe, polls, scars
 from chispa.store import (
     add_detections,
     add_fires,

@@ -24,8 +24,8 @@ from requests.adapters import HTTPAdapter
 from urllib3.util import Retry
 
 from chispa import config
-from chispa.arrival import live_available
 from chispa.models import Detection
+from chispa.sources.arrival import live_available
 
 BUCKET = "https://noaa-goes16.s3.amazonaws.com"
 SCAN_START = re.compile(r"<Key>(ABI-L2-FDCF/[^<]*_s(\d{4})(\d{3})(\d{2})(\d{2})[^<]*\.nc)</Key>")

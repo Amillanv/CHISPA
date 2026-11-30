@@ -17,8 +17,8 @@ from zoneinfo import ZoneInfo
 
 import requests
 
-from chispa import config, polls
-from chispa.sources import inpe
+from chispa import config
+from chispa.sources import inpe, polls
 
 TEXTBELT = "https://textbelt.com/text"
 

@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta, timezone
 
 import numpy as np
 
-from chispa import live
+from chispa.sources import live
 
 NOW = datetime(2026, 11, 21, 19, 30, tzinfo=UTC)
 ROW = {
@@ -55,7 +55,9 @@ def test_row_of_a_long_pass_has_the_time_of_its_read(tmp_path, monkeypatch):
     late = ("d/key.nc", NOW - timedelta(minutes=8), NOW + timedelta(minutes=2))
     replace_sources(monkeypatch, [], [late])
     ticks = iter(range(0, 6000, 300))  # Each look at the clock is 5 minutes after the one before.
-    monkeypatch.setattr("chispa.live.time", types.SimpleNamespace(monotonic=lambda: next(ticks)))
+    monkeypatch.setattr(
+        "chispa.sources.live.time", types.SimpleNamespace(monotonic=lambda: next(ticks))
+    )
     live.poll(tmp_path, "key", NOW)
     log = read(tmp_path / "live" / "goes" / "2026-11-21.csv")
     polls = read(tmp_path / "live" / "polls" / "2026-11-21.csv")

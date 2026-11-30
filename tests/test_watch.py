@@ -5,7 +5,8 @@ from datetime import UTC, datetime, timedelta
 import pytest
 import requests
 
-from chispa import polls, watch
+from chispa import watch
+from chispa.sources import polls
 
 HEADER = "polled_at,source,item,result,new_rows\n"
 

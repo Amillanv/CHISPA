@@ -10,10 +10,15 @@ from pathlib import Path
 
 SRC = Path(__file__).parent.parent / "src" / "chispa"
 LIVE = ("fronts", "forecast_live", "forecast_files", "service/record")
-LIVE += ("config_hash", "answers", "pool", "weather_fetch")
+LIVE += ("config_hash", "answers", "pool", "sources/weather_fetch")
 # What a module of the folder `inputs` must not import: a model, a live step, the record or
 # the evaluation. A model imports the inputs, and not the other way.
 ABOVE = ("parts", "answers", "forecast", "service", "evaluation", "checks", "cli")
+# The modules of `sources/` that are not one source: the client of Earth Engine, the poll log
+# and the estimate of an arrival, which the sources share, and the steps that start the sources.
+SHARED, STEPS = ("earthengine", "polls", "arrival"), ("fetch", "live", "weather_fetch")
+# IFS stands in for ERA5-Land: its module writes the weather in the form of that source.
+SAME_FORM = {"openmeteo": {"weather"}}
 # What a part must not import: it reads rows only, and not the store, a source or the evaluation.
 NOT_FOR_A_PART = ("chispa.store", "chispa.sources", "chispa.evaluation", "sqlite3")
 
@@ -65,7 +70,12 @@ def fetches_of(text: str) -> set[str]:
             module = getattr(node, "module", None)
             names = {alias.name for alias in node.names} | {module}
             names |= {f"{module}.{alias.name}" for alias in node.names}
-            found |= names & {"requests", "ee", "chispa.sources.earthengine", "chispa.bucket"}
+            found |= names & {
+                "requests",
+                "ee",
+                "chispa.sources.earthengine",
+                "chispa.sources.bucket",
+            }
         if isinstance(node, ast.Call):
             name = getattr(node.func, "attr", getattr(node.func, "id", ""))
             if name.startswith("download") or name == "has_day":
@@ -80,7 +90,7 @@ def test_the_modules_of_the_inputs_get_no_file_from_a_source():
         "download_year",
     }
     assert fetches_of("openmeteo.cover(raw, places, days)\ncursor.fetchmany(5)") == set()
-    for text in ("from chispa.sources import earthengine", "from chispa import bucket"):
+    for text in ("from chispa.sources import earthengine", "from chispa.sources import bucket"):
         assert len(fetches_of(text)) == 1, text
     for path in [*sorted((SRC / "inputs").glob("*.py")), *sorted((SRC / "parts").glob("*.py"))]:
         assert not fetches_of(path.read_text()), path.name
@@ -104,3 +114,15 @@ def test_only_the_command_line_imports_the_service():
     for path in below:
         used = {module for module in imports_of(path) if module.startswith("chispa.service")}
         assert not used or path.name == "cli.py", (path.name, sorted(used))
+
+
+def test_a_source_imports_no_different_source_and_no_layer_above():
+    modules = sorted((SRC / "sources").glob("*.py"))
+    assert len(modules) > 25
+    for path in modules:
+        used = [name.split(".")[1:] for name in imports_of(path) if name.startswith("chispa.")]
+        above = {name[0] for name in used} - {"sources", "config", "models", "grid"}
+        assert not above, (path.name, sorted(above))
+        others = {name[1] for name in used if name[0] == "sources" and len(name) > 1}
+        others -= {path.stem, *SHARED, *SAME_FORM.get(path.stem, ())}
+        assert not others or path.stem in STEPS, (path.name, sorted(others))

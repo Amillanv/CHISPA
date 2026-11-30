@@ -253,7 +253,7 @@ form: its section says which, and `PLAN.md` has the steps that bring each part t
     paths. The inputs of a front are in `inputs/front_inputs.py`, and `inputs/front_weather.py` gives its
     weather to a recorded look and to a live look (section 11.46). The layer reads
     the store and the raw files, and it imports no model: a model imports the layer. It gets no file from a
-    source: a fetch step gets the files before the rows are made (`weather_fetch.py` for the weather of a live
+    source: a fetch step gets the files before the rows are made (`sources/weather_fetch.py` for the weather of a live
     pass), and a row with a day that no file has gets no answer. A test does a check of the two rules. A
     model reads a part of the inputs of a row. It reads no value of a different model.
 12. The roles. Each part has its inputs (rule 11), a fit that a command runs, a validation on recorded years, a
@@ -1378,7 +1378,7 @@ The inputs. Each uses what an alert has at the moment:
   speed and of the largest dryness of the air of 3 days. A day is in the product approximately 6 days after it.
   Thus each input ends 7 days before the day of the moment: an alert can have it. A live alert can need a day
   that ERA5-Land does not have yet. The fetch step gets that day from Open-Meteo, with the model IFS, for the
-  weather cell of the alert (`weather_fetch.py`). The answer of the alert has the number of such days.
+  weather cell of the alert (`sources/weather_fetch.py`). The answer of the alert has the number of such days.
 - The ground that burned before, four inputs from the ten newest annual maps that existed on the day of the row
   (`chispa fetch burned`): the years from the last burn of the cell of the alert, the number of those years with a
   burn, and the burned share of the square of approximately 10 km around the cell, in the newest year and in the
@@ -1878,7 +1878,7 @@ trees, as an answer file loads each saved part. The rule is for the modules of t
 3. The inputs are those of section 11.28, rule 3, with the maps of section 11.31. The weather comes from
    ERA5-Land to its last day on disk.
    The later days come from Open-Meteo, with the model IFS, for the weather cell of each front. A fetch step
-   gets them before the inputs are made (`weather_fetch.py`): each new look gets a new answer, and the inputs
+   gets them before the inputs are made (`sources/weather_fetch.py`): each new look gets a new answer, and the inputs
    read the newest saved answer (`inputs/front_weather.py`). Section 11.46 has the test of this rule.
 4. The answer of the command is JSON: one object for each look, with the time of the look, the time to which it
    has pixels (`pixels_to`), the minimum of a large growth on that day, the mark of the trees that made it
@@ -2255,7 +2255,7 @@ section 11.31. The owner asked for this command on 2026-11-27.
    minute of the look of the file, it has the same number of pixels, and each front of the file is there with
    the same centre and the same size. If a pixel of the look came after the file, the look was not complete
    before its first window (section 11.26, rule 11). The table counts the fronts of such looks (`same_look`).
-4. A window has an answer when the poller has a pass that read each source with no failure (`polls.py`) in a
+4. A window has an answer when the poller has a pass that read each source with no failure (`sources/polls.py`) in a
    span of time. The span starts 6 hours after the end of the window: the hours in which a look must be
    complete (`config.py`), because the pixels of the last pass of a window come some hours after the pass.
    The span ends one read-back of the poller (`config.py`, 4 days) after the start of the window: a later pass
@@ -2947,7 +2947,7 @@ The rules:
 
 ### 11.44 One pass of the engine
 
-`chispa update` does one pass of `engine.py`. The poller records each new detection in the live logs (`live.py`).
+`chispa update` does one pass of `engine.py`. The poller records each new detection in the live logs (`sources/live.py`).
 A pass does the rest with no person. Its steps, in sequence:
 
 1. Store: put the new rows of the live logs into the store.

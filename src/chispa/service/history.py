@@ -12,9 +12,10 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import config, polls
+from chispa import config
 from chispa.fusion import LEVELS
 from chispa.issued import Replay
+from chispa.sources import polls
 from chispa.store import to_text
 
 
@@ -70,7 +71,7 @@ def passes(found: dict, event_id: int) -> tuple[list[dict], int]:
     that raised it. The rows of one pass can come in two polls: FIRMS first, INPE later.
     `source` is the source of the first detection of the pass that CHISPA had.
     `estimated` is True if the time when the pass became available is an estimate: a pass before
-    the live logs, or a live pass that the poller first saw after a stop (`arrival.py`).
+    the live logs, or a live pass that the poller first saw after a stop (`sources/arrival.py`).
     """
     numbers = pass_numbers(found)
     count = int(numbers.max()) + 1

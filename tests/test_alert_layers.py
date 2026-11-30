@@ -6,8 +6,8 @@ from datetime import date
 import numpy as np
 import pytest
 
-from chispa import weather_fetch
 from chispa.inputs import alert_layers
+from chispa.sources import weather_fetch
 
 
 def test_weather_inputs_use_the_days_before_the_day_of_the_moment(monkeypatch):

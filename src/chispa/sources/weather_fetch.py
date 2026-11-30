@@ -8,16 +8,25 @@ it gets the files of ERA5-Land again. For a day that ERA5-Land does not have yet
 IFS values of Open-Meteo for the weather cells that are asked for. Thus no person must get the
 weather before an alert can have its answer.
 IFS is a different model: its levels are not those of ERA5-Land (`docs/sources.md` section 8.4).
+`for_days` gets the hours of IFS for many days and cells, for the test of the weather of the
+forecast (`docs/method.md` section 11.46).
 """
 
+import time
 from datetime import date, timedelta
 from pathlib import Path
 
 import ee
+import requests
 
 from chispa.sources import openmeteo, weather
 
 Needs = tuple[date, date, set[tuple[int, int]]]  # A first day, a last day, cells of the grid.
+# The positions of one request, and the seconds between two requests: the free API has a
+# limit of calls for each minute (`docs/sources.md` section 8.4).
+REQUEST_CELLS, PAUSE_S = 40, 6
+# A connection to the API can drop, or get no answer: a request goes out this number of times.
+TRIES = 3
 
 
 def last_day_on_disk(raw_dir: Path, first: date, last: date) -> date:
@@ -71,3 +80,45 @@ def _get(raw_dir: Path, cells: set, days: tuple[date, date], newest: bool) -> No
     places = weather.cell_places(cells)
     if newest or openmeteo.cover(raw_dir, places, days) is None:
         openmeteo.download(*places, days, raw_dir)
+
+
+def requests_of(needed: dict[date, set]) -> list[tuple[tuple[date, date], list]]:
+    """Return the requests for some days and their cells: for each month, one span of days,
+    and the cells that read a day of it in groups of the size of one request."""
+    months: dict[tuple[int, int], dict] = {}
+    for day, cells in needed.items():
+        one = months.setdefault((day.year, day.month), {"days": [], "cells": set()})
+        one["days"].append(day)
+        one["cells"] |= cells
+    found = []
+    for _, one in sorted(months.items()):
+        cells, days = sorted(one["cells"]), (min(one["days"]), max(one["days"]))
+        found += [
+            (days, cells[at : at + REQUEST_CELLS]) for at in range(0, len(cells), REQUEST_CELLS)
+        ]
+    return found
+
+
+def for_days(raw_dir: Path, needed: dict[date, set]) -> list[Path]:
+    """Get the hours of IFS for the cells that each day needs, and return the new files. A
+    request that a saved answer has is not sent again: a run that stopped continues."""
+    paths = []
+    for days, cells in requests_of(needed):
+        places = weather.cell_places(set(cells))
+        if openmeteo.cover(raw_dir, places, days) is None:
+            paths.append(_download(places, days, raw_dir))
+            time.sleep(PAUSE_S)
+    return paths
+
+
+def _download(places: tuple, days: tuple[date, date], raw_dir: Path) -> Path:
+    """Send one request, again after a pause if the connection drops or gives no answer. A
+    refusal of the API is not sent again: the limit of calls is then full."""
+    for left in reversed(range(TRIES)):
+        try:
+            return openmeteo.download(*places, days, raw_dir)
+        except requests.RequestException:
+            if not left:
+                raise
+            time.sleep(PAUSE_S)
+    raise AssertionError("not reached")

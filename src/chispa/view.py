@@ -14,8 +14,8 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 from chispa import config
-from chispa.arrival import live_available
 from chispa.sources import goes, passes
+from chispa.sources.arrival import live_available
 from chispa.store import to_text
 
 # The group of a scan for the pixels of a place: the first group in this sequence that a pixel has.
@@ -115,7 +115,7 @@ def _place_scans(
 
     The recorded masks have one scan of each hour: we had one after the delay of a raw file.
     The live masks have each scan of the poller, with the time when the poller got it. A scan
-    that the poller got after a stop counts from the estimate of `arrival.py`.
+    that the poller got after a stop counts from the estimate of `sources/arrival.py`.
     The two have different grids: the number of pixels of the place is for the grid of the scan.
     """
     seen: dict[datetime, tuple[str, int]] = {}

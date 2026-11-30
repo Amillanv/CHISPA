@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 
-from chispa.arrival import live_available
+from chispa.sources.arrival import live_available
 
 PUBLISHED = datetime(2026, 11, 22, 12, 10, tzinfo=UTC)
 

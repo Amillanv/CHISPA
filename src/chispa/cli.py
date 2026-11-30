@@ -10,28 +10,22 @@ from functools import partial
 
 from dotenv import load_dotenv
 
-from chispa import (
-    bucket,
-    checks,
-    config,
-    engine,
-    fetch,
-    forecast_checks,
-    live,
-    watch,
-)
+from chispa import checks, config, engine, forecast_checks, watch
 from chispa.build import build_store
-from chispa.evaluation import live_scores, scores
+from chispa.evaluation import forecast_weather, live_scores, scores
 from chispa.evaluation.report import write_summary, write_tables
 from chispa.evaluation.run import evaluate
 from chispa.service.web import server
-from chispa.sources import firms, scars
+from chispa.sources import bucket, fetch, firms, live, scars
 from chispa.store import open_store
 
 # The commands that make results. A test year needs `--test-run` for them.
 RESULTS = ("evaluate", "burn", "candidates", "curve", "pixels", "advance", "images")
 RESULTS += ("visibility", "growth", "severity", "fronts", "flames", "reach")
 NOT_BUILT = {"mcp": "Start the MCP server.", "grade": "Grade the answers to the gold questions."}
+# The fetch of the weather test: the hours of IFS that the fronts of one year need. The
+# evaluation knows those fronts, thus `sources/fetch.py` does not start this fetch.
+TEST_WEATHER = "openmeteo"
 # The checks of one fused year, with the words of their help: "Make the ... of one fused year."
 CHECKS = {
     "burn": "burn check",
@@ -69,7 +63,7 @@ def add_record_commands(commands: argparse._SubParsersAction) -> None:
     """Add the commands of the record and of the live operation."""
     commands.add_parser("check", help="Do a check of the keys and the logins.")
     get = commands.add_parser("fetch", help="Get the raw files of one source for one year.")
-    get.add_argument("source", choices=[*fetch.YEAR_SOURCES, *fetch.FIXED_SOURCES])
+    get.add_argument("source", choices=[*fetch.YEAR_SOURCES, TEST_WEATHER, *fetch.FIXED_SOURCES])
     get.add_argument("--year", type=int, help="Necessary for a source that has years.")
     get.add_argument("--push", action="store_true", help="Also copy new files to the bucket.")
     build = commands.add_parser("build", help="Make the store from the raw files.")
@@ -197,7 +191,12 @@ def check() -> None:
 
 def run_fetch(source: str, year: int | None, push: bool) -> None:
     """Download the raw files of one source from its origin. This does not change the store."""
-    files = fetch.run(source, year, read_setting)
+    if year is None and source not in fetch.FIXED_SOURCES:
+        raise SystemExit("Give the year: --year 2024.")
+    if source == TEST_WEATHER:
+        files = forecast_weather.fetch(year, config.STORE_PATH, config.RAW_DIR)
+    else:
+        files = fetch.run(source, year, read_setting)
     print(f"{source}: {len(files)} raw files are on disk.")
     if push:
         new_files = bucket.push(config.RAW_DIR, bucket.source_files(config.RAW_DIR, source))

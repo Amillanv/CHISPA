@@ -11,9 +11,10 @@ import sqlite3
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from chispa import config, polls
+from chispa import config
 from chispa.evaluation.report import read_stamps
 from chispa.service import record, region
+from chispa.sources import polls
 from chispa.store import to_text
 
 NEAR = """
@@ -100,7 +101,8 @@ def activity(hours: float, step_hours: float, as_of: datetime) -> dict:
 
 def live_status(as_of: datetime) -> dict:
     """Return how old the live data was at `as_of`: the newest pass of the poller, the newest pass
-    in which no source failed, and the time from which the data is late. `live.py` gives each value.
+    in which no source failed, and the time from which the data is late. `sources/live.py` gives
+    each value.
     """
     _check(0.0, 0.0, as_of)
     return {"as_of": to_text(as_of)} | polls.status(config.RAW_DIR, as_of)

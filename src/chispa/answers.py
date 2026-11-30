@@ -14,10 +14,11 @@ import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from chispa import config, pool, weather_fetch
+from chispa import config, pool
 from chispa.inputs import alert_inputs, alert_layers, alert_moments
 from chispa.parts import PARTS, confidence, front_chance, reach, severity, size
 from chispa.parts import fit as models
+from chispa.sources import weather_fetch
 from chispa.store import to_text
 
 # The form of the time of the first detection in the name of a file, in UTC.
