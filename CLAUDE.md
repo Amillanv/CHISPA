@@ -5,31 +5,37 @@ The detail is in `docs/`. Read the applicable file before you work on its subjec
 
 | Subject | File |
 |---|---|
-| Checked facts and rules for each data source (section 8) | `docs/sources.md` |
-| Glossary, stages, data conventions, fusion, evaluation, agent, assumptions (sections 6, 7, 9 to 13) | `docs/method.md` |
 | ASD-STE100 writing rules and word list (section 5) | `docs/language.md` |
+| Glossary, stages, rules for a part, data conventions, fusion, evaluation, agent, assumptions (sections 6, 7, 9 to 13) | `docs/method.md` |
+| Checked facts and rules for each data source (section 8) | `docs/sources.md` |
+| How to add a part, an input or a source (section 14) | `docs/contributing.md` |
 | Build plan, open decisions and progress | `PLAN.md` |
 
 If a rule and a request are in conflict, tell the owner before you continue.
 
 ## Purpose
 
-CHISPA merges fire detections from different sources into one alert for each fire.
-Each alert has a confidence level.
-CHISPA then measures how good the alerts are against mapped fires.
-All the work follows the eight stages of a fire in `README.md`. Each part of an alert has its stage and its measure.
+CHISPA fuses open satellite fire data into one common base. Modular parts work on that base.
+Each part answers one question about a possible fire, and each answer has a test.
+The aim is alerts that come earlier and that help a brigade decide where to go first.
 
-- The first region is the Brazilian Pantanal. We set rules on 2023. 2024 scored the merge. 2025 scores each later part.
+- The base: detections from different sources become one alert for each event. An event is a group of
+  detections that CHISPA assigns to one fire. Each alert has a confidence level.
+- The parts: one module for each question. A new part needs no change of the engine.
+- The first region is the Brazilian Pantanal. The fusion rules come from 2023, and 2024 scored the merge.
+  The parts learn from 2019 to 2024. The alerts from 2 September 2026 test them.
 - The evaluation is the primary product. The agent and the dashboard show it. They do not replace it.
 - The owner must be able to understand each part. A part that the owner cannot understand is a defect.
+- All the work follows the eight stages of a fire (`docs/method.md` section 7.1): each part has its stage and its measure.
 
-## Hypothesis
+## Hypotheses
 
-A merged alert finds the same mapped fires earlier than one source alone.
+The first hypothesis: a merged alert finds the same mapped fires earlier than one source alone.
 It does this without a larger share of alerts that have no mapped fire.
-The 2024 result supports this only in part. `README.md` gives the result.
+The 2024 result supports this only in part. `docs/method.md` section 7.6 gives the result.
 
-Each new part gets its own hypothesis before its result. `docs/method.md` section 7.4 gives the rules.
+Each part gets its own hypothesis before its result. `docs/method.md` section 7.4 gives the rules,
+and section 7.5 has the hypothesis and the finding of each part.
 A negative result is a valid result. Publish it the same way as a positive result.
 
 We can calculate fire recall, relative delay and unmatched alert share from recorded data.
@@ -52,13 +58,13 @@ These rules have priority over all other rules.
 
 ## Scope
 
-- Now: recorded satellite detections, fusion, evaluation, live operation, the tools, and the parts of the stages:
-  visibility, the content of the alert, measured growth, the confidence of the first alert and the growth forecast
-  of a front.
-- Parked: the MCP server, the agent, the gold questions and the dashboard. Do not change them without the owner.
+- Now: the sources, the fusion, the inputs, the parts, the engine, the evaluation, the live operation,
+  the tools and the dashboard.
+- Parked: the MCP server, the agent and the gold questions. Do not change them without the owner.
 - Before you write or change a tool, read `docs/method.md` section 12.1. A new tool needs the agreement of the owner.
 - Later: delivery by SMS or radio, cameras, community reports and other regions.
-- A change of the growth forecast needs a published test against what came, before it goes into an alert.
+- A part goes into an alert only through the gate: the owner adds it after its test.
+  A change of the growth forecast needs a published test against what came, before it goes into an alert.
 - Never: a permission to burn, a replacement for official alert systems.
 - The first evaluation uses satellite sources only. Say this in each result.
 
@@ -77,19 +83,28 @@ commit messages, log and error messages, dashboard text, prompts and alert text.
 ## Architecture
 
 ```
-sources -> data/raw/ -> store -> fusion -> store -> evaluation -> results
-              |                                |
-              +<-> public bucket               +-> tools -> MCP server, agent -> dashboard
+sources/ -> fusion/ -> inputs/ -> parts/ -> answers/ -> service/
+   |                      |          ^
+   +<-> public bucket     +-> the pool, with outcomes -> evaluation/
 ```
 
+Each folder of `src/chispa/` is one layer with one rule. `tests/test_layers.py` does a check of each rule.
+`engine.py` does one pass through the layers, and `cli.py` has the commands.
+
+- `sources/`: only this folder asks a source for data. A source module does not import a different source module.
+  The client of Earth Engine, the fetch and the poller are not sources.
+- `fusion/`: the store, the fusion and the facts of an event. The fusion never reads burn scars
+  and does not import the evaluation. At time T, it uses only detections with `available_at` at or before T.
+- `inputs/`: only this folder makes the row of a unit. One function makes the row of a recorded unit and of a unit of now.
+- `parts/`: a part reads rows only. A new part is one module and one name in the list `parts.PARTS`.
+  Each part learns from 2019 to 2024.
+- `answers/`: the live path. It loads the saved parts and imports no evaluation. `chispa update` is one pass and fits no model.
+- `evaluation/`: the outcomes, the scores and the checks. The five folders before it never import it.
+- `service/`: the event record, the tools and the dashboard. The record gives a part only if it is in the gate, `config.ALERT_PARTS`.
 - `chispa fetch` gets raw files from a source. `--push` copies new files to the bucket.
 - `chispa build` gets absent raw files from the bucket and makes a new store.
 - The store is a result. Do not edit it. Change the parser or the raw files, then build again.
 - The bucket holds raw files only: no store, no code, no key. A file in the bucket never changes.
-- A source module does not import a different source module.
-- The fusion never reads burn scars and does not import the evaluation.
-- The live path of the growth forecast does not import the evaluation: it loads the saved trees.
-- At time T, the fusion uses only detections with `available_at` at or before T.
 - The MCP server, the agent and the dashboard contain no logic. They call the tools module.
 - All thresholds and estimates are in `config.py` and in no other file.
 - The same inputs and the same configuration must give the same outputs.
@@ -119,19 +134,21 @@ sources -> data/raw/ -> store -> fusion -> store -> evaluation -> results
 
 ## Tests
 
-- Do a test of behaviour, not of implementation.
+- Do a test of behaviour, not of implementation. Tests do not use the network and run in less than 30 seconds.
 - The fusion and the evaluation have small cases that a person can calculate on paper.
 - Source parsers have tests against small real files in `tests/samples/`.
-- Tests do not use the network and run in less than 30 seconds.
+- Each part of the list has the names of the contract: `tests/test_plug_in.py` does that check.
 
 ## Documents
 
-- The permitted Markdown files are `CLAUDE.md`, `README.md`, `PLAN.md`, the three files in `docs/`
+- The permitted Markdown files are `CLAUDE.md`, `README.md`, `PLAN.md`, the four files in `docs/`
   and `results/SUMMARY.md`. Code makes `results/SUMMARY.md`. Do not edit it by hand.
+- `README.md` says what CHISPA is, how it works, how to use it and how to contribute.
+  `docs/contributing.md` has the steps for a new part, a new input and a new source.
+- `docs/method.md` has the stage, the hypothesis and the finding of each part: section 7.5 is its index.
 - A fact is in one document only. Other documents give a link.
 - When the code changes, update the documents in the same step.
-- `README.md` describes what exists now. `PLAN.md` gets shorter as the work progresses.
-- When a plan step is complete, remove its detail.
+- `PLAN.md` has only what is open. When a plan step is complete, remove its detail.
 
 ## Security
 
@@ -151,11 +168,12 @@ sources -> data/raw/ -> store -> fusion -> store -> evaluation -> results
 7. Record each new checked fact in `docs/sources.md` with the date of the check.
 8. Write a problem that is not part of the step in `PLAN.md`. Do not correct it now.
 9. At the end, update the progress in `PLAN.md`. Do not write a session summary file.
+10. For a new part, a new input or a new source, follow `docs/contributing.md`.
 
 Stop and ask the owner before you:
 
 - Add a dependency, a file in the repository root or a Markdown file.
-- Change an honesty rule, a fusion rule or an evaluation rule.
+- Change an honesty rule, a fusion rule, an evaluation rule or the gate of an alert.
 - Download more than 1 GB, call an API that costs money, deploy or publish.
 - Use `--push` for a source whose terms are not confirmed.
 - Commit. Commit only when the owner asks.
