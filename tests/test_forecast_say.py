@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 import numpy as np
 import pytest
 
-from chispa.evaluation import forecast_say
+from chispa.evaluation.forecast import forecast_say
 
 
 @pytest.fixture(autouse=True)

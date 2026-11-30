@@ -3,7 +3,7 @@
 The burn scars are the ground truth of the evaluation: they say where a fire burned.
 The map is a grid: each pixel holds 0, or the month (1 to 12) of the burn.
 `fetch` saves the grid of one year as tiles. `build` groups the burned pixels into scars,
-then `fires.py` groups the scars into fires.
+then `fusion/fires.py` groups the scars into fires.
 """
 
 import re
@@ -14,8 +14,8 @@ import numpy as np
 from scipy import ndimage
 
 from chispa import config
-from chispa.earthengine import read_window
 from chispa.grid import Grid
+from chispa.sources.earthengine import read_window
 
 TILE_NAME = re.compile(r"r(\d+)_c(\d+)\.npz")
 

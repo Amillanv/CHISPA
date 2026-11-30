@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-from chispa import forecast_model
-from chispa.evaluation import forecast, forecast_run
+from chispa.evaluation.forecast import forecast, forecast_run
+from chispa.parts import fit as models
 
 
 @pytest.fixture(autouse=True)
@@ -13,9 +13,9 @@ def fixed_values(monkeypatch):
     monkeypatch.setattr("chispa.config.FRONT_LARGE_PIXELS", 10)
     monkeypatch.setattr("chispa.config.FRONT_DIRECTION_PIXELS", 3)
     monkeypatch.setattr("chispa.config.ADVANCE_SAME_DEG", 45.0)
-    monkeypatch.setattr("chispa.config.FORECAST_LEAVES", (4,))
-    monkeypatch.setattr("chispa.config.FORECAST_MAX_TREES", 20)
-    monkeypatch.setattr("chispa.config.FORECAST_MIN_LEAF", 5)
+    monkeypatch.setattr("chispa.config.TREES_LEAVES", (4,))
+    monkeypatch.setattr("chispa.config.TREES_MAX", 20)
+    monkeypatch.setattr("chispa.config.TREES_MIN_LEAF", 5)
 
 
 def one_sector(number: int, count: int = 1) -> np.ndarray:
@@ -111,8 +111,8 @@ def test_the_trees_learn_a_simple_rule_and_give_the_same_answer_each_time():
     # 300 rows of three years. The label is 1 if the first input is more than 0.
     values = np.random.default_rng(1).normal(size=(300, 3))
     label, years = (values[:, 0] > 0).astype(float), np.repeat([2019, 2020, 2021], 100)
-    first = forecast_model.fit_trees(values, label, years).predict_proba(values)[:, 1]
-    second = forecast_model.fit_trees(values, label, years).predict_proba(values)[:, 1]
+    first = models.trees(values, label, years).predict_proba(values)[:, 1]
+    second = models.trees(values, label, years).predict_proba(values)[:, 1]
     assert ((first > 0.5) == (label > 0)).mean() > 0.95
     assert first.tolist() == second.tolist()
 

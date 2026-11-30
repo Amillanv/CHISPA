@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from chispa.evaluation.moments import at_moments
+from chispa.inputs.alert_moments import at_moments
 
 
 def test_alert_has_only_what_its_event_had_at_the_moment():

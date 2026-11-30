@@ -1,8 +1,10 @@
 """Tests of the Open-Meteo source against a small real answer: two cells, two days of 2026."""
 
 import json
+from datetime import date
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from chispa.sources import openmeteo, weather
@@ -44,3 +46,28 @@ def test_an_hour_with_no_value_stops_the_read(tmp_path):
     (tmp_path / "answer.json").write_text(json.dumps(found))
     with pytest.raises(ValueError, match="precipitation has an hour with no value"):
         openmeteo.read(tmp_path / "answer.json")
+
+
+def test_a_saved_answer_is_found_by_its_positions_and_its_days(tmp_path, monkeypatch):
+    class Answer:
+        status_code, text = 200, SAMPLE.read_text()
+
+    monkeypatch.setattr(openmeteo.requests, "get", lambda *arguments, **more: Answer())
+    lats, lons = np.array([-17.5, -18.25]), np.array([-57.5, -56.0])
+    days = (date(2026, 11, 19), date(2026, 11, 20))
+    path = openmeteo.download(lats, lons, days, tmp_path)
+    # A file beside the answer has the positions and the days of the request.
+    asked = json.loads(path.with_name(path.stem + openmeteo.ASKED).read_text())
+    assert asked["positions"] == [["-17.50", "-57.50"], ["-18.25", "-56.00"]]
+    assert asked["days"] == ["2026-11-19", "2026-11-20"]
+    # The second position on the second day: one day, and the four blocks of that day.
+    found, wind = openmeteo.cover(tmp_path, (lats[1:], lons[1:]), (days[1], days[1]))
+    full, full_wind = openmeteo.read(path)
+    assert found["rain_mm"].tolist() == full["rain_mm"][1:, 1:].tolist()
+    assert wind.tolist() == full_wind[1:, 4:].tolist()
+    # A position or a day that no saved answer has: no answer.
+    assert openmeteo.cover(tmp_path, (np.array([-19.0]), lons[:1]), days) is None
+    assert openmeteo.cover(tmp_path, (lats, lons), (days[0], date(2026, 11, 21))) is None
+    # An answer with no file of its request is not read.
+    path.with_name(path.stem + openmeteo.ASKED).unlink()
+    assert openmeteo.cover(tmp_path, (lats, lons), days) is None

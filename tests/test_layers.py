@@ -1,5 +1,12 @@
-"""Tests of the rule that the live paths of the growth forecast, of the growth risk, of the
-chance of a front and of the chance to come to an asset do not import the evaluation."""
+"""Tests of the rules of the layers. Each folder of the package has one rule.
+
+`sources/`: only this folder asks a source for data, and a source imports no different
+source and no layer above it. `fusion/`: it reads
+the sources only, and the fusion rules read detections only. `inputs/`: its modules import no
+model, and they get no file from a source. `parts/`: a part reads rows only. `answers/` and
+the event record: the live paths do not import the evaluation. `evaluation/`: its fixed
+modules import no check and no table of the forecast. `service/`: only the command line
+imports it."""
 
 import ast
 import subprocess
@@ -7,9 +14,17 @@ import sys
 from pathlib import Path
 
 SRC = Path(__file__).parent.parent / "src" / "chispa"
-LIVE = ("fronts", "front_inputs", "forecast_model", "forecast_live", "forecast_files", "record")
-LIVE += ("config_hash", "risk", "risk_files", "risk_weather", "risk_live", "front_chance")
-LIVE += ("reach", "reach_live")
+LIVE = ("fusion/fronts", "service/record", "config_hash", "sources/weather_fetch")
+# What a module of the folder `inputs` must not import: a model, a live step, the record or
+# the evaluation. A model imports the inputs, and not the other way.
+ABOVE = ("parts", "answers", "service", "evaluation", "engine", "cli")
+# The modules of `sources/` that are not one source: the client of Earth Engine, the poll log
+# and the estimate of an arrival, which the sources share, and the steps that start the sources.
+SHARED, STEPS = ("earthengine", "polls", "arrival"), ("fetch", "live", "weather_fetch")
+# IFS stands in for ERA5-Land: its module writes the weather in the form of that source.
+SAME_FORM = {"openmeteo": {"weather"}}
+# What a part must not import: it reads rows only, and not the store, a source or the evaluation.
+NOT_FOR_A_PART = ("chispa.fusion", "chispa.sources", "chispa.evaluation", "sqlite3")
 
 
 def imports_of(path: Path) -> set[str]:
@@ -24,16 +39,124 @@ def imports_of(path: Path) -> set[str]:
 
 
 def test_the_live_paths_import_no_module_of_the_evaluation():
-    for name in LIVE:
-        used = {module for module in imports_of(SRC / f"{name}.py") if "evaluation" in module}
-        assert not used, (name, sorted(used))
+    folders = [*sorted((SRC / "inputs").glob("*.py")), *sorted((SRC / "answers").glob("*.py"))]
+    assert len(folders) >= 13
+    for path in [*(SRC / f"{name}.py" for name in LIVE), *folders]:
+        used = {module for module in imports_of(path) if "evaluation" in module}
+        assert not used, (path.name, sorted(used))
 
 
 def test_the_live_paths_and_the_record_load_with_the_evaluation_blocked():
     # A module that the live path imports can import the evaluation. Only a real import of the
     # live path, in a new process that cannot import the evaluation, shows that.
     code = "import sys; sys.modules['chispa.evaluation'] = None; "
-    code += "import chispa.forecast_live, chispa.record, chispa.risk_live, chispa.front_chance, "
-    code += "chispa.reach_live"
+    code += "import chispa.answers.forecast_live, chispa.service.record"
+    code += ", chispa.answers.alert_answers"
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)
     assert done.returncode == 0, done.stderr[-500:]
+
+
+def test_the_modules_of_the_inputs_import_no_model():
+    modules = sorted((SRC / "inputs").glob("*.py"))
+    assert len(modules) >= 7  # The five modules of an alert, that of a front, and the text.
+    for path in modules:
+        used = {
+            module
+            for module in imports_of(path)
+            if any(module.startswith(f"chispa.{above}") for above in ABOVE)
+        }
+        assert not used, (path.name, sorted(used))
+
+
+def fetches_of(text: str) -> set[str]:
+    """Return what a file does to get data from outside: the modules that it imports for a
+    request, and the calls of a function that gets a file from a source."""
+    tree, found = ast.parse(text), set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import | ast.ImportFrom):
+            module = getattr(node, "module", None)
+            names = {alias.name for alias in node.names} | {module}
+            names |= {f"{module}.{alias.name}" for alias in node.names}
+            found |= names & {
+                "requests",
+                "ee",
+                "chispa.sources.earthengine",
+                "chispa.sources.bucket",
+            }
+        if isinstance(node, ast.Call):
+            name = getattr(node.func, "attr", getattr(node.func, "id", ""))
+            if name.startswith("download") or name == "has_day":
+                found.add(name)
+    return found
+
+
+def test_the_modules_of_the_inputs_get_no_file_from_a_source():
+    # The check finds a request and a download, and not a read of a file or of a query.
+    assert fetches_of("import requests\nweather.download_year(2024, project, raw)") == {
+        "requests",
+        "download_year",
+    }
+    assert fetches_of("openmeteo.cover(raw, places, days)\ncursor.fetchmany(5)") == set()
+    for text in ("from chispa.sources import earthengine", "from chispa.sources import bucket"):
+        assert len(fetches_of(text)) == 1, text
+    for path in [*sorted((SRC / "inputs").glob("*.py")), *sorted((SRC / "parts").glob("*.py"))]:
+        assert not fetches_of(path.read_text()), path.name
+
+
+def test_a_part_reads_rows_only():
+    modules = sorted((SRC / "parts").glob("*.py"))
+    assert len(modules) >= 7  # The text of the folder, the shared module and the five parts.
+    for path in modules:
+        used = {
+            module
+            for module in imports_of(path)
+            if any(module.startswith(name) for name in NOT_FOR_A_PART)
+        }
+        assert not used, (path.name, sorted(used))
+
+
+def test_only_the_command_line_imports_the_service():
+    below = [path for path in sorted(SRC.rglob("*.py")) if "service" not in path.parts]
+    assert len(below) > 90
+    for path in below:
+        used = {module for module in imports_of(path) if module.startswith("chispa.service")}
+        assert not used or path.name == "cli.py", (path.name, sorted(used))
+
+
+def test_a_source_imports_no_different_source_and_no_layer_above():
+    modules = sorted((SRC / "sources").glob("*.py"))
+    assert len(modules) > 25
+    for path in modules:
+        used = [name.split(".")[1:] for name in imports_of(path) if name.startswith("chispa.")]
+        above = {name[0] for name in used} - {"sources", "config", "models", "grid"}
+        assert not above, (path.name, sorted(above))
+        others = {name[1] for name in used if name[0] == "sources" and len(name) > 1}
+        others -= {path.stem, *SHARED, *SAME_FORM.get(path.stem, ())}
+        assert not others or path.stem in STEPS, (path.name, sorted(others))
+
+
+def test_the_fusion_reads_detections_only_and_no_layer_above():
+    modules = sorted((SRC / "fusion").glob("*.py"))
+    assert len(modules) == 9
+    for path in modules:
+        used = {name.split(".")[1] for name in imports_of(path) if name.startswith("chispa.")}
+        # The module of the fusion rules reads no source, thus no burn scar.
+        below = {"config", "models"} if path.name == "fusion.py" else {"fusion", "sources", "grid"}
+        assert used <= below | {"config", "models"}, (path.name, sorted(used))
+
+
+def test_the_fixed_modules_of_the_evaluation_import_no_check_and_no_forecast_table():
+    modules = sorted((SRC / "evaluation").glob("*.py"))
+    assert len(modules) == 13
+    for path in modules:
+        used = {name for name in imports_of(path) if name.startswith("chispa.evaluation.")}
+        folders = {name for name in used if name.split(".")[2] in ("checks", "forecast")}
+        assert not folders, (path.name, sorted(folders))
+
+
+def test_only_the_sources_ask_for_data_from_outside():
+    # The watch sends a text to a person: it gets no data.
+    for path in sorted(SRC.rglob("*.py")):
+        asks = imports_of(path) & {"ee", "requests"}
+        permitted = "sources" in path.parts or path.name == "watch.py"
+        assert not asks or permitted, (path.name, sorted(asks))

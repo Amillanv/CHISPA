@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 import ee
 
 from chispa import config
-from chispa.earthengine import Box, Period, region_of
+from chispa.sources.earthengine import Box, Period, region_of
 
 ASSET = config.SENTINEL2_ASSET
 NOT_CLEAR = config.SENTINEL2_NOT_CLEAR
@@ -139,6 +139,23 @@ def rule_marks(box: Box, before: Period, after: Period, rule: tuple) -> ee.Image
     ratio = view.normalizedDifference(["B8A", "B12"])
     in_patch, clear = _one_look(ratio, images, after, (rule, sums))
     return in_patch.unmask(0).rename("burned").addBands(clear.unmask(0).rename("clear"))
+
+
+def areas_with_a_map(marks: ee.Image, mapped: ee.Image, box: Box, scale_m: int) -> dict:
+    """Return the hectares of a box that are clear, that the rule marks as burned, that a map
+    marks, and that the two mark. `marks` is the answer of `rule_marks`."""
+    south, west, north, east = box
+    clear, burned = marks.select("clear"), marks.select("burned")
+    hectares = ee.Image.pixelArea().divide(10_000)
+    bands = [
+        hectares.updateMask(clear).rename("clear_ha"),
+        hectares.updateMask(clear.And(burned)).rename("rule_ha"),
+        hectares.updateMask(clear.And(mapped)).rename("map_ha"),
+        hectares.updateMask(clear.And(burned).And(mapped)).rename("both_ha"),
+    ]
+    region = ee.Geometry.Rectangle([west, south, east, north])  # Earth Engine uses lon, lat.
+    sums = ee.Image.cat(bands).reduceRegion(ee.Reducer.sum(), region, scale_m, maxPixels=1e10)
+    return {name: round(value, 2) for name, value in sums.getInfo().items()}
 
 
 def burned_by_day(box: Box, before: Period, start: datetime, ends: dict, rule: tuple) -> dict:

@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from chispa.evaluation import forecast_outside
+from chispa.evaluation.forecast import forecast_outside
 from chispa.grid import Grid
 
 

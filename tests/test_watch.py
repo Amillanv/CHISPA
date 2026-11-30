@@ -5,7 +5,8 @@ from datetime import UTC, datetime, timedelta
 import pytest
 import requests
 
-from chispa import polls, watch
+from chispa.service import watch
+from chispa.sources import polls
 
 HEADER = "polled_at,source,item,result,new_rows\n"
 
@@ -22,7 +23,9 @@ def write_polls(tmp_path, lines):
 
 
 @pytest.fixture(autouse=True)
-def settings(monkeypatch):
+def settings(monkeypatch, tmp_path):
+    # A test reads no log of the engine of this computer: its folder is in the test folder.
+    monkeypatch.setattr("chispa.config.ENGINE_LOG_DIR", tmp_path / "no engine")
     monkeypatch.setattr("chispa.config.LIVE_START", datetime(2026, 11, 20, tzinfo=UTC))
     monkeypatch.setattr("chispa.config.LIVE_PASS_END_FROM", datetime(2026, 11, 20, tzinfo=UTC))
     monkeypatch.setattr("chispa.config.LIVE_POLL_LATE", timedelta(minutes=15))
@@ -32,6 +35,7 @@ def settings(monkeypatch):
     # No report in the tests of the alarm: the hour of the report is the last hour of the day.
     monkeypatch.setattr("chispa.config.WATCH_TIME_ZONE", "UTC")
     monkeypatch.setattr("chispa.config.WATCH_REPORT_HOUR", 23)
+    monkeypatch.setattr("chispa.config.ENGINE_LATE", timedelta(minutes=30))
 
 
 def sends(result=True):
@@ -162,7 +166,7 @@ def test_text_goes_to_textbelt_and_the_note_has_no_key_and_no_number(monkeypatch
         posted.append((url, data))
         return Answer()
 
-    monkeypatch.setattr("chispa.watch.requests.post", post)
+    monkeypatch.setattr("chispa.service.watch.requests.post", post)
     assert watch.send_text("a text", "5551234567", "abc") == (True, "texts left: 49")
     assert posted == [
         ("https://textbelt.com/text", {"phone": "5551234567", "message": "a text", "key": "abc"})
@@ -173,7 +177,7 @@ def test_text_goes_to_textbelt_and_the_note_has_no_key_and_no_number(monkeypatch
     def fail(url, data, timeout):
         raise requests.ConnectionError("no network for key abc")
 
-    monkeypatch.setattr("chispa.watch.requests.post", fail)
+    monkeypatch.setattr("chispa.service.watch.requests.post", fail)
     assert watch.send_text("a text", "5551234567", "abc") == (False, "ConnectionError")
 
 
@@ -195,4 +199,66 @@ def test_report_of_a_time_with_no_problem_says_so_with_the_local_hour_of_the_own
         "Good afternoon. CHISPA is well. "
         "In the last 1 hour it checked the sources 12 of 12 times, with no failure. "
         "It missed no scan and no file. New detections: FIRMS 1,200, GOES 3, INPE 6."
+    )
+
+
+def write_engine(folder, passes: dict[str, dict[str, str]]) -> None:
+    """A log of the engine for 2026-11-25: for each pass, the line of each of its steps."""
+    rows = [
+        {"pass_at": f"2026-11-25T{time}:00+00:00", "step": step, "seconds": 0.1, "result": line}
+        for time, steps in passes.items()
+        for step, line in steps.items()
+    ]
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "2026-11-25.csv").unlink(missing_ok=True)
+    polls.append_rows(folder / "2026-11-25.csv", rows)
+
+
+GOOD = {"store": "store: 0 new detections, 0 rows rejected.", "answers": "answers: 0 new files."}
+OLD = {"answers": "answers: 0 new files. No saved part of now: confidence. Run `chispa fit`."}
+
+
+def test_computer_with_no_engine_log_gets_no_alarm_of_the_engine(tmp_path, monkeypatch):
+    monkeypatch.setattr("chispa.config.ENGINE_LOG_DIR", tmp_path / "engine")
+    assert watch.engine_due(tmp_path, at("10:00")) == []
+
+
+def test_alarm_goes_out_when_the_engine_makes_no_pass_and_when_it_is_back(tmp_path, monkeypatch):
+    monkeypatch.setattr("chispa.config.ENGINE_LOG_DIR", tmp_path / "engine")
+    write_engine(tmp_path / "engine", {"10:00": GOOD})
+    assert watch.engine_due(tmp_path, at("10:20")) == []
+    # 30 minutes after its newest pass the engine is late.
+    assert watch.engine_due(tmp_path, at("10:35")) == [
+        (
+            "engine",
+            "CHISPA alarm: the engine made no pass for 30 minutes. Its last pass was at "
+            "Wed 10:00 AM UTC. New alerts get no answers until it runs again.",
+        )
+    ]
+    assert ("engine", True) in watch.run(tmp_path, at("10:35"), sends())
+    assert watch.engine_due(tmp_path, at("10:40")) == []  # The alarm does not go out again.
+    write_engine(tmp_path / "engine", {"10:00": GOOD, "10:45": GOOD})
+    assert watch.engine_due(tmp_path, at("10:46")) == [
+        (
+            "engine_back",
+            "The engine of CHISPA is well again as of Wed 10:46 AM UTC. "
+            "The alarm went out at Wed 10:35 AM UTC.",
+        )
+    ]
+
+
+def test_alarm_goes_out_for_a_problem_in_each_of_the_newest_passes(tmp_path, monkeypatch):
+    monkeypatch.setattr("chispa.config.ENGINE_LOG_DIR", tmp_path / "engine")
+    failed = {"answers": "answers: no answer. Open-Meteo gave the status 502. Try again later."}
+    # One pass with a failure of a source is not an alarm: the next pass does the step again.
+    write_engine(tmp_path / "engine", {"10:00": GOOD, "10:05": GOOD | failed, "10:10": GOOD})
+    assert watch.engine_problem(at("10:11")) is None
+    # A part with no saved model says so in each pass: after three passes it is an alarm.
+    passes = {"10:00": GOOD, "10:05": GOOD | OLD, "10:10": GOOD | OLD}
+    write_engine(tmp_path / "engine", passes)
+    assert watch.engine_problem(at("10:11")) is None
+    write_engine(tmp_path / "engine", passes | {"10:15": GOOD | OLD})
+    assert watch.engine_problem(at("10:16")) == (
+        "CHISPA alarm: the engine has a problem since Wed 10:05 AM UTC. It says: "
+        "0 new files. No saved part of now: confidence. Run `chispa fit`."
     )

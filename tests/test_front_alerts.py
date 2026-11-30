@@ -6,9 +6,9 @@ from datetime import UTC, datetime, timedelta
 import numpy as np
 import pytest
 
-from chispa import fronts
 from chispa.evaluation import front_alerts
-from chispa.store import open_store, to_text
+from chispa.fusion import fronts
+from chispa.fusion.store import open_store, to_text
 
 LAT, LON = -19.0, -57.0
 EAST = 1 / (111_320 * np.cos(np.deg2rad(19.0)))  # One metre east in degrees, at the box centre.

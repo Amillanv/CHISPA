@@ -9,48 +9,19 @@ import numpy as np
 
 from chispa import config
 from chispa.evaluation.match import Fields
+from chispa.fusion.store import read_fires
+from chispa.inputs.alert_moments import SELECT, arrays
 from chispa.models import Fire
-from chispa.store import read_fires
-
-QUERY = """
-SELECT d.source, d.sensor_family, m.level, d.platform, m.event_id,
-       CAST(strftime('%s', d.observed_at) AS INTEGER),
-       CAST(strftime('%s', d.available_at) AS INTEGER),
-       CAST(substr(d.observed_at, 6, 2) AS INTEGER),
-       CAST(strftime('%j', d.observed_at) AS INTEGER), d.lat, d.lon, d.footprint_m, d.frp_mw,
-       d.source_confidence = 'high', m.issued_id
-FROM detections d JOIN memberships m ON m.detection_id = d.id
-WHERE m.event_id >= ? AND m.event_id < ?
-"""
-TEXT = ("source", "family", "level", "platform")
-NUMBERS = (
-    "event",
-    "observed",
-    "available",
-    "month",
-    "day",
-    "lat",
-    "lon",
-    "footprint_m",
-    "frp_mw",
-    "high",
-    "issued",
-)
 
 
 def load_detections(store: sqlite3.Connection, year: int) -> Fields:
     """Return the detections of one fused year as one array for each field."""
     first_id = year * 10_000_000
-    cursor = store.execute(QUERY, (first_id, first_id + 10_000_000))
-    parts: dict[str, list] = {name: [] for name in TEXT + NUMBERS}
-    while chunk := cursor.fetchmany(200_000):
-        columns = list(zip(*chunk, strict=True))
-        for name, column in zip(TEXT + NUMBERS, columns, strict=True):
-            # A detection with no fire power has None. In an array of numbers it is NaN.
-            parts[name].append(np.array(column, dtype=float if name == "frp_mw" else None))
-    if not parts["lat"]:
+    ids = (first_id, first_id + 10_000_000)
+    found = arrays(store.execute(f"{SELECT} WHERE m.event_id >= ? AND m.event_id < ?", ids))
+    if not len(found["lat"]):
         raise RuntimeError(f"The store has no fusion results for {year}. Run `chispa fuse` first.")
-    return {name: np.concatenate(chunks) for name, chunks in parts.items()}
+    return found
 
 
 def load_fires(store: sqlite3.Connection, year: int) -> Fields:

@@ -9,7 +9,7 @@ import numpy as np
 from chispa.evaluation.inputs import size_classes
 from chispa.evaluation.match import Fields, Pairs
 from chispa.evaluation.report import percentile, share
-from chispa.fusion import LEVELS
+from chispa.fusion.fusion import LEVELS
 
 
 def _links(detections: Fields, pairs: Pairs, fires: Fields) -> tuple[np.ndarray, ...]:

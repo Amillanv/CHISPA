@@ -5,6 +5,25 @@ The section numbers are fixed. Other files refer to them.
 
 ## 8. Data sources
 
+The sources, in short. The numbered sections below have the checked facts of each.
+
+| Source | Content | Access |
+|---|---|---|
+| [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/) | VIIRS and MODIS hotspots | Free key |
+| [GOES-16 and GOES-19](https://registry.opendata.aws/noaa-goes/) | Fire product at intervals of 10 minutes, with a mask of what the sensor examined | Open |
+| [NASA CMR](https://cmr.earthdata.nasa.gov/search/) | The time and the ground of each VIIRS pass | Open |
+| [INPE Queimadas](https://terrabrasilis.dpi.inpe.br/queimadas/portal/) | Hotspot database for Brazil | Open |
+| [MapBiomas Fogo](https://brasil.mapbiomas.org/) | Burn scar maps: where a fire burned | Open |
+| [MODIS MCD64A1](https://doi.org/10.5067/MODIS/MCD64A1.061) | Burn days: when a fire burned | Open |
+| [IBGE](https://www.ibge.gov.br/) | Border of the Pantanal biome | Open |
+| [Sentinel-2](https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S2_SR_HARMONIZED) | Images of 10 m to 20 m, for the burn check of events | Open |
+| [MapBiomas Monitor do Fogo](https://brasil.mapbiomas.org/monitor-do-fogo/) and [Sentinel-1](https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S1_GRD) | The burned ground of each month, and radar backscatter: candidates for the burned ground | Open. Terms not checked. |
+| [Google Open Buildings](https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_Research_open-buildings_v3_polygons) and [OpenStreetMap](https://www.openstreetmap.org/copyright) | Buildings, roads, power lines and named places, for the measure of what fires reached | Open: CC BY 4.0, and the ODbL for OpenStreetMap. Not in the bucket |
+| MapBiomas land cover, [WDPA](https://www.protectedplanet.net/), [GHSL](https://human-settlement.emergency.copernicus.eu/) and [ERA5-Land](https://developers.google.com/earth-engine/datasets/catalog/ECMWF_ERA5_LAND_HOURLY) | Land cover, protected and indigenous land, and people, for the severity. The weather of each day, for the inputs of an alert and of a front. [Open-Meteo](https://open-meteo.com/) (data: CC BY 4.0; its free API is for non-commercial use) gives the weather of the newest days to the live growth forecast. The bucket has its weather forecasts of the past, for the test of section 11.30 of the method | Open. Terms not checked. |
+
+Each source owns its data. `README.md` has the attribution text of each source, and the public bucket has a file
+`README.txt` with the terms of each source.
+
 Each fact here that is marked `UNVERIFIED` comes from memory, not from a check.
 Do a check against the source documentation before you write code that uses the fact.
 When you complete the check, remove the mark and correct the fact.
@@ -135,6 +154,7 @@ Checked 2026-11-25 with live requests, for the years before 2023:
 - The annual file of 2019 also has the satellite NOAA-15: 222 rows in the box. We do not use it.
 
 Checked 2026-11-25 with the raw files, for the dryness fields of a row:
+No code reads these fields now: commit `8849579` is the last one with their reader.
 
 - A monthly file and an annual file have the fields `numero_dias_sem_chuva`, `precipitacao` and `risco_fogo`.
   A live file of 10 minutes has only `lat`, `lon`, `satelite` and `data`: INPE adds the three fields later.
@@ -213,6 +233,10 @@ Checked 2026-11-26 with live requests, for the weather of a live growth forecast
 - The archive API with `models=ecmwf_ifs` and `timezone=GMT` gives the hourly fields `temperature_2m`, `dew_point_2m`,
   `wind_speed_10m`, `wind_direction_10m` and `precipitation` in degrees Celsius, km/h, degrees and mm.
   A request with a list of positions gives a list of answers in the same sequence.
+- An answer does not have the positions of its request: it has the positions of the cells of the model. Thus
+  `sources/openmeteo.py` saves a second file beside each answer, with the positions and the days of the request
+  (from 2026-11-29). A reader finds the newest answer for a position and a day with it. The 32 older answers
+  have no such file, and no reader finds them.
 - A request at 04:37 UTC for the day of the request gave a value for each of its 24 hours: the hours after the
   request are forecast hours. The forecast API with the same model gave the same values for the day before.
 - `wind_direction_10m` is where the wind comes from. With the reverse direction, the blocks of 6 hours of two cells on
@@ -262,6 +286,17 @@ Checked 2026-11-27 with live requests, for the weather forecast that we had at a
 - Checked 2026-11-28 at 01:00 UTC with a live request for one cell (17.5 S, 57.5 W): the archive API with the model
   `ecmwf_ifs` gave each hour of 2026-11-21 to 2026-11-26. The growth risk of a live alert reads such days only if
   ERA5-Land does not have them (`docs/method.md` section 11.35).
+
+Checked 2026-11-29 with the requests of the weather test (`docs/method.md` section 11.46, `chispa fetch openmeteo`):
+
+- The archive API with `models=ecmwf_ifs` gave each hour of the five fields for each day that we asked for, from
+  2024-12-02 to 2026-11-20: 85 requests with 2985 positions in all, and 92.0 MB. A request had 40 positions or
+  fewer, and the days of one month.
+- With a pause of 6 seconds between two requests, no request got a refusal (the status 429). The 48 requests
+  of 2025 needed 352 seconds.
+- Two connections dropped in those requests: one reset, and one with no answer in 120 seconds. The same
+  request got its answer in the next run. Thus the fetch sends a request a maximum of 3 times.
+- The files are in `data/raw/openmeteo` on the computer of the test, and not in the bucket.
 
 ### 8.5 MapBiomas Fogo
 
@@ -522,7 +557,7 @@ object-based tracking system", Scientific Data. Open copy: Europe PMC, `PMC91517
 ### 8.14 Layers for the severity: land cover, protected land, people
 
 Checked 2026-11-22 with live requests to Earth Engine. The same Google login as for the burn scars reads each layer.
-`earthengine.py` reads an image in tiles of 512 pixels: one request for the full grid went over the memory limit.
+`sources/earthengine.py` reads an image in tiles of 512 pixels: one request for the full grid went over the memory limit.
 The layer grid has cells of 10 scar pixels (approximately 298 m): 1856 columns and 2598 rows.
 The last column and the last row go past the scar grid, thus each scar pixel is in a cell.
 
@@ -656,7 +691,7 @@ Read 2026-11-23 by a research agent, on the pages of each owner. `UNVERIFIED`: n
 
 ### 8.19 Textbelt, for a text to the owner
 
-Checked 2026-11-24 on the page of the service, and with one text. `chispa watch` uses it (`watch.py`).
+Checked 2026-11-24 on the page of the service, and with one text. `chispa watch` uses it (`service/watch.py`).
 
 - One HTTPS POST to `https://textbelt.com/text` with the fields `phone`, `message` and `key` sends a text.
 - The answer is JSON. It has `success`, and then `quotaRemaining` or `error`.
@@ -750,8 +785,8 @@ Checked 2026-11-25 with live requests to Earth Engine. `chispa fetch weather --y
 
 ### 8.22 ANA river level at Ladário
 
-Checked 2026-11-25 with live requests. `chispa fetch river --year` reads it (`sources/river.py`).
-`docs/method.md` section 11.22 gives its use.
+Checked 2026-11-25 with live requests. No command reads it now: the river level did not pass the test of an
+input (`docs/method.md` section 11.22). Commit `8849579` is the last one with its reader (`sources/river.py`).
 
 - Service: `telemetriaws1.ana.gov.br/ServiceANA.asmx/HidroSerieHistorica`, with no key. ANA is the water agency of Brazil.
   The station 66825000 is Ladário, on the Paraguay River. The type of data 1 is the river level.

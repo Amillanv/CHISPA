@@ -11,7 +11,7 @@ import numpy as np
 from chispa.evaluation.inputs import size_classes
 from chispa.evaluation.match import Fields, Pairs, first_times
 from chispa.evaluation.report import percentile, share
-from chispa.fusion import LEVELS
+from chispa.fusion.fusion import LEVELS
 
 
 def day_text(seconds: float) -> str:

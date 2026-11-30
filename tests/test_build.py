@@ -5,8 +5,8 @@ import shutil
 from pathlib import Path
 
 from chispa import config
-from chispa.build import read_raw
-from chispa.store import add_detections, open_store
+from chispa.fusion.build import read_raw
+from chispa.fusion.store import add_detections, open_store
 
 SAMPLES = Path(__file__).parent / "samples"
 
@@ -36,7 +36,7 @@ def test_build_reads_each_source(tmp_path):
 def test_live_row_has_the_time_of_the_first_view_or_an_estimate_after_a_stop(tmp_path, monkeypatch):
     from datetime import UTC, datetime, timedelta
 
-    from chispa.build import read_live
+    from chispa.fusion.build import read_live
 
     monkeypatch.setattr("chispa.config.LIVE_POLL_LATE", timedelta(minutes=15))
     monkeypatch.setattr("chispa.config.LIVE_NORMAL_WAIT", timedelta(minutes=3))
@@ -67,7 +67,7 @@ def test_live_row_has_the_time_of_the_first_view_or_an_estimate_after_a_stop(tmp
 def test_firms_row_that_a_pass_saw_after_a_stop_gets_an_estimate(tmp_path, monkeypatch):
     from datetime import UTC, datetime, timedelta
 
-    from chispa.build import read_live
+    from chispa.fusion.build import read_live
 
     monkeypatch.setattr("chispa.config.LIVE_START", datetime(2026, 11, 21, tzinfo=UTC))
     monkeypatch.setattr("chispa.config.LIVE_POLL_LATE", timedelta(minutes=15))
@@ -113,7 +113,7 @@ def test_firms_row_that_a_pass_saw_after_a_stop_gets_an_estimate(tmp_path, monke
 
 
 def test_update_reads_each_log_that_changed_and_no_other_log(tmp_path, monkeypatch):
-    from chispa import build
+    from chispa.fusion import build
 
     logs = tmp_path / "raw" / "live" / "goes"
     logs.mkdir(parents=True)
@@ -142,8 +142,8 @@ def test_update_reads_each_log_that_changed_and_no_other_log(tmp_path, monkeypat
 
 
 def test_update_marks_each_year_with_a_new_detection_to_its_next_fusion(tmp_path):
-    from chispa import build
-    from chispa.store import clear_stale, stale_years
+    from chispa.fusion import build
+    from chispa.fusion.store import clear_stale, stale_years
 
     logs = tmp_path / "raw" / "live" / "goes"
     logs.mkdir(parents=True)
@@ -168,7 +168,7 @@ def test_update_reads_a_firms_log_only_with_the_poll_log_of_its_pass(tmp_path, m
     import os
     from datetime import UTC, datetime
 
-    from chispa import build
+    from chispa.fusion import build
 
     monkeypatch.setattr("chispa.config.LIVE_START", datetime(2026, 11, 21, tzinfo=UTC))
     live = tmp_path / "raw" / "live"

@@ -1,6 +1,6 @@
 """Tests of the events as they were at a time."""
 
-from chispa.issued import Replay
+from chispa.fusion.issued import Replay
 
 
 def test_two_alerts_are_separate_before_their_merge_and_one_event_after():

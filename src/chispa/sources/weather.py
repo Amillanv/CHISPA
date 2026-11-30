@@ -17,8 +17,8 @@ import ee
 import numpy as np
 
 from chispa import config
-from chispa.earthengine import again, read_window
 from chispa.grid import Grid
+from chispa.sources.earthengine import again, read_window
 
 ASSET = "ECMWF/ERA5_LAND/HOURLY"
 # The largest wind speed, dryness of the air and temperature of a day, and its sum of rain.
@@ -40,6 +40,13 @@ def weather_grid() -> Grid:
     pixel = config.WEATHER_PIXEL_DEG
     width, height = round((east - west) / pixel) + 1, round((north - south) / pixel) + 1
     return Grid(west - pixel / 2, north + pixel / 2, pixel, width, height)
+
+
+def cell_places(cells: set[tuple[int, int]]) -> tuple[np.ndarray, np.ndarray]:
+    """Return the latitudes and the longitudes of the centres of some cells of the weather
+    grid, in the sequence of their rows and columns."""
+    grid, order = weather_grid(), sorted(cells)
+    return grid.lats()[[row for row, _ in order]], grid.lons()[[col for _, col in order]]
 
 
 def download_year(year: int, project: str, raw_dir: Path) -> list[Path]:

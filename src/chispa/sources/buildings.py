@@ -3,7 +3,7 @@
 A fire can reach a house, a ranch or a lodge that the map of people does not show. Open Buildings
 is a map of the outlines of buildings that a model found in satellite images (`docs/sources.md`
 section 8.23). We count the buildings with their centre in each cell. The measure of what fires
-reached reads the counts (`evaluation/reach.py`).
+reached reads the counts (`evaluation/checks/reach.py`).
 """
 
 from concurrent.futures import ThreadPoolExecutor
@@ -13,8 +13,8 @@ import ee
 import numpy as np
 
 from chispa import config
-from chispa.earthengine import again, read_window
 from chispa.grid import Grid
+from chispa.sources.earthengine import again, read_window
 
 ASSET = "GOOGLE/Research/open-buildings/v3/polygons"
 

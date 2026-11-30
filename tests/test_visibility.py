@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from chispa.evaluation import visibility
+from chispa.evaluation.checks import visibility
 from chispa.grid import Grid
 
 

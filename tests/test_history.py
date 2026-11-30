@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 import numpy as np
 
-from chispa import history
+from chispa.service import history
 
 NAN = float("nan")
 

@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 
-from chispa import polls
+from chispa.sources import polls
 
 
 def test_status_counts_the_lag_from_the_newest_pass_with_no_failure(tmp_path, monkeypatch):

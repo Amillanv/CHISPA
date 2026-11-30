@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 from scipy.spatial import cKDTree
 
-from chispa import fronts
 from chispa.evaluation import fronts as steps
+from chispa.fusion import fronts
 from chispa.grid import pantanal_grid
 
 LAT, LON = -19.0, -57.0

@@ -1,6 +1,5 @@
 table,config,run_date
 burn_curve_events,e06a03177d61,2026-11-24
-confidence_curve,e06a03177d61,2026-11-24
 forecast,af9e040fd8d0,2026-11-27
 forecast_chances,af9e040fd8d0,2026-11-27
 forecast_direction,af9e040fd8d0,2026-11-27
@@ -10,17 +9,8 @@ forecast_inputs,af9e040fd8d0,2026-11-27
 forecast_outside,af9e040fd8d0,2026-11-27
 forecast_periods,af9e040fd8d0,2026-11-27
 forecast_sectors,af9e040fd8d0,2026-11-27
+forecast_weather,d6e49ae5d4e4,2026-11-29
 front_alerts,af9e040fd8d0,2026-11-27
-front_chance,af9e040fd8d0,2026-11-27
-front_chance_bands,af9e040fd8d0,2026-11-27
-front_chance_weights,af9e040fd8d0,2026-11-27
 front_steps,af9e040fd8d0,2026-11-27
 front_steps_small,af9e040fd8d0,2026-11-27
-risk,1814951a61f2,2026-11-28
-risk_classes,1814951a61f2,2026-11-28
-risk_live_inputs,1814951a61f2,2026-11-28
-risk_mark,1814951a61f2,2026-11-28
-risk_recalibrated,1814951a61f2,2026-11-28
-risk_replay,1814951a61f2,2026-11-28
-risk_replay_mark,1814951a61f2,2026-11-28
-risk_test,1814951a61f2,2026-11-28
+scores,d6e49ae5d4e4,2026-11-29

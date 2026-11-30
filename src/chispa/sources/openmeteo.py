@@ -4,7 +4,8 @@ ERA5-Land is approximately 6 days late (`weather.py`), and a forecast for a look
 the weather of the days before that look. Open-Meteo gives each hour of the IFS model of ECMWF to
 the present day, with no key. This module gets those hours for some cells of our weather grid,
 saves each answer as a raw file, and makes the measures of `weather.py` from it: four measures
-of each day, and the wind of each block of 6 hours.
+of each day, and the wind of each block of 6 hours. Beside each answer it saves what the
+request asked for: a later reader then finds the answer for a position and a day on disk.
 IFS is a different model: its levels are not those of ERA5-Land (`docs/sources.md` section 8.4).
 """
 
@@ -27,17 +28,21 @@ FIELDS = {
     "wind_direction_10m": "°",
     "precipitation": "mm",
 }
+ASKED = ".asked.json"  # The end of the name of the file that says what a request asked for.
+Places = tuple[np.ndarray, np.ndarray]  # Latitudes and longitudes.
 
 
 def download(lats: np.ndarray, lons: np.ndarray, days: tuple[date, date], raw_dir: Path) -> Path:
     """Get the hours of the days from the first to the last for some positions, and save them.
 
     The file has the answer as Open-Meteo gave it. Its name has the time of the request: an
-    answer for a recent day can change, thus each request makes a new file.
+    answer for a recent day can change, thus each request makes a new file. A second file
+    beside it has the positions and the days of the request (`cover` reads it).
     """
+    asked = {"positions": _texts((lats, lons)), "days": [day.isoformat() for day in days]}
     params = {
-        "latitude": ",".join(f"{value:.2f}" for value in lats),
-        "longitude": ",".join(f"{value:.2f}" for value in lons),
+        "latitude": ",".join(lat for lat, _ in asked["positions"]),
+        "longitude": ",".join(lon for _, lon in asked["positions"]),
         "start_date": days[0].isoformat(),
         "end_date": days[1].isoformat(),
         "hourly": ",".join(FIELDS),
@@ -52,7 +57,35 @@ def download(lats: np.ndarray, lons: np.ndarray, days: tuple[date, date], raw_di
         raise RuntimeError(f"{path} exists: a raw file does not change. Try again in a second.")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(answer.text)
+    path.with_name(path.stem + ASKED).write_text(json.dumps(asked))
     return path
+
+
+def _texts(places: Places) -> list[list[str]]:
+    """Return each position as the text of a request: two decimals."""
+    return [[f"{lat:.2f}", f"{lon:.2f}"] for lat, lon in zip(*places, strict=True)]
+
+
+def cover(raw_dir: Path, places: Places, days: tuple[date, date]) -> tuple[dict, np.ndarray] | None:
+    """Return the weather of some positions for the days from a first to a last, from the
+    newest saved answer that has each of them. None: no saved answer has them.
+
+    The answer has the form of `read`, with the positions in the sequence of `places`. This
+    reads files only. An answer with no file of its request is not read.
+    """
+    wanted = _texts(places)
+    for request in sorted((raw_dir / "openmeteo").glob(f"*{ASKED}"), reverse=True):
+        asked = json.loads(request.read_text())
+        first, last = (date.fromisoformat(day) for day in asked["days"])
+        rows = [asked["positions"].index(one) for one in wanted if one in asked["positions"]]
+        if len(rows) < len(wanted) or first > days[0] or last < days[1]:
+            continue
+        of_day, wind = read(request.with_name(request.name.removesuffix(ASKED) + ".json"))
+        start, count = (days[0] - first).days, (days[1] - days[0]).days + 1
+        blocks = slice(start * 24 // BLOCK_HOURS, (start + count) * 24 // BLOCK_HOURS)
+        chosen = {name: values[rows, start : start + count] for name, values in of_day.items()}
+        return chosen, wind[rows, blocks]
+    return None
 
 
 def read(path: Path) -> tuple[dict[str, np.ndarray], np.ndarray]:

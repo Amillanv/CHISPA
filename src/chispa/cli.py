@@ -5,72 +5,90 @@ One command for each step lets a reader make each result again.
 
 import argparse
 import os
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from functools import partial
 
 from dotenv import load_dotenv
 
-from chispa import bucket, checks, config, forecast_checks, forecast_live, live, polls, watch
-from chispa.build import add_live, build_store
+from chispa import config, engine
+from chispa.evaluation import live_scores, scores
+from chispa.evaluation.checks import checks
+from chispa.evaluation.forecast import forecast_checks, forecast_weather
 from chispa.evaluation.report import write_summary, write_tables
 from chispa.evaluation.run import evaluate
-from chispa.fusion import LEVELS, fuse
-from chispa.grid import layer_grid, pantanal_grid
-from chispa.sources import (
-    border,
-    buildings,
-    burnday,
-    burned,
-    firms,
-    goes,
-    inpe,
-    landcover,
-    monitor,
-    osm,
-    passes,
-    protected,
-    river,
-    scars,
-    settlements,
-    weather,
-)
-from chispa.store import clear_stale, open_store, read_detections, replace_fusion, stale_years
-from chispa.web import server
+from chispa.fusion.build import build_store
+from chispa.fusion.store import open_store
+from chispa.service import watch
+from chispa.service.web import server
+from chispa.sources import bucket, fetch, firms, live, scars
 
-YEAR_SOURCES = ("firms", "goes", "goes_mask", "inpe", "passes", "scars", "burnday", "landcover")
-YEAR_SOURCES += ("weather", "burned", "river", "monitor")
-FIXED_SOURCES = ("border", "protected", "settlements", "buildings", "osm")
 # The commands that make results. A test year needs `--test-run` for them.
 RESULTS = ("evaluate", "burn", "candidates", "curve", "pixels", "advance", "images")
-RESULTS += ("visibility", "growth", "severity", "confidence", "fronts", "flames", "reach")
+RESULTS += ("visibility", "growth", "severity", "fronts", "flames", "reach")
 NOT_BUILT = {"mcp": "Start the MCP server.", "grade": "Grade the answers to the gold questions."}
+# The fetch of the weather test: the hours of IFS that the fronts of one year need. The
+# evaluation knows those fronts, thus `sources/fetch.py` does not start this fetch.
+TEST_WEATHER = "openmeteo"
+# The checks of one fused year, with the words of their help: "Make the ... of one fused year."
+CHECKS = {
+    "burn": "burn check",
+    "images": "image check",
+    "visibility": "visibility table",
+    "candidates": "table of the candidates for the burned ground",
+    "curve": "burn curve of the boxes of the burn check",
+    "pixels": "table of the burned pixels of the rule against the map",
+    "advance": "table of the advance of VIIRS against the new burned ground",
+    "growth": "growth table",
+    "severity": "severity tables",
+    "reach": "reach tables",
+    "fronts": "table of the fronts",
+    "flames": "table of the fronts against the flames of Sentinel-2",
+}
 
 
 def main(arguments: list[str] | None = None) -> None:
     """Read the command and run it."""
     parser = argparse.ArgumentParser(prog="chispa", description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
+    add_record_commands(commands)
+    add_result_commands(commands)
+    for name, text in NOT_BUILT.items():
+        commands.add_parser(name, help=f"{text} Not built.")
+    chosen = parser.parse_args(arguments)
+    load_dotenv()
+    permit_year(chosen)
+    if chosen.command in NOT_BUILT:
+        parser.exit(1, f"The command '{chosen.command}' is not built.\n")
+    run(chosen)
+
+
+def add_record_commands(commands: argparse._SubParsersAction) -> None:
+    """Add the commands of the record and of the live operation."""
     commands.add_parser("check", help="Do a check of the keys and the logins.")
-    fetch = commands.add_parser("fetch", help="Get the raw files of one source for one year.")
-    fetch.add_argument("source", choices=[*YEAR_SOURCES, *FIXED_SOURCES])
-    fetch.add_argument("--year", type=int, help="Necessary for a source that has years.")
-    fetch.add_argument("--push", action="store_true", help="Also copy new files to the bucket.")
+    get = commands.add_parser("fetch", help="Get the raw files of one source for one year.")
+    get.add_argument("source", choices=[*fetch.YEAR_SOURCES, TEST_WEATHER, *fetch.FIXED_SOURCES])
+    get.add_argument("--year", type=int, help="Necessary for a source that has years.")
+    get.add_argument("--push", action="store_true", help="Also copy new files to the bucket.")
     build = commands.add_parser("build", help="Make the store from the raw files.")
     build.add_argument("--offline", action="store_true", help="Do not get files from the bucket.")
     fusion = commands.add_parser("fuse", help="Replay one year of detections into events.")
     fusion.add_argument("--year", type=int, required=True)
+    poll = commands.add_parser("poll", help="Do one pass of the live poller: record the new rows.")
+    since = "Read back the GOES scans and the INPE files to this UTC time, to fill a hole: "
+    since += "2026-11-20T00:00:00+00:00. It does not change the FIRMS request."
+    poll.add_argument("--since", type=datetime.fromisoformat, help=since)
+    commands.add_parser("update", help="Do one pass of the engine: the store to the answers.")
+    commands.add_parser("watch", help="Send each text that is due: the report or an alarm.")
+    dashboard = commands.add_parser("serve", help="Start the dashboard on this computer.")
+    dashboard.add_argument("--port", type=int, default=8000)
+
+
+def add_result_commands(commands: argparse._SubParsersAction) -> None:
+    """Add the commands that make results: the evaluation, the checks, the parts, the forecast."""
     evaluation = commands.add_parser("evaluate", help="Compare one fused year with the fires.")
     evaluation.add_argument("--year", type=int, required=True)
     evaluation.add_argument("--test-run", action="store_true", help="Permit the test year.")
-    names = {"burn": "burn check", "images": "image check", "visibility": "visibility table"}
-    names["candidates"] = "table of the candidates for the burned ground"
-    names["curve"] = "burn curve of the boxes of the burn check"
-    names["pixels"] = "table of the burned pixels of the rule against the map"
-    names["advance"] = "table of the advance of VIIRS against the new burned ground"
-    names |= {"growth": "growth table", "severity": "severity tables", "reach": "reach tables"}
-    names |= {"confidence": "confidence tables", "fronts": "table of the fronts"}
-    names["flames"] = "table of the fronts against the flames of Sentinel-2"
-    for name, text in names.items():
+    for name, text in CHECKS.items():
         check = commands.add_parser(name, help=f"Make the {text} of one fused year.")
         check.add_argument("--year", type=int, required=True)
         check.add_argument("--test-run", action="store_true", help="Permit the test year.")
@@ -80,68 +98,65 @@ def main(arguments: list[str] | None = None) -> None:
         if name == "images":
             look = "1: the first look. 2: the same events again and boxes with no fire."
             check.add_argument("--look", type=int, choices=(1, 2), default=1, help=look)
-    risk = commands.add_parser("risk", help="Make the growth risk tables of each year with fires.")
-    risk.add_argument("--test-run", action="store_true", help="Also score the test year.")
-    commands.add_parser("reach-chance", help="Make the tables of the chance to reach an asset.")
+    for name, text in scores.COMMANDS.items():
+        commands.add_parser(name, help=text)
+    commands.add_parser("score", help="Score the saved live answers against what came.")
     forecast = commands.add_parser("forecast", help="Make the growth forecast of the fronts.")
     forecast.add_argument("--test-run", action="store_true", help="Also score the test years.")
     runs = forecast.add_mutually_exclusive_group()
     for name, text in forecast_checks.ACTIONS.items():
         runs.add_argument(f"--{name}", dest="action", action="store_const", const=name, help=text)
-    poll = commands.add_parser("poll", help="Do one pass of the live poller: record the new rows.")
-    since = "Read back the GOES scans and the INPE files to this UTC time, to fill a hole: "
-    since += "2026-11-20T00:00:00+00:00. It does not change the FIRMS request."
-    poll.add_argument("--since", type=datetime.fromisoformat, help=since)
-    commands.add_parser("update", help="Put the live logs into the store and the events.")
-    commands.add_parser("watch", help="Send each text that is due: the report or an alarm.")
-    dashboard = commands.add_parser("serve", help="Start the dashboard on this computer.")
-    dashboard.add_argument("--port", type=int, default=8000)
-    for name, text in NOT_BUILT.items():
-        commands.add_parser(name, help=f"{text} Not built.")
-    chosen = parser.parse_args(arguments)
-    load_dotenv()
-    permit_year(chosen)
-    if chosen.command == "check":
+
+
+def run(chosen: argparse.Namespace) -> None:
+    """Run the command that a person chose."""
+    command, project = chosen.command, partial(read_setting, "EE_PROJECT")
+    if command == "check":
         check()
-    elif chosen.command == "fetch":
+    elif command == "fetch":
         run_fetch(chosen.source, chosen.year, chosen.push)
-    elif chosen.command == "build":
+    elif command == "build":
         run_build(chosen.offline)
-    elif chosen.command == "fuse":
-        run_fuse(chosen.year)
-    elif chosen.command == "evaluate":
+    elif command == "fuse":
+        print(engine.fuse_year(open_store(config.STORE_PATH), chosen.year))
+    elif command == "evaluate":
         run_evaluate(chosen.year)
-    elif chosen.command in ("advance", "pixels", "candidates", "burn", "flames"):
+    elif command in ("advance", "pixels", "candidates", "burn", "flames"):
         # These checks have one form: a year, and the project of Earth Engine.
-        run = getattr(checks, f"run_{chosen.command}")
-        run(chosen.year, lambda: read_setting("EE_PROJECT"))
-    elif chosen.command == "curve":
-        run = checks.run_event_curves if chosen.events else checks.run_curve
-        run(chosen.year, lambda: read_setting("EE_PROJECT"))
-    elif chosen.command in ("visibility", "growth", "severity", "confidence", "fronts", "reach"):
-        checks.run_table(chosen.command, chosen.year)
-    elif chosen.command in ("risk", "reach-chance"):
-        checks.run_years(chosen.command, chosen.command == "risk" and chosen.test_run)
-    elif chosen.command == "forecast":
+        getattr(checks, f"run_{command}")(chosen.year, project)
+    elif command == "curve":
+        (checks.run_event_curves if chosen.events else checks.run_curve)(chosen.year, project)
+    elif command == "images":
+        checks.run_images(chosen.year, project, chosen.look)
+    elif command in CHECKS:
+        checks.run_table(command, chosen.year)
+    elif command in scores.COMMANDS:
+        print(scores.run(command))
+    elif command == "score":
+        print(live_scores.run(config.ANSWERS_DIR, config.POOL_DIR, config.RESULTS_DIR))
+    elif command == "forecast":
         forecast_checks.run(chosen.action, chosen.test_run)
-    elif chosen.command == "images":
-        checks.run_images(chosen.year, lambda: read_setting("EE_PROJECT"), chosen.look)
-    elif chosen.command == "poll":
+    elif command == "poll":
         run_poll(chosen.since)
-    elif chosen.command == "update":
-        run_update()
-    elif chosen.command == "watch":
-        key, phone = read_setting("TEXTBELT_KEY"), read_setting("ALERT_PHONE_NUMBER")
-        send = partial(watch.send_text, phone=phone, key=key)
-        done = watch.run(config.RAW_DIR, datetime.now(UTC), send)
-        for kind, sent in done:
-            print(f"watch: the text '{kind}' {'went out' if sent else 'failed'}.")
-        if not all(sent for _, sent in done):
-            raise SystemExit(1)  # The service then shows the run as failed.
-    elif chosen.command == "serve":
-        server.serve(chosen.port)
+    elif command == "update":
+        # One pass of the engine (`engine.py`): each step gives one line.
+        print("\n".join(engine.run(datetime.now(UTC), os.environ.get("EE_PROJECT"))))
+    elif command == "watch":
+        run_watch()
     else:
-        parser.exit(1, f"The command '{chosen.command}' is not built.\n")
+        server.serve(chosen.port)
+
+
+def run_watch() -> None:
+    """Send each text that is due, and stop with an error if one did not go out."""
+    key, phone = read_setting("TEXTBELT_KEY"), read_setting("ALERT_PHONE_NUMBER")
+    done = watch.run(
+        config.RAW_DIR, datetime.now(UTC), partial(watch.send_text, phone=phone, key=key)
+    )
+    for kind, sent in done:
+        print(f"watch: the text '{kind}' {'went out' if sent else 'failed'}.")
+    if not all(sent for _, sent in done):
+        raise SystemExit(1)  # The service then shows the run as failed.
 
 
 def permit_year(chosen: argparse.Namespace) -> None:
@@ -179,36 +194,12 @@ def check() -> None:
 
 def run_fetch(source: str, year: int | None, push: bool) -> None:
     """Download the raw files of one source from its origin. This does not change the store."""
-    if source in YEAR_SOURCES and year is None:
+    if year is None and source not in fetch.FIXED_SOURCES:
         raise SystemExit("Give the year: --year 2024.")
-    if source == "firms":
-        files = firms.download_year(year, read_setting("FIRMS_API_KEY"), config.RAW_DIR)
-    elif source == "inpe":
-        files = inpe.download_year(year, config.RAW_DIR)
-    elif source in ("protected", "settlements", "buildings"):
-        module = {"protected": protected, "settlements": settlements, "buildings": buildings}
-        files = module[source].download(read_setting("EE_PROJECT"), config.RAW_DIR, layer_grid())
-    elif source in ("passes", "river"):
-        module = {"passes": passes, "river": river}[source]
-        files = module.download_year(year, config.RAW_DIR)
-    elif source == "goes_mask":
-        yesterday = datetime.now(UTC).date() - timedelta(days=1)
-        files = goes.download_masks(year, config.RAW_DIR, yesterday)
-    elif source in ("scars", "monitor", "landcover"):
-        module = {"scars": scars, "monitor": monitor, "landcover": landcover}[source]
-        grid = layer_grid() if source == "landcover" else pantanal_grid()
-        files = module.download_year(year, read_setting("EE_PROJECT"), config.RAW_DIR, grid)
-    elif source in ("burnday", "weather", "burned"):
-        module = {"burnday": burnday, "weather": weather, "burned": burned}[source]
-        files = module.download_year(year, read_setting("EE_PROJECT"), config.RAW_DIR)
-    elif source in ("border", "osm"):
-        files = (
-            osm.download(config.RAW_DIR) if source == "osm" else [border.download(config.RAW_DIR)]
-        )
-    elif year == config.GOES_GAP_START.year:
-        files = goes.download_gap(config.RAW_DIR)
+    if source == TEST_WEATHER:
+        files = forecast_weather.fetch(year, config.STORE_PATH, config.RAW_DIR)
     else:
-        raise SystemExit(f"FIRMS has no known GOES gap in {year}. There is nothing to get.")
+        files = fetch.run(source, year, read_setting)
     print(f"{source}: {len(files)} raw files are on disk.")
     if push:
         new_files = bucket.push(config.RAW_DIR, bucket.source_files(config.RAW_DIR, source))
@@ -223,22 +214,6 @@ def run_build(offline: bool) -> None:
         config.RAW_DIR, config.STORE_PATH
     ).items():
         print(f"{source}: {files} files, {detections} records, {rejected} rows rejected.")
-
-
-def run_fuse(year: int) -> None:
-    """Replay the detections that became available in one year and save the events."""
-    store = open_store(config.STORE_PATH)
-    start, end = datetime(year, 1, 1, tzinfo=UTC), datetime(year + 1, 1, 1, tzinfo=UTC)
-    # An event id is the year, then a number. Thus the ids of two years do not collide.
-    first_id = year * config.EVENT_IDS_OF_A_YEAR
-    fusion = fuse(read_detections(store, start, end), first_id)
-    replace_fusion(store, (first_id, first_id + config.EVENT_IDS_OF_A_YEAR), fusion)
-    events, _, memberships, merges = fusion
-    levels = {level: sum(event.level == level for event in events) for level in LEVELS}
-    issued = len(events) + len(merges)
-    print(
-        f"{year}: {len(memberships)} detections, {issued} alerts, {len(events)} events, {levels}."
-    )
 
 
 def run_evaluate(year: int) -> None:
@@ -273,27 +248,3 @@ def run_poll(since: datetime | None) -> None:
         print(f"{source}: {len(of_source)} items, {new_rows} new rows, {len(failed)} failed.")
         for text in sorted(set(failed)):
             print(f"  {text}")
-
-
-def run_update() -> None:
-    """Add the detections of the live logs to the store, then make the events again for each
-    year with a mark: its events are older than its detections. Then make the growth forecast
-    of each new look, and the growth risk, the chance of a front and the reach of each new alert."""
-    now = datetime.now(UTC)
-    store = open_store(config.STORE_PATH)
-    new, rejected = add_live(config.RAW_DIR, store)
-    print(f"store: {new} new detections, {rejected} rows rejected.")
-    # In January a log of December can get a row: then the year before has a mark also.
-    # The replay of a year from its start is simple. It gets slow when the year has much data.
-    # The mark of a year goes only after its fusion: an update that stops makes it the next time.
-    for year in stale_years(store):
-        run_fuse(year)
-        clear_stale(store, year)
-    status = polls.status(config.RAW_DIR, now)
-    if status["late_at"] is None or now > datetime.fromisoformat(status["late_at"]):
-        newest = status["complete_pass_at"] or "no pass"
-        print(f"live: LATE. The newest pass with no failure: {newest}. Do a check of the poller.")
-    print(forecast_live.update(config.STORE_PATH, config.RAW_DIR, datetime.now(UTC)))
-    print(checks.update_risk(os.environ.get("EE_PROJECT")))
-    print(checks.update_front_chance())
-    print(checks.update_reach())

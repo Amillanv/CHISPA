@@ -3,7 +3,7 @@
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
-from chispa.fusion import fuse
+from chispa.fusion.fusion import fuse
 from chispa.models import Detection
 
 T0 = datetime(2024, 8, 15, 5, 0, tzinfo=UTC)

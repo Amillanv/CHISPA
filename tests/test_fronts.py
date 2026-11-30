@@ -5,7 +5,7 @@ from datetime import timedelta
 import numpy as np
 import pytest
 
-from chispa import fronts
+from chispa.fusion import fronts
 
 
 @pytest.fixture(autouse=True)

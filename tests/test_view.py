@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 import numpy as np
 
-from chispa import view
+from chispa.fusion import view
 from tests.test_fusion import T0
 
 BOX = np.array([[-18.0, -58.0], [-18.0, -57.0], [-17.0, -57.0], [-17.0, -58.0], [-18.0, -58.0]])
