@@ -13,7 +13,7 @@ from datetime import datetime
 from pathlib import Path
 
 from chispa import config
-from chispa.evaluation import burn
+from chispa.evaluation.checks import burn
 from chispa.evaluation.report import share
 from chispa.sources import monitor, sentinel1, sentinel2_ground
 

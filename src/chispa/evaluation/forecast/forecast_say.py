@@ -13,7 +13,7 @@ from datetime import UTC, date, datetime
 import numpy as np
 
 from chispa import config
-from chispa.evaluation import forecast
+from chispa.evaluation.forecast import forecast
 from chispa.evaluation.report import separation, share
 
 

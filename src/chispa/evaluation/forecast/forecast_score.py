@@ -16,8 +16,9 @@ import numpy as np
 
 from chispa import config
 from chispa.answers import forecast_live
-from chispa.evaluation import burn, forecast
 from chispa.evaluation import fronts as steps
+from chispa.evaluation.checks import burn
+from chispa.evaluation.forecast import forecast
 from chispa.evaluation.report import separation
 from chispa.fusion import fronts
 from chispa.fusion.build import live_logs

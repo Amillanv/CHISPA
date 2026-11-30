@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 
 from chispa import config
-from chispa.evaluation import burn
+from chispa.evaluation.checks import burn
 from chispa.evaluation.report import share
 from chispa.sources import sentinel2
 

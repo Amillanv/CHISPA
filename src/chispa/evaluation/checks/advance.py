@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 
 from chispa import config
-from chispa.evaluation import burn, curve
+from chispa.evaluation.checks import burn, curve
 from chispa.evaluation.report import share
 from chispa.fusion import growth
 from chispa.grid import layer_grid

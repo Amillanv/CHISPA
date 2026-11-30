@@ -8,8 +8,8 @@ import pytest
 from scipy.spatial import cKDTree
 
 from chispa.answers import forecast_files
-from chispa.evaluation import forecast_score
 from chispa.evaluation import fronts as steps
+from chispa.evaluation.forecast import forecast_score
 from chispa.fusion import fronts
 from chispa.fusion.store import open_store, save_log_size, to_text
 

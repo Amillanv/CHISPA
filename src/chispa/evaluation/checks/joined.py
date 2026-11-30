@@ -11,7 +11,7 @@ from functools import partial
 from pathlib import Path
 
 from chispa import config
-from chispa.evaluation import burn, curve
+from chispa.evaluation.checks import burn, curve
 from chispa.evaluation.report import share
 from chispa.sources import earthengine, sentinel2_ground
 

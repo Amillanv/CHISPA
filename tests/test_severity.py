@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from chispa.evaluation.severity import inputs_table, outcomes, rank_table, score_table
+from chispa.evaluation.checks.severity import inputs_table, outcomes, rank_table, score_table
 from chispa.grid import Grid
 from chispa.inputs import alert_inputs, alert_layers
 from chispa.parts import severity

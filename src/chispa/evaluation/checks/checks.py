@@ -9,25 +9,24 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 
 from chispa import config
-from chispa.evaluation import (
+from chispa.evaluation import front_alerts, fronts
+from chispa.evaluation.checks import (
     advance,
     burn,
     candidates,
     curve,
     flames,
-    front_alerts,
-    fronts,
     images,
     joined,
     pixels,
     reach,
 )
+from chispa.evaluation.checks.growth import step_rows
+from chispa.evaluation.checks.severity import severity_tables
+from chispa.evaluation.checks.visibility import month_table, visibility
 from chispa.evaluation.events import events_with_a_match
-from chispa.evaluation.growth import step_rows
 from chispa.evaluation.report import write_summary, write_tables
 from chispa.evaluation.run import prepare
-from chispa.evaluation.severity import severity_tables
-from chispa.evaluation.visibility import month_table, visibility
 from chispa.sources import scars
 
 

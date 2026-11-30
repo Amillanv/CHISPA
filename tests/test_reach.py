@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from chispa.evaluation import reach
+from chispa.evaluation.checks import reach
 from chispa.grid import Grid
 
 # A layer grid of 4 by 4 cells of 0.01 degree at the equator. Row 0 is the north edge.
@@ -56,7 +56,7 @@ def test_distance_table_compares_the_farthest_pixel_with_the_radius(monkeypatch)
 
 def assets_and_fires(monkeypatch):
     """Two kinds on the grid, and three fires that start in the cells of row 3."""
-    monkeypatch.setattr("chispa.evaluation.reach.layer_grid", lambda: GRID)
+    monkeypatch.setattr("chispa.evaluation.checks.reach.layer_grid", lambda: GRID)
     road, park = np.zeros((4, 4), dtype=bool), np.zeros((4, 4), dtype=bool)
     road[0, :] = True  # The north row.
     park[3, 3] = True  # The south-east cell.

@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 import requests
 
-from chispa.evaluation import forecast_weather
+from chispa.evaluation.forecast import forecast_weather
 from chispa.inputs import front_inputs
 from chispa.sources import openmeteo, weather, weather_fetch
 

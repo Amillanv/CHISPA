@@ -3,7 +3,7 @@
 A fire can reach a house, a ranch or a lodge that the map of people does not show. Open Buildings
 is a map of the outlines of buildings that a model found in satellite images (`docs/sources.md`
 section 8.23). We count the buildings with their centre in each cell. The measure of what fires
-reached reads the counts (`evaluation/reach.py`).
+reached reads the counts (`evaluation/checks/reach.py`).
 """
 
 from concurrent.futures import ThreadPoolExecutor

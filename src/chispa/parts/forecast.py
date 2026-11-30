@@ -1,12 +1,12 @@
 """The growth forecast of a front: its question, the table of its inputs and its saved trees.
 
 The question (`docs/method.md` section 7.4): for a front at its look, with the inputs of
-`inputs/front_inputs.py`, what is the chance of new ground, of large growth and of a new pixel
-in each sector, in 12 and in 24 hours, if GOES examines its place in that time? The model is
+`inputs/front_inputs.py`, what is the chance of new ground, of large growth and of a new pixel in
+each sector, in 12 and in 24 hours, if GOES examines its place in that time? The model is
 gradient-boosted trees for each of the three questions and each window. This module makes the
 table of the inputs, and it saves and loads the trees of a live forecast with the mark of the
-question, as each part does. It reads no answer: `evaluation/forecast.py` makes the rows with
-the answers and the scores, and `evaluation/forecast_trees.py` fits the saved trees.
+question, as each part does. It reads no answer: `evaluation/forecast/forecast.py` makes the rows
+with the answers and the scores, and `evaluation/forecast/forecast_trees.py` fits the saved trees.
 `docs/method.md` sections 11.28 and 11.29 give the rules.
 """
 
@@ -68,7 +68,7 @@ def has_inputs(inputs: dict) -> np.ndarray:
 def save(trees_of: dict, names: dict, trees: str) -> Path:
     """Save the trees of each question with the names of their inputs, and return the file.
     `trees` is the mark of the fit: the code and the detections that made the trees
-    (`evaluation/forecast_trees.py`). A forecast file has it."""
+    (`evaluation/forecast/forecast_trees.py`). A forecast file has it."""
     fitted = {"models": trees_of, "names": names, "trees": trees}
     return models.save(NAME, fitted, question(), binary=True)
 

@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from chispa.evaluation.growth import step_table
+from chispa.evaluation.checks.growth import step_table
 from chispa.fusion import growth
 from chispa.service import record
 

@@ -1606,7 +1606,7 @@ The column `with_any_front` of that table counts a front of 1 pixel or more (sec
 
 A front needs a check that is not VIIRS. Flames are bright in the short-wave band of Sentinel-2 (B12, pixels of
 20 m), and an image of the Pantanal is near 14 UTC (`docs/sources.md` section 8.11). That is approximately 9 hours
-after a night look, and 3 hours before the afternoon look of that day. `evaluation/flames.py` compares the answer
+after a night look, and 3 hours before the afternoon look of that day. `evaluation/checks/flames.py` compares the answer
 of a front with the flames in the image of its window. The command `chispa flames --year` makes the table `front_flames`.
 
 1. The image of a front is the first image in its window of 12 hours that holds the box of the front. With no such
@@ -1677,7 +1677,7 @@ The numbers are of the run of 2026-11-27: rule 9 took out 2 fronts. 2249 of the 
 
 A forecast for a front says, at the time of its look, what the next 12 and 24 hours bring: new ground or not,
 large growth or not, and in which sectors. `inputs/front_inputs.py` makes the inputs, `parts/forecast.py` has the trees,
-and `evaluation/forecast.py` makes the rows with their answers and the tables. The command `chispa forecast` makes
+and `evaluation/forecast/forecast.py` makes the rows with their answers and the tables. The command `chispa forecast` makes
 the tables of 2019 to 2024.
 With `--test-run` it also makes those of 2025 and 2026.
 
@@ -1864,7 +1864,7 @@ trees, as an answer file loads each saved part. The rule is for the modules of t
    centre in the biome (section 11.26, rules 1 to 3). A year in progress has no end here. Only the pixels
    that were available at the time of the run count.
 2. The trees are those of section 11.31, from the rows of all development years. The command
-   `chispa forecast --trees` fits them and saves them in a file (`evaluation/forecast_trees.py`): some minutes.
+   `chispa forecast --trees` fits them and saves them in a file (`evaluation/forecast/forecast_trees.py`): some minutes.
    A live forecast loads the file (`data/models/forecast.pkl`), and it fits no trees. The file has the mark of
    the question of the forecast, as the file of each part (section 11.39): the values of `config.py` that the
    rows of a front and the fit read, the years, and the version of scikit-learn. A live forecast uses the trees
@@ -1952,7 +1952,7 @@ section are from those tables. The tables of now have the same rows, and the sam
 5. `ahead` gets the recorded weather (ERA5-Land), which the trees learned from. `forecast` is
    the same trees with a forecast in the place of the recorded weather: the value that the IFS model predicted
    24 hours before each hour, and 48 hours before for the day after, from Open-Meteo (`docs/sources.md` section 8.4,
-   `evaluation/forecast_weather.py` of that commit). The lead is from each hour of the weather, not from the look.
+   `evaluation/forecast/forecast_weather.py` of that commit). The lead is from each hour of the weather, not from the look.
    Only the test years have `forecast`. An hour with no value in the forecast stays with no value: the measure of
    its day is absent, and the trees read an absent value. We wrote this on 2026-11-27 before a score: a first run
    stopped on such an hour (`docs/sources.md` section 8.4).
@@ -2244,7 +2244,7 @@ The fronts of 3 pixels or more before 1 July (table `forecast_periods`):
 
 A file of section 11.29 is a forecast that we gave before its answer existed. The command
 `chispa forecast --score` gives each front of those files its answer, and it scores the stated chances
-(`evaluation/forecast_score.py`). No model has read these fronts: each look is after the end of the test of
+(`evaluation/forecast/forecast_score.py`). No model has read these fronts: each look is after the end of the test of
 section 11.31. The owner asked for this command on 2026-11-27.
 
 1. The forecast of a look is its newest file that was complete before the first window starts. A look with only
@@ -2307,7 +2307,7 @@ The store has the detections of the whole box, and an alert can be outside the b
 forecast: the trees learn from the fronts of the biome, and each score is for those fronts (section 11.26,
 rule 3). The owner asked on 2026-11-27 for a test of the trees on the fronts in Brazil outside the biome.
 `chispa forecast --outside` makes the tables `forecast_outside` and `forecast_direction_outside`
-(`evaluation/forecast_outside.py`) of 2019 to 2024. With `--test-run` it also makes those of 2025 and 2026.
+(`evaluation/forecast/forecast_outside.py`) of 2019 to 2024. With `--test-run` it also makes those of 2025 and 2026.
 
 1. A front is in Brazil if its centre is in a cell with a land cover class: the land cover map has Brazil only
    (`docs/sources.md` section 8.14). A front in a different country has no maps: it is not in this test.
@@ -2512,7 +2512,7 @@ Section 11.39 has that measure for the part of now: the value `percentage, mark 
 Question: when a fire of the past ended, how far was its burned ground from its first detection, and which kinds of
 asset did it burn? A part that says what a fire can reach needs this answer first. The owner asked for this measure
 on 2026-11-28, with each kind of asset that we can find. It is a description of the years with a map, not a model.
-The event record has no field for it. `evaluation/reach.py` makes the tables `reach_distance`, `reach_assets` and
+The event record has no field for it. `evaluation/checks/reach.py` makes the tables `reach_distance`, `reach_assets` and
 `reach_near`, with the cells of each kind of asset from `inputs/alert_assets.py`. The command `chispa reach --year` makes them
 for one year.
 

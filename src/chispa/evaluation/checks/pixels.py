@@ -16,7 +16,7 @@ import ee
 from scipy import stats
 
 from chispa import config
-from chispa.evaluation import burn, curve
+from chispa.evaluation.checks import burn, curve
 from chispa.evaluation.report import share
 from chispa.sources import scars, sentinel2_ground
 

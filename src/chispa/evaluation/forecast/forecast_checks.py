@@ -1,7 +1,7 @@
 """The commands of the growth forecast: its tables, its saved trees, the live forecast, its score.
 
-`chispa forecast` has one run for each option. They are not in `checks.py`, which has the
-commands of the other parts: a file has a limit of lines.
+`chispa forecast` has one run for each option. They are not in `evaluation/checks/checks.py`,
+which has the commands of the other parts: a file has a limit of lines.
 """
 
 import json
@@ -9,8 +9,13 @@ from datetime import UTC, datetime
 
 from chispa import config
 from chispa.answers import forecast_files, forecast_live
-from chispa.evaluation import forecast_outside, forecast_score, forecast_trees, forecast_weather
-from chispa.evaluation.forecast_run import forecast_tables
+from chispa.evaluation.forecast import (
+    forecast_outside,
+    forecast_score,
+    forecast_trees,
+    forecast_weather,
+)
+from chispa.evaluation.forecast.forecast_run import forecast_tables
 from chispa.evaluation.report import write_summary, write_tables
 
 # The options of `chispa forecast` that select a different run, with the text of their help.

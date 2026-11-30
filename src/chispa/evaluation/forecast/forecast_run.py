@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from chispa import config
-from chispa.evaluation import forecast, forecast_say
+from chispa.evaluation.forecast import forecast, forecast_say
 from chispa.grid import pantanal_grid
 from chispa.parts import fit as models
 from chispa.parts import forecast as forecast_part

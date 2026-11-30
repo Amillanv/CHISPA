@@ -17,7 +17,7 @@ from pathlib import Path
 from scipy import stats
 
 from chispa import config
-from chispa.evaluation import burn, candidates
+from chispa.evaluation.checks import burn, candidates
 from chispa.evaluation.report import share
 from chispa.grid import layer_grid
 from chispa.sources import border, earthengine, sentinel2_ground

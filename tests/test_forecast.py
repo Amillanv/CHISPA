@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from chispa.evaluation import forecast, forecast_run
+from chispa.evaluation.forecast import forecast, forecast_run
 from chispa.parts import fit as models
 
 

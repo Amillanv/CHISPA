@@ -10,8 +10,10 @@ from functools import partial
 
 from dotenv import load_dotenv
 
-from chispa import checks, config, engine, forecast_checks
-from chispa.evaluation import forecast_weather, live_scores, scores
+from chispa import config, engine
+from chispa.evaluation import live_scores, scores
+from chispa.evaluation.checks import checks
+from chispa.evaluation.forecast import forecast_checks, forecast_weather
 from chispa.evaluation.report import write_summary, write_tables
 from chispa.evaluation.run import evaluate
 from chispa.fusion.build import build_store

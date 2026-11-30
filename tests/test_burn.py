@@ -4,15 +4,7 @@ from datetime import UTC, datetime
 
 import numpy as np
 
-from chispa.evaluation import (
-    advance,
-    burn,
-    candidates,
-    curve,
-    images,
-    joined,
-    pixels,
-)
+from chispa.evaluation.checks import advance, burn, candidates, curve, images, joined, pixels
 from chispa.grid import Grid
 from chispa.sources import monitor
 

@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 import numpy as np
 import pytest
 
-from chispa.evaluation import flames
+from chispa.evaluation.checks import flames
 from chispa.fusion import fronts
 
 LAT, LON = -19.0, -57.0

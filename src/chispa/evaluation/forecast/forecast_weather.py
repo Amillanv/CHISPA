@@ -17,8 +17,8 @@ from pathlib import Path
 import numpy as np
 
 from chispa import config
-from chispa.evaluation import forecast, forecast_run
 from chispa.evaluation import fronts as steps
+from chispa.evaluation.forecast import forecast, forecast_run
 from chispa.fusion import fronts
 from chispa.grid import pantanal_grid
 from chispa.inputs import front_inputs, front_weather

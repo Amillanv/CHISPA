@@ -15,9 +15,9 @@ from pathlib import Path
 import numpy as np
 
 from chispa import config
-from chispa.evaluation import burn
 from chispa.evaluation import fronts as steps
-from chispa.evaluation.advance import turn
+from chispa.evaluation.checks import burn
+from chispa.evaluation.checks.advance import turn
 from chispa.evaluation.report import percentile, share
 from chispa.fusion import fronts
 from chispa.grid import pantanal_grid

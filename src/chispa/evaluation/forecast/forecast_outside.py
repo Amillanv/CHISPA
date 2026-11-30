@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 
 from chispa import config
-from chispa.evaluation import forecast, forecast_run
+from chispa.evaluation.forecast import forecast, forecast_run
 from chispa.grid import pantanal_grid
 from chispa.sources import border, landcover
 

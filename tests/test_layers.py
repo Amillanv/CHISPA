@@ -1,7 +1,11 @@
-"""Tests of four rules of the layers. The live paths of the growth forecast, of the answers
-of an alert and of the event record do not import the evaluation. The modules of the folder
-`inputs` import no model: a model imports them. And they get no file from a source: a fetch
-is a step of its own. The service is the last layer: only the command line imports it."""
+"""Tests of the rules of the layers. Each folder of the package has one rule.
+
+`sources/`: a source imports no different source and no layer above it. `fusion/`: it reads
+the sources only, and the fusion rules read detections only. `inputs/`: its modules import no
+model, and they get no file from a source. `parts/`: a part reads rows only. `answers/` and
+the event record: the live paths do not import the evaluation. `evaluation/`: its fixed
+modules import no check and no table of the forecast. `service/`: only the command line
+imports it."""
 
 import ast
 import subprocess
@@ -12,7 +16,7 @@ SRC = Path(__file__).parent.parent / "src" / "chispa"
 LIVE = ("fusion/fronts", "service/record", "config_hash", "sources/weather_fetch")
 # What a module of the folder `inputs` must not import: a model, a live step, the record or
 # the evaluation. A model imports the inputs, and not the other way.
-ABOVE = ("parts", "answers", "service", "evaluation", "checks", "forecast_checks", "engine", "cli")
+ABOVE = ("parts", "answers", "service", "evaluation", "engine", "cli")
 # The modules of `sources/` that are not one source: the client of Earth Engine, the poll log
 # and the estimate of an arrival, which the sources share, and the steps that start the sources.
 SHARED, STEPS = ("earthengine", "polls", "arrival"), ("fetch", "live", "weather_fetch")
@@ -138,3 +142,12 @@ def test_the_fusion_reads_detections_only_and_no_layer_above():
         # The module of the fusion rules reads no source, thus no burn scar.
         below = {"config", "models"} if path.name == "fusion.py" else {"fusion", "sources", "grid"}
         assert used <= below | {"config", "models"}, (path.name, sorted(used))
+
+
+def test_the_fixed_modules_of_the_evaluation_import_no_check_and_no_forecast_table():
+    modules = sorted((SRC / "evaluation").glob("*.py"))
+    assert len(modules) == 13
+    for path in modules:
+        used = {name for name in imports_of(path) if name.startswith("chispa.evaluation.")}
+        folders = {name for name in used if name.split(".")[2] in ("checks", "forecast")}
+        assert not folders, (path.name, sorted(folders))
