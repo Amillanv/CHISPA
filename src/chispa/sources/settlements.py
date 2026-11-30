@@ -9,8 +9,8 @@ from pathlib import Path
 import ee
 import numpy as np
 
-from chispa.earthengine import read_grid
 from chispa.grid import Grid
+from chispa.sources.earthengine import read_grid
 
 ASSET = "JRC/GHSL/P2023A/GHS_POP/2020"
 SOURCE_CELL_M2 = 10_000  # One cell of the layer is 100 m by 100 m, in an equal-area projection.

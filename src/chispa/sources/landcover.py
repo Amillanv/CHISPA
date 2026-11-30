@@ -10,8 +10,8 @@ from pathlib import Path
 import ee
 import numpy as np
 
-from chispa.earthengine import read_grid
 from chispa.grid import Grid
+from chispa.sources.earthengine import read_grid
 
 ASSET = (
     "projects/mapbiomas-public/assets/brazil/lulc/collection10/"

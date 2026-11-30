@@ -16,8 +16,8 @@ import numpy as np
 import requests
 
 from chispa import config
-from chispa.earthengine import Box, again, read_grid, region_of
 from chispa.grid import Grid
+from chispa.sources.earthengine import Box, again, read_grid, region_of
 
 ASSET = config.SENTINEL2_ASSET
 CLOUD = config.SENTINEL2_CLOUD

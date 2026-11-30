@@ -13,8 +13,8 @@ import ee
 import numpy as np
 
 from chispa import config
-from chispa.earthengine import again, read_window
 from chispa.grid import Grid
+from chispa.sources.earthengine import again, read_window
 
 ASSET = "GOOGLE/Research/open-buildings/v3/polygons"
 

@@ -16,11 +16,11 @@ from pathlib import Path
 
 from scipy import stats
 
-from chispa import config, earthengine
+from chispa import config
 from chispa.evaluation import burn, candidates
 from chispa.evaluation.report import share
 from chispa.grid import layer_grid
-from chispa.sources import border, sentinel2_ground
+from chispa.sources import border, earthengine, sentinel2_ground
 
 FIELDS = ["id", "settings", "day", "views", "clear_share", "burned_ha"]
 LABELS = {

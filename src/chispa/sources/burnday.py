@@ -12,8 +12,8 @@ import ee
 import numpy as np
 
 from chispa import config
-from chispa.earthengine import read_window
 from chispa.grid import Grid
+from chispa.sources.earthengine import read_window
 
 ASSET = "MODIS/061/MCD64A1"
 

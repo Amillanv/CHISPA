@@ -62,8 +62,10 @@ def fetches_of(text: str) -> set[str]:
     tree, found = ast.parse(text), set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import | ast.ImportFrom):
-            names = {alias.name for alias in node.names} | {getattr(node, "module", None)}
-            found |= names & {"requests", "ee", "chispa.earthengine", "chispa.bucket"}
+            module = getattr(node, "module", None)
+            names = {alias.name for alias in node.names} | {module}
+            names |= {f"{module}.{alias.name}" for alias in node.names}
+            found |= names & {"requests", "ee", "chispa.sources.earthengine", "chispa.bucket"}
         if isinstance(node, ast.Call):
             name = getattr(node.func, "attr", getattr(node.func, "id", ""))
             if name.startswith("download") or name == "has_day":
@@ -78,6 +80,8 @@ def test_the_modules_of_the_inputs_get_no_file_from_a_source():
         "download_year",
     }
     assert fetches_of("openmeteo.cover(raw, places, days)\ncursor.fetchmany(5)") == set()
+    for text in ("from chispa.sources import earthengine", "from chispa import bucket"):
+        assert len(fetches_of(text)) == 1, text
     for path in [*sorted((SRC / "inputs").glob("*.py")), *sorted((SRC / "parts").glob("*.py"))]:
         assert not fetches_of(path.read_text()), path.name
 

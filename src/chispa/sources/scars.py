@@ -14,8 +14,8 @@ import numpy as np
 from scipy import ndimage
 
 from chispa import config
-from chispa.earthengine import read_window
 from chispa.grid import Grid
+from chispa.sources.earthengine import read_window
 
 TILE_NAME = re.compile(r"r(\d+)_c(\d+)\.npz")
 

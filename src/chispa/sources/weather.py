@@ -17,8 +17,8 @@ import ee
 import numpy as np
 
 from chispa import config
-from chispa.earthengine import again, read_window
 from chispa.grid import Grid
+from chispa.sources.earthengine import again, read_window
 
 ASSET = "ECMWF/ERA5_LAND/HOURLY"
 # The largest wind speed, dryness of the air and temperature of a day, and its sum of rain.

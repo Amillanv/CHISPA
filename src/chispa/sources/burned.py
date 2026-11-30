@@ -11,8 +11,8 @@ import ee
 import numpy as np
 
 from chispa import config
-from chispa.earthengine import read_grid
 from chispa.grid import layer_grid
+from chispa.sources.earthengine import read_grid
 
 
 def download_year(year: int, project: str, raw_dir: Path) -> list[Path]:

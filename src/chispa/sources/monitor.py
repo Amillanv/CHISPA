@@ -13,8 +13,8 @@ import ee
 import numpy as np
 
 from chispa import config
-from chispa.earthengine import again, read_window
 from chispa.grid import Grid
+from chispa.sources.earthengine import again, read_window
 
 ASSET = "projects/mapbiomas-public/assets/brazil/fire/monitor/mapbiomas_fire_monthly_burned_v1"
 SCALE_M = 30  # The pixel size of the images of the asset.

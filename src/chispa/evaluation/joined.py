@@ -10,10 +10,10 @@ from datetime import datetime, timedelta
 from functools import partial
 from pathlib import Path
 
-from chispa import config, earthengine
+from chispa import config
 from chispa.evaluation import burn, curve
 from chispa.evaluation.report import share
-from chispa.sources import sentinel2_ground
+from chispa.sources import earthengine, sentinel2_ground
 
 FIELDS = ("id", "settings", "clear_share", "burned_ha")
 

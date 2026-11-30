@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 import ee
 
 from chispa import config
-from chispa.earthengine import Box, Period, region_of
+from chispa.sources.earthengine import Box, Period, region_of
 
 ASSET = config.SENTINEL2_ASSET
 NOT_CLEAR = config.SENTINEL2_NOT_CLEAR

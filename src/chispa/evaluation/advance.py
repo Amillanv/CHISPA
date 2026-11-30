@@ -17,11 +17,11 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import config, earthengine, growth
+from chispa import config, growth
 from chispa.evaluation import burn, curve
 from chispa.evaluation.report import share
 from chispa.grid import layer_grid
-from chispa.sources import border, sentinel2, sentinel2_ground
+from chispa.sources import border, earthengine, sentinel2, sentinel2_ground
 
 FIELDS = ["id", "settings", "view_a", "view_b", "viirs_advance_m", "viirs_direction_deg"]
 FIELDS += ["ground_advance_m", "ground_direction_deg", "old_ha", "new_ha"]
