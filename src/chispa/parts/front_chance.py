@@ -20,6 +20,9 @@ from chispa.parts import confidence
 from chispa.parts import fit as models
 
 NAME = "front_chance"
+# The field of the event record with the answer of this part: it stands in the place of the
+# forecast of the fronts, which an alert with only GOES detections does not have.
+FIELD = "forecast"
 CONDITION = "each detection of the alert at the moment is a GOES detection"
 OUTCOME = "the event has a VIIRS pixel of FIRMS at the second moment of the alert"
 MOMENT = alert_moments.MOMENTS[0]
@@ -73,6 +76,12 @@ def outcomes(rows: list[dict], key: str) -> np.ndarray:
     return np.array([row["front_24h"] for row in rows], dtype=float)
 
 
+def baselines(key: str) -> dict:
+    """Return the baselines of the model: the name of each value that the model must put in a
+    better sequence, with the field of a row that has it, or the function that gives it."""
+    return models.DETECTIONS | {"hour of the first detection": hour_values}
+
+
 def fit(rows: list[dict]) -> dict:
     """Return the fitted part from some rows of the pool: the model with the values of its rows
     in sequence, and the baseline with only the hour of the first detection."""
@@ -95,7 +104,7 @@ def hour_values(fitted: dict, rows: list[dict]) -> np.ndarray:
     return models.probability(fitted["hour"], models.table(rows, HOUR))
 
 
-def answer(fitted: dict, row: dict) -> dict | None:
+def answer(fitted: dict, row: dict, older: None = None) -> dict | None:
     """Return the answer of this part for the row of one alert, or None: the question is for
     the first moment of an alert with only GOES detections. The chance is for a front before
     the second moment of the alert: `until` has that time."""
@@ -113,3 +122,13 @@ def answer(fitted: dict, row: dict) -> dict | None:
 def saved_values(found: dict, key: str) -> dict[str, float]:
     """Return the values of the model in a saved answer of this part, by kind."""
     return models.kinds(found["chance"], found["rank"])
+
+
+def record(saved: dict[str, dict], event: dict) -> dict | None:
+    """Return the chance of a front of an event for its record, or None. It is only for an
+    event with no VIIRS pixel of FIRMS, from the time of its file to its end: with such a pixel
+    the event has a front, and the question has its answer."""
+    front = models.saved_answer(saved.get(MOMENT, {}), NAME)
+    if front and not event["has_front"] and event["as_of"] < datetime.fromisoformat(front["until"]):
+        return {NAME: front}
+    return None

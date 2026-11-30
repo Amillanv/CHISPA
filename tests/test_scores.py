@@ -3,6 +3,7 @@
 import numpy as np
 
 from chispa.evaluation import report, scores
+from chispa.parts import confidence, reach, size
 
 
 def test_level_of_some_probabilities_against_one_constant():
@@ -24,7 +25,7 @@ def year_row(year: int, expected: float, yes: int, skill: float, value: str = "p
     head = {"part": "confidence", "model": "30 minutes", "year": year, "role": scores.CROSS}
     counts = {"value": value, "rows": 100, "yes": yes, "base_rate": yes / 100, "auc": 0.8}
     level = {"expected": expected, "observed_to_expected": round(yes / expected, 4)}
-    return scores.BEFORE | head | counts | level | {"brier_skill": skill} | scores.TOGETHER
+    return scores.more_columns() | head | counts | level | {"brier_skill": skill} | scores.TOGETHER
 
 
 def test_percentage_needs_the_three_conditions_in_the_years_together(monkeypatch):
@@ -76,33 +77,31 @@ def test_percentage_of_a_year_reads_the_outcomes_of_the_year_before(monkeypatch)
     before = {"time": np.arange(4) * day, "value": np.full(4, 0.5)}
     before |= {"large": np.array([1.0, 0.0, 0.0, 0.0])}
     own = {"time": np.array([400 * day]), "value": np.array([0.5]), "large": np.array([0.0])}
-    facts = {2019: {"percentage": before}, 2020: {"percentage": own}}
+    of = {2019: before, 2020: own}
     # The factor is (1 + 1) / (2 + 1): the odds 1 become 2/3, and the percentage 0.4.
-    assert np.isclose(scores.percentages(facts, 2020, "percentage")[0], 0.4)
+    assert np.isclose(confidence.percentages(of, 2020)[0], 0.4)
     # The first year has no year before it: its own alert is not known at its time.
-    assert np.isclose(scores.percentages(facts, 2019, "percentage")[0], 0.5)
+    assert np.isclose(confidence.percentages(of, 2019)[0], 0.5)
     # Only the alerts that can get a percentage are in the known outcomes.
     rows = [{"at": 1.0, "only_inpe_goes": False}, {"at": 2.0, "only_inpe_goes": True}]
-    found = scores.with_percentage(rows, np.array([0.2, 0.9]), np.array([1.0, 0.0]))
+    found = confidence.can_get(rows, np.array([0.2, 0.9]), np.array([1.0, 0.0]))
     assert (found["time"].tolist(), found["value"].tolist()) == ([1.0], [0.2])
 
 
 def test_each_model_has_its_name_and_its_baselines():
-    from chispa.parts import confidence, reach, size
-
     assert confidence.label("0") == "30 minutes"
     assert size.label(("24", 1000.0)) == "24 hours, 1000 hectares"
     assert reach.label(("buildings", 72)) == "buildings, 72 hours"
-    found = list(scores.baselines(confidence, "0"))
+    found = list(confidence.baselines("0"))
     assert found == ["level of the fusion", "number of detections"]
     # The advance of the newest step is a baseline only at the second moment.
-    assert list(scores.baselines(size, ("0", 100.0))) == ["number of detections"]
-    assert list(scores.baselines(size, ("24", 100.0))) == [
+    assert list(size.baselines(("0", 100.0))) == ["number of detections"]
+    assert list(size.baselines(("24", 100.0))) == [
         "number of detections",
         "advance of the newest step",
     ]
     # The baseline of the reach puts the nearest zone first.
-    distance = scores.baselines(reach, ("roads", 12))[scores.DISTANCE]
+    distance = reach.baselines(("roads", 12))[reach.DISTANCE]
     rows = [{"roads_zone_km_log": 0.5}, {"roads_zone_km_log": 2.0}]
     assert distance(None, rows).tolist() == [-0.5, -2.0]
 
@@ -119,7 +118,7 @@ def test_question_of_the_reach_gets_a_rank_only_above_the_distance(monkeypatch):
     # Four years. The model is above the distance in three of them, and in the mean.
     model, distance = (0.80, 0.80, 0.80, 0.60), (0.70, 0.70, 0.70, 0.65)
     table = [reach_row(2019 + i, "model", auc) for i, auc in enumerate(model)]
-    table += [reach_row(2019 + i, scores.DISTANCE, auc) for i, auc in enumerate(distance)]
+    table += [reach_row(2019 + i, reach.DISTANCE, auc) for i, auc in enumerate(distance)]
     found = scores.together(table)[0]
     assert (found["yes"], round(found["auc"], 4), found["answer"]) == (120, 0.75, "a rank")
     # Above the distance in two years only: no rank.

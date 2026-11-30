@@ -14,17 +14,14 @@ import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from chispa import config
+from chispa import config, parts
 from chispa.fusion.store import to_text
 from chispa.inputs import alert_inputs, alert_layers, alert_moments, pool
-from chispa.parts import PARTS, confidence, front_chance, reach, severity, size
 from chispa.parts import fit as models
 from chispa.sources import weather_fetch
 
 # The form of the time of the first detection in the name of a file, in UTC.
 FIRST = "%Y%m%dT%H%M%S"
-# The name of each moment in the event record.
-NAMES = {"0": "at_30_minutes", "24": "at_24_hours"}
 OLD_PART = "the saved part is not that of the question of now: run `chispa fit`"
 
 
@@ -84,45 +81,48 @@ def load_parts() -> dict[str, dict | None]:
     """Return the saved file of each part. None: a part has no file of its question of now."""
     return {
         part.NAME: models.load(part.NAME, part.question(), getattr(part, "TREES", False))
-        for part in PARTS
+        for part in parts.PARTS
     }
 
 
-def older_alerts(fitted: dict, now: datetime) -> dict:
-    """Return the older alerts that the factor of the confidence reads: the rows of the pool of
-    the year of now and of the year before it, with their outcomes, and the rows after the
-    time of the test (`pool.read_after`)."""
+def older_alerts(fitted: dict[str, dict | None], now: datetime) -> dict[str, dict]:
+    """Return what each part reads from the older alerts, by the name of the part. A part with
+    the function `past` reads them: the rows of the pool of the year of now and of the year
+    before it, with their outcomes, and the rows after the time of the test
+    (`pool.read_after`). With no such part, this reads no file."""
+    readers = [part for part in parts.PARTS if hasattr(part, "past") and fitted[part.NAME]]
     rows = []
-    for year in (now.year - 1, now.year):
+    for year in (now.year - 1, now.year) if readers else ():
         if (config.POOL_DIR / f"{year}.csv").exists():
             rows += pool.read(config.POOL_DIR, year) + pool.read_after(config.POOL_DIR, year)
-    if not rows:
+    if readers and not rows:
         raise RuntimeError("The pool has no rows of the last two years. Run `chispa pool` first.")
-    return confidence.past(fitted, rows)
+    return {part.NAME: part.past(fitted[part.NAME], rows) for part in readers}
 
 
-def make(named: dict, row: dict | str, fitted: dict, older: dict | None) -> dict:
+def make(named: dict, row: dict | str, fitted: dict, older: dict[str, dict]) -> dict:
     """Return the content of the file of one alert at one moment: the facts of its row, the
     answer of each part and the inputs. In the place of a row, a moment with no row has the
     reason. A part with no saved file of now says so, and the other parts give their answers.
     """
     if isinstance(row, str):
         return named | {"no_answer": row}
-    parts = {}
-    for part in PARTS:
+    said = {}
+    for part in parts.PARTS:
         saved = fitted[part.NAME]
         if saved is None:
-            parts[part.NAME] = {"no_answer": OLD_PART}
+            said[part.NAME] = {"no_answer": OLD_PART}
             continue
-        found = part.answer(saved, row, older) if part is confidence else part.answer(saved, row)
-        parts[part.NAME] = None if found is None else found | {"model": saved["mark"]}
-    parts[severity.NAME] = severity.answer(row)  # A heuristic with fixed rules: no saved file.
+        found = part.answer(saved, row, older.get(part.NAME))
+        said[part.NAME] = None if found is None else found | {"model": saved["mark"]}
+    for rule in parts.RULES:  # A part with fixed rules has no saved file.
+        said[rule.NAME] = rule.answer(row)
     facts = {"detections": row["detections"], "lat": round(row["lat"], 5)}
     facts |= {"lon": round(row["lon"], 5), "only_inpe_goes": row["only_inpe_goes"]}
     facts |= {"near_earlier": row["earlier_alert"]}
     facts |= {"weather_open_meteo_days": row["weather_open_meteo_days"]}
     inputs = {name: round(value, models.DIGITS) for name, value in row["inputs"].items()}
-    return named | facts | {"parts": parts, "inputs": inputs}
+    return named | facts | {"parts": said, "inputs": inputs}
 
 
 def save(answer: dict, folder: Path, made_at: datetime) -> Path:
@@ -174,7 +174,7 @@ def of_event(folder: Path, found: dict, event_id: int, as_of: datetime) -> dict[
     detection of its alert in its name (`path_of`). The inputs stay in the file.
     """
     first, saved = first_of(found, event_id), {}
-    for moment in NAMES if first else ():
+    for moment in models.RECORD_MOMENTS if first else ():
         path = path_of(folder, moment, first)
         if not path.exists():
             continue
@@ -184,42 +184,21 @@ def of_event(folder: Path, found: dict, event_id: int, as_of: datetime) -> dict[
     return saved
 
 
-def _part(one: dict, name: str) -> dict | None:
-    """Return the answer of one part in a saved file with its times, or None: the file has no
-    row, the question of the part is not for the row, or the part had no saved file."""
-    found = one.get("parts", {}).get(name)
-    if found is None or "no_answer" in found:
-        return None
-    return found | {"moment_at": one["moment_at"], "made_at": one["made_at"]}
-
-
 def record_fields(saved: dict[str, dict], has_front: bool, as_of: datetime) -> tuple[dict, list]:
     """Return the fields of the event record that come from the answer files, and the notes.
 
-    `saved` has the answers of `of_event`. The confidence is that of the newest moment with
-    an answer. The size and the reach have each moment with an answer: they are "if it is a
-    fire". The chance of a front is only for an event with no VIIRS pixel of FIRMS, from the
-    time of its file to its end: with such a pixel the event has a front, and the question has
-    its answer. A moment with no answer gives a note with the reason.
+    `saved` has the answers of `of_event`. Each part gives the value of its own field
+    (`record` of the part), from the files and from two facts of the event: if it has a front,
+    and the as-of time. A moment with no answer gives a note with the reason.
     """
-    fields = dict.fromkeys(("confidence", "size_if_fire", "reach", "front_chance"))
     notes = [
-        f"No answer of the parts {NAMES[moment].replace('_', ' ')}: {one['no_answer']}."
+        f"No answer of the parts {models.RECORD_MOMENTS[moment].replace('_', ' ')}: "
+        f"{one['no_answer']}."
         for moment, one in saved.items()
         if "no_answer" in one
     ]
-    for moment in reversed(NAMES):
-        found = _part(saved.get(moment, {}), confidence.NAME)
-        if found and not fields["confidence"]:
-            fields["confidence"] = found | {"model_moment_h": moment}
-            fields["confidence"] |= {"near_earlier": saved[moment]["near_earlier"]}
-    for name, field in ((size.NAME, "size_if_fire"), (reach.NAME, "reach")):
-        of = {NAMES[moment]: _part(one, name) for moment, one in saved.items()}
-        fields[field] = {moment: found for moment, found in of.items() if found} or None
-    front = _part(saved.get(front_chance.MOMENT, {}), front_chance.NAME)
-    if front and not has_front and as_of < datetime.fromisoformat(front["until"]):
-        fields["front_chance"] = front
-    return fields, notes
+    event = {"has_front": has_front, "as_of": as_of}
+    return {part.FIELD: part.record(saved, event) for part in parts.PARTS}, notes
 
 
 def update(store_path: Path, raw_dir: Path, now: datetime, project: str | None) -> str:
@@ -238,7 +217,7 @@ def update(store_path: Path, raw_dir: Path, now: datetime, project: str | None) 
             weather_fetch.for_rows(raw_dir, needs, project)
         weather = alert_layers.read_weather(raw_dir, needs) if needs else None
         record = alert_inputs.Record(span, weather, raw_dir, {})
-        older = older_alerts(fitted[confidence.NAME], now) if fitted[confidence.NAME] else None
+        older = older_alerts(fitted, now)
         made = [
             make(head(alert, moment, span.first[alert]), row, fitted, older)
             for alert, moment, row in alert_inputs.rows(record, waiting)

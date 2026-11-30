@@ -7,9 +7,15 @@ from datetime import timedelta
 import numpy as np
 import pytest
 
-from chispa.answers import forecast_files
+from chispa.answers import alert_answers, forecast_files
 from chispa.fusion.fusion import fuse
-from chispa.fusion.store import add_detections, open_store, read_detections, replace_fusion
+from chispa.fusion.store import (
+    add_detections,
+    open_store,
+    read_detections,
+    replace_fusion,
+    to_text,
+)
 from chispa.service import tools
 from tests.test_fusion import KM, T0, VIIRS
 
@@ -96,6 +102,29 @@ def test_event_record_has_the_forecast_of_the_fronts_of_the_event(store, tmp_pat
     forecast = tools.event_record(event_id, as_of=T0 + timedelta(hours=6))["forecast"]
     assert forecast["look_at"] == look.isoformat() and len(forecast["fronts"]) == 1
     assert forecast["fronts"][0]["hours_12"]["new_ground"] == 0.3
+
+
+def test_event_record_has_the_chance_of_a_front_where_a_forecast_would_be(tmp_path, monkeypatch):
+    # An event that only GOES started has no front, thus no forecast of its fronts.
+    monkeypatch.setattr("chispa.config.STORE_PATH", tmp_path / "store.sqlite")
+    monkeypatch.setattr("chispa.config.RAW_DIR", tmp_path)
+    monkeypatch.setattr("chispa.config.FORECAST_LIVE_DIR", tmp_path / "forecasts")
+    monkeypatch.setattr("chispa.config.ANSWERS_DIR", tmp_path / "answers")
+    connection = open_store(tmp_path / "store.sqlite")
+    add_detections(connection, [GOES])
+    found = read_detections(connection, T0, T0 + timedelta(days=1))
+    replace_fusion(connection, (100, 200), fuse(found, first_id=100))
+    available = T0 + timedelta(hours=3)
+    first = (int(available.timestamp()), int(T0.timestamp()), GOES.lat, GOES.lon)
+    front = {"chance": 0.3, "rank": 0.6, "model": "f"}
+    front |= {"until": to_text(available + timedelta(hours=24))}
+    answer = alert_answers.head(100, "0", first) | {"near_earlier": None}
+    answer |= {"parts": {"front_chance": front}}
+    alert_answers.save(answer, tmp_path / "answers", available + timedelta(minutes=31))
+    # The answer of the part is in the field of the forecast, from its file to its end.
+    forecast = tools.event_record(100, as_of=T0 + timedelta(hours=4))["forecast"]
+    assert forecast["front_chance"]["chance"] == 0.3
+    assert tools.event_record(100, as_of=T0 + timedelta(hours=28))["forecast"] is None
 
 
 def test_event_record_says_what_it_cannot_give(store):

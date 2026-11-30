@@ -188,10 +188,8 @@ def _add_answers(record: dict, found: dict, ids: list[int], as_of: datetime) -> 
     front = (found["family"] == fronts.SENSOR_FAMILY) & (found["source"] == fronts.SOURCE)
     fields, notes = alert_answers.record_fields(saved, bool(front.any()), as_of)
     forecast = forecast_files.of_event(config.FORECAST_LIVE_DIR, ids, as_of)
-    chance = fields.pop("front_chance")
-    if forecast is None and chance:  # The forecast of a front replaces the chance of a front.
-        forecast = {"front_chance": chance}
-    record |= fields | {"forecast": forecast}
+    # The forecast of the fronts has its field first: the answer of a part does not replace it.
+    record |= {"forecast": None} | fields | ({} if forecast is None else {"forecast": forecast})
     record["notes"] += notes
     if not saved:
         record["notes"].append(

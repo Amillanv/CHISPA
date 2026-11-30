@@ -20,8 +20,14 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 
 from chispa import config
 
-# The name of each moment of an alert in a table.
+# The name of each moment of an alert in a table, and in the event record.
 MOMENT_NAMES = {"0": "30 minutes", "24": "24 hours"}
+RECORD_MOMENTS = {"0": "at_30_minutes", "24": "at_24_hours"}
+# Two baselines that more than one part has: the name of a value in the table of scores, with
+# the field of a row that has it. The second is the persistence rule: a fire with no measured
+# advance in the newest step does not grow.
+DETECTIONS = {"number of detections": "detections_log"}
+ADVANCE = {"advance of the newest step": "advance_m"}
 # The kinds of the answer of a model: the table `scores` gives the kind of each (`ANSWERS`).
 PERCENTAGE, RANK = "a percentage", "a rank"
 # The decimals of a value in a saved file: a value of the reference of a rank.
@@ -33,6 +39,30 @@ def kinds(chance: float | None, rank: float | None) -> dict[str, float]:
     the chances and the ranks apart: an answer can have a rank and no chance."""
     found = {PERCENTAGE: chance, RANK: rank}
     return {kind: value for kind, value in found.items() if value is not None}
+
+
+def saved_answer(one: dict, name: str) -> dict | None:
+    """Return the answer of one part in a saved answer file, with the times of the file. None:
+    the file has no row, the question of the part is not for the row, or the part had no saved
+    file."""
+    found = one.get("parts", {}).get(name)
+    if found is None or "no_answer" in found:
+        return None
+    return found | {"moment_at": one["moment_at"], "made_at": one["made_at"]}
+
+
+def each_moment(saved: dict[str, dict], name: str) -> dict | None:
+    """Return the answer of one part at each moment with an answer, for the event record.
+    `saved` has the answer file of each moment. None: no moment has an answer of the part."""
+    of = {RECORD_MOMENTS[moment]: saved_answer(one, name) for moment, one in saved.items()}
+    return {moment: found for moment, found in of.items() if found} or None
+
+
+def mean_auc(rows: list[dict]) -> float | None:
+    """Return the mean AUC of the rows of a table of scores that have one: a year with one
+    answer only has none."""
+    found = [row["auc"] for row in rows if row["auc"] is not None]
+    return float(np.mean(found)) if found else None
 
 
 def table(rows: list[dict], names: tuple[str, ...]) -> np.ndarray:

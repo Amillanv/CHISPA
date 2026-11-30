@@ -91,7 +91,7 @@ def model_rows(part: object, key: object, rows: list[dict], saved: dict) -> list
             constant = saved["models"][part.name_of(key)]["base_rate"] if same else None
             level = scores.level(value, yes, constant)
         table.append(head | {"value": VALUES[kind]} | scores.measures(value, yes) | level)
-        for name, field in scores.baselines(part, key).items() if kind == models.RANK else ():
+        for name, field in part.baselines(key).items() if kind == models.RANK else ():
             other = scores.measures(scores.baseline_values(field, saved, of), yes)
             table.append(head | {"value": name} | other | scores.NO_LEVEL)
     for row in table:

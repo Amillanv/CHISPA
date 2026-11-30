@@ -16,6 +16,7 @@ from chispa.parts import confidence
 from chispa.parts import fit as models
 
 NAME = "size"
+FIELD = "size_if_fire"  # The field of the event record with the answer of this part.
 CONDITION = "the alert has a new fire of the minimum area of a counted fire or more"
 OUTCOME = "the fire ends with the limit of hectares or more"
 # The values of `config.py` that the fit reads.
@@ -61,6 +62,13 @@ def outcomes(rows: list[dict], key: tuple[str, float]) -> np.ndarray:
     return np.array([row["size_ha"] >= key[1] for row in rows], dtype=float)
 
 
+def baselines(key: tuple[str, float]) -> dict:
+    """Return the baselines of one model: the name of each value that the model must put in a
+    better sequence, with the field of a row that has it. Only the second moment has a
+    measured advance."""
+    return models.DETECTIONS | (models.ADVANCE if key[0] == alert_moments.MOMENTS[-1] else {})
+
+
 def fit(rows: list[dict]) -> dict:
     """Return the fitted part from some rows of the pool: one model for each moment and limit,
     each with the values of its rows in sequence. A new value gets its rank from them."""
@@ -80,7 +88,7 @@ def values(fitted: dict, rows: list[dict], key: tuple[str, float]) -> np.ndarray
     return models.probability(model, models.table(rows, tuple(model["inputs"])))
 
 
-def answer(fitted: dict, row: dict) -> dict:
+def answer(fitted: dict, row: dict, older: None = None) -> dict:
     """Return the answer of this part for the row of one alert at one moment: for each limit of
     hectares, the rank of the value and, for a model with a percentage in the table `scores`,
     the chance. Each is for the condition of the part: a live alert does not know if it has a
@@ -102,3 +110,8 @@ def saved_values(found: dict, key: tuple[str, float]) -> dict[str, float]:
     part, by kind."""
     one = next(one for one in found["limits"] if one["limit_ha"] == key[1])
     return models.kinds(one["chance_if_fire"], one["rank_if_fire"])
+
+
+def record(saved: dict[str, dict], event: dict) -> dict | None:
+    """Return the size of an event for its record: the answer of each moment with one."""
+    return models.each_moment(saved, NAME)

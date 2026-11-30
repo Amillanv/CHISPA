@@ -20,7 +20,12 @@ from chispa.parts import confidence
 from chispa.parts import fit as models
 
 NAME = "reach"
+FIELD = "reach"  # The field of the event record with the answer of this part.
 TREES = True  # The file of this part is a pickle file.
+# The rows of a question with the answer yes before the moment: the model learns from them,
+# and they are not scored. The table of scores has their number in this column.
+COLUMNS = ("yes_before_moment",)
+DISTANCE = "distance to the zone"  # The name of the baseline in the table of scores.
 CONDITION = "the alert has a new fire of the minimum area or more, and it is not at the group"
 OUTCOME = "a VIIRS pixel of its fire is in the zone of the group in the number of hours"
 MOMENT = alert_moments.MOMENTS[0]
@@ -90,9 +95,39 @@ def yes_before(rows: list[dict], key: tuple[str, int]) -> int:
     return sum(row[f"hours_{key[0]}"] < 0 for row in learns(rows, key[0]))
 
 
+def columns(rows: list[dict], key: tuple[str, int]) -> dict[str, int]:
+    """Return the columns that only this part has in the table of scores, for one question."""
+    return {"yes_before_moment": yes_before(rows, key)}
+
+
 def outcomes(rows: list[dict], key: tuple[str, int]) -> np.ndarray:
     """Return the outcome of each row: 1 for a pixel in the zone in the number of hours."""
     return np.array([row[f"hours_{key[0]}"] <= key[1] for row in rows], dtype=float)
+
+
+def baselines(key: tuple[str, int]) -> dict:
+    """Return the baseline of one question: the distance to the zone of its group, as the
+    function that gives its values."""
+    return {DISTANCE: lambda fitted, rows: distance_values(key[0], rows)}
+
+
+def kind(of: dict[str, list[dict]], one: dict) -> str:
+    """Return the kind of the answer of one question (`docs/method.md` section 11.37): a rank
+    only with enough answers yes, and only if the model puts the fires that come to the group
+    in a better sequence than the distance alone, in the mean and in enough years. `of` has
+    the rows of the table for each value of the question, one for each year of the fit, and
+    `one` has their sums."""
+    # The rows with the answer yes of a question: those before the moment also (section 11.37).
+    if one["yes"] + one["yes_before_moment"] < config.REACH_MIN_YES:
+        return f"no rank: fewer than {config.REACH_MIN_YES} answers yes"
+    above = sum(
+        a["auc"] is not None and b["auc"] is not None and a["auc"] > b["auc"]
+        for a, b in zip(of["model"], of[DISTANCE], strict=True)
+    )
+    better = models.mean_auc(of["model"]) > models.mean_auc(of[DISTANCE])
+    if better and above >= config.REACH_MIN_YEARS:
+        return "a rank"
+    return "no rank: the distance alone does as well"
 
 
 def _model(inputs: np.ndarray, yes: np.ndarray, years: np.ndarray, group: str) -> dict:
@@ -143,7 +178,7 @@ def distance_values(group: str, rows: list[dict]) -> np.ndarray:
     return -np.array([row.get("inputs", row)[f"{group}_zone_km_log"] for row in rows], dtype=float)
 
 
-def answer(fitted: dict, row: dict) -> dict | None:
+def answer(fitted: dict, row: dict, older: None = None) -> dict | None:
     """Return the answer of this part for the row of one alert, or None: the question is for
     the first moment. Each group has its facts (`alert_assets.facts`) and, for each number of
     hours with a rank in the table `scores`, the rank of its value if the alert has a new fire.
@@ -179,3 +214,8 @@ def saved_values(found: dict, key: tuple[str, int]) -> dict[str, float]:
     group = next(one for one in found["groups"] if one["group"] == key[0])
     hours = next(one for one in group["hours"] if one["hours"] == key[1])
     return models.kinds(None, hours["rank_if_fire"])
+
+
+def record(saved: dict[str, dict], event: dict) -> dict | None:
+    """Return the reach of an event for its record: the answer of each moment with one."""
+    return models.each_moment(saved, NAME)

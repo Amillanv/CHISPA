@@ -18,6 +18,7 @@ from chispa.inputs.alert_layers import BURNED, WEATHER_LATE
 from chispa.parts import fit as models
 
 NAME = "confidence"
+FIELD = "confidence"  # The field of the event record with the answer of this part.
 CONDITION = "the alert is not on a known fire"
 OUTCOME = "a new fire of the minimum area of a counted fire or more"
 DAY_S = 86_400
@@ -26,6 +27,11 @@ DIGITS = models.DIGITS
 ONLY_GOES = "only GOES rows of INPE"
 NEAR_EARLIER = "near an earlier alert"
 NO_TEST = "the level of the value does not keep the conditions of a percentage"
+# The two values of a model after its recalibration, in the table of scores: for the alerts
+# that are not on a known fire by the map, and for the alerts that a live alert can be
+# (`asked_live`). A live alert gets the second: the kind of its answer comes from that value.
+PERCENTAGE, LIVE = "percentage", "percentage, mark of the detections"
+LIVE_VALUE = LIVE
 # The inputs of each moment. The two last are of the second moment only.
 DETECTIONS = ("detections_log", "families", *(f"has_{family}" for family in alert_inputs.FAMILIES))
 PLACE = ("has_high", "night", *(f"on_{cover}" for cover in alert_inputs.COVERS), "people_log")
@@ -85,6 +91,12 @@ def outcomes(rows: list[dict], key: str) -> np.ndarray:
     """Return the outcome of each row: 1 for a new fire of the minimum area or more. It is the
     same for each moment."""
     return np.array([row["size_ha"] >= config.EVAL_MIN_FIRE_HA for row in rows], dtype=float)
+
+
+def baselines(key: str) -> dict:
+    """Return the baselines of the model of one moment: the name of each value that the model
+    must put in a better sequence, with the field of a row that has it."""
+    return {"level of the fusion": "level"} | models.DETECTIONS
 
 
 def fit(rows: list[dict]) -> dict:
@@ -175,6 +187,49 @@ def answer(fitted: dict, row: dict, older: dict[str, dict]) -> dict:
 def saved_values(found: dict, moment: str) -> dict[str, float]:
     """Return the values of the model of one moment in a saved answer of this part, by kind."""
     return models.kinds(found["chance"], found["rank"])
+
+
+def record(saved: dict[str, dict], event: dict) -> dict | None:
+    """Return the confidence of an event for its record: the answer of the newest moment with
+    an answer. `saved` has the answer file of each moment of the alert that started it."""
+    for moment in reversed(alert_moments.MOMENTS):
+        found = models.saved_answer(saved.get(moment, {}), NAME)
+        if found:
+            near = {"near_earlier": saved[moment]["near_earlier"]}
+            return found | {"model_moment_h": moment} | near
+    return None
+
+
+def can_get(rows: list[dict], value: np.ndarray, yes: np.ndarray) -> dict:
+    """Return the time, the value and the outcome of the alerts of some rows that can get a
+    percentage: the factor of a later alert reads them."""
+    keep = with_percentage(rows)
+    time = np.array([row["at"] for row in rows], dtype=float)[keep]
+    return {"time": time, "value": value[keep], "large": yes[keep]}
+
+
+def percentages(of: dict[int, dict], year: int) -> np.ndarray:
+    """Return the percentage of each alert of one year that can get one: its value with the
+    factor of the outcomes that were known at its time. The known outcomes are those of the
+    year and of the year before it, for the alerts of the same group, with the values that
+    those alerts had."""
+    older = [of[one] for one in (year - 1, year) if one in of]
+    known = {name: np.concatenate([one[name] for one in older]) for name in older[0]}
+    return recalibrate(of[year]["value"], factors(of[year]["time"], known))
+
+
+def live_values(rows_of: dict[int, list[dict]], fitted: dict[int, dict], moment: str) -> dict:
+    """Return the values of one model that the table of scores has beside those of the model:
+    for each of the two groups, and for each year, the percentages and their outcomes.
+    `fitted` has the fitted part that scores each year."""
+    found = {}
+    for name, question in ((PERCENTAGE, asked), (LIVE, asked_live)):
+        of = {}
+        for year, rows in rows_of.items():
+            own = question(rows, moment)
+            of[year] = can_get(own, values(fitted[year], own, moment), outcomes(own, moment))
+        found[name] = {year: (percentages(of, year), of[year]["large"]) for year in of}
+    return found
 
 
 def effects(model: dict, row: dict) -> list[dict]:

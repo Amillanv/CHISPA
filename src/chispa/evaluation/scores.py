@@ -14,11 +14,10 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import config
+from chispa import config, parts
 from chispa.evaluation import pool_rows
 from chispa.evaluation.report import full_auc, share, write_summary, write_tables
 from chispa.inputs import pool
-from chispa.parts import PARTS, confidence, front_chance, reach
 from chispa.parts import fit as models
 
 # The commands of the pool, with the text of their help.
@@ -33,34 +32,19 @@ ALL = "cross-validation by year, the years together"
 NO_LEVEL = dict.fromkeys(("expected", "observed_to_expected", "brier_skill"))
 # The columns that only the row of the years together has.
 TOGETHER = dict.fromkeys(("level_smallest_year", "level_largest_year", "answer"))
-# The rows of a question of the reach with the answer yes before the moment: the model learns
-# from them, and they are not scored. Only the rows of the model of the reach have this column.
-BEFORE = {"yes_before_moment": None}
-DETECTIONS = {"number of detections": "detections_log"}
-# The persistence rule: a fire with no measured advance in the newest step does not grow.
-ADVANCE = {"advance of the newest step": "advance_m"}
-DISTANCE = "distance to the zone"
-# The two values of the confidence after its recalibration: for the alerts that are not on a
-# known fire by the map, and for the alerts that a live alert can be (`confidence.asked_live`).
-PERCENTAGE, LIVE = "percentage", "percentage, mark of the detections"
+MODEL = "model"  # The name of the values of a model in the table.
 
 
-def baselines(part: object, key: object) -> dict:
-    """Return the baselines of one model of a part: the name of each value that the model must
-    put in a better sequence, with the field of a row that has it. A baseline that is not a
-    field has, in the place of a field, the function that gives its values."""
-    if part is confidence:
-        return {"level of the fusion": "level"} | DETECTIONS
-    if part is front_chance:
-        return DETECTIONS | {"hour of the first detection": front_chance.hour_values}
-    if part is reach:
-        return {DISTANCE: lambda fitted, rows: reach.distance_values(key[0], rows)}
-    return DETECTIONS | (ADVANCE if key[0] == list(models.MOMENT_NAMES)[-1] else {})
+def more_columns() -> dict[str, None]:
+    """Return the columns of the table that only some parts have (`COLUMNS` of a part), with
+    no value: a row of a different part has them empty."""
+    return {name: None for part in parts.PARTS for name in getattr(part, "COLUMNS", ())}
 
 
 def baseline_values(field: object, fitted: dict, rows: list[dict]) -> np.ndarray:
-    """Return the values of one baseline for some rows: a field of each row, or what its
-    function gives. A row with no value of a field gets the lowest place."""
+    """Return the values of one baseline of a part (`baselines` of the part) for some rows: a
+    field of each row, or what its function gives. A row with no value of a field gets the
+    lowest place."""
     if callable(field):
         return field(fitted, rows)
     return np.array([row[field] or 0.0 for row in rows], dtype=float)
@@ -74,9 +58,10 @@ def read_pool(folder: Path) -> dict[int, list[dict]]:
 
 def answer_kinds(part: object, table: list[dict]) -> dict[str, str]:
     """Return the kind of the answer of each model of a part, from the rows of the table for
-    the years of the fit together: a percentage, a rank, or why a question has no rank. The
-    confidence has the kind of the value that a live alert gets."""
-    value = LIVE if part is confidence else "model"
+    the years of the fit together: a percentage, a rank, or why a question has no rank. A part
+    whose live answer is not the value of the model names the value that a live alert gets
+    (`LIVE_VALUE`): the kind is that of this value."""
+    value = getattr(part, "LIVE_VALUE", MODEL)
     of_label = {
         row["model"]: row["answer"]
         for row in table
@@ -98,7 +83,7 @@ def fit_parts(folder: Path, results_dir: Path) -> list[str]:
         table = list(csv.DictReader(file))
     rows = [row for year in config.POOL_FIT_YEARS for row in pool.read(folder, year)]
     lines = []
-    for part in PARTS:
+    for part in parts.PARTS:
         fitted = part.fit(rows) | {"answers": answer_kinds(part, table)}
         binary = getattr(part, "TREES", False)
         path = models.save(part.NAME, fitted, part.question(), binary)
@@ -143,8 +128,7 @@ def level(chance: np.ndarray, yes: np.ndarray, constant: float | None) -> dict:
 
 def facts_of(part: object, rows_of: dict[int, list[dict]], fitted: dict, key: object) -> dict:
     """Return, for each year, what the scores of one model of a part read: the rows of its
-    question, their values and their outcomes. The confidence also has the alerts that can get
-    a percentage, with the mark of the map and with the mark of the detections."""
+    question, their values and their outcomes."""
     facts = {}
     for year, rows in rows_of.items():
         asked = part.asked(rows, key)
@@ -152,53 +136,31 @@ def facts_of(part: object, rows_of: dict[int, list[dict]], fitted: dict, key: ob
         constant = fitted[year]["models"][part.name_of(key)]["base_rate"]
         facts[year] = {"rows": asked, "value": value, "yes": yes, "constant": constant}
         facts[year] |= {"fitted": fitted[year]}
-        if part is confidence:
-            live = confidence.asked_live(rows, key)
-            facts[year][PERCENTAGE] = with_percentage(asked, value, yes)
-            found = confidence.values(fitted[year], live, key)
-            facts[year][LIVE] = with_percentage(live, found, confidence.outcomes(live, key))
     return facts
 
 
-def with_percentage(rows: list[dict], value: np.ndarray, yes: np.ndarray) -> dict:
-    """Return the time, the value and the outcome of the alerts of some rows that can get a
-    percentage: the factor of a later alert reads them."""
-    keep = confidence.with_percentage(rows)
-    time = np.array([row["at"] for row in rows], dtype=float)[keep]
-    return {"time": time, "value": value[keep], "large": yes[keep]}
-
-
-def percentages(facts: dict[int, dict], year: int, group: str) -> np.ndarray:
-    """Return the percentage of each alert of one year that can get one: its value with the
-    factor of the outcomes that were known at its time. The known outcomes are those of the
-    year and of the year before it, for the alerts of the same group, with the values that
-    those alerts had."""
-    older = [facts[one][group] for one in (year - 1, year) if one in facts]
-    past = {name: np.concatenate([one[name] for one in older]) for name in older[0]}
-    own = facts[year][group]
-    return confidence.recalibrate(own["value"], confidence.factors(own["time"], past))
-
-
 def model_rows(part: object, rows_of: dict[int, list[dict]], fitted: dict, key: object) -> list:
-    """Return the rows of the table for one model of a part: for each year, the model, its
-    percentage if the part has a recalibration, and each baseline."""
+    """Return the rows of the table for one model of a part: for each year, the values of the
+    model, the values that a live alert gets if the part has such values (`live_values` of
+    the part), and each baseline. A part can add its own columns to the row of the model."""
     facts, table = facts_of(part, rows_of, fitted, key), []
+    live = part.live_values(rows_of, fitted, key) if hasattr(part, "live_values") else {}
     for year, one in facts.items():
         role = CROSS if year in config.POOL_FIT_YEARS else COMPARISON
         head = {"part": part.NAME, "model": part.label(key), "year": year, "role": role}
         value, yes = one["value"], one["yes"]
         found = measures(value, yes) | level(value, yes, one["constant"])
-        if part is reach:
-            found |= {"yes_before_moment": reach.yes_before(rows_of[year], key)}
-        table.append(head | {"value": "model"} | found)
-        for group in (PERCENTAGE, LIVE) if PERCENTAGE in one else ():
-            chance, kept = percentages(facts, year, group), one[group]["large"]
+        if hasattr(part, "columns"):
+            found |= part.columns(rows_of[year], key)
+        table.append(head | {"value": MODEL} | found)
+        for name, of_year in live.items():
+            chance, kept = of_year[year]
             found = measures(chance, kept) | level(chance, kept, one["constant"])
-            table.append(head | {"value": group} | found)
-        for name, field in baselines(part, key).items():
+            table.append(head | {"value": name} | found)
+        for name, field in part.baselines(key).items():
             other = baseline_values(field, one["fitted"], one["rows"])
             table.append(head | {"value": name} | measures(other, yes) | NO_LEVEL)
-    return [BEFORE | row | TOGETHER for row in table]
+    return [more_columns() | row | TOGETHER for row in table]
 
 
 def together(table: list[dict]) -> list[dict]:
@@ -207,51 +169,37 @@ def together(table: list[dict]) -> list[dict]:
     The AUC is the mean of the years. Observed to expected is that of all rows, with its
     smallest and its largest value of one year. The Brier skill score is the smallest of a year.
     A probability has the answer of the three conditions of `docs/method.md` section 11.21.
-    A model of the reach has the answer of its own rule (`rank_against_distance`).
+    A part with its own rule for the kind of its answer gives it (`kind` of the part).
     """
-    found = []
+    found, named = [], {part.NAME: part for part in parts.PARTS}
     of_fit = [row for row in table if row["role"] == CROSS]
     for key in dict.fromkeys((row["part"], row["model"], row["value"]) for row in of_fit):
         rows = [row for row in of_fit if (row["part"], row["model"], row["value"]) == key]
         years = f"{rows[0]['year']} to {rows[-1]['year']}"
         one = {"part": key[0], "model": key[1], "year": years, "role": ALL, "value": key[2]}
         one |= {"rows": sum(row["rows"] for row in rows), "yes": sum(row["yes"] for row in rows)}
-        one |= {"base_rate": share(one["yes"], one["rows"]), "auc": _mean_auc(rows)}
-        one |= NO_LEVEL | BEFORE | TOGETHER
+        one |= {"base_rate": share(one["yes"], one["rows"]), "auc": models.mean_auc(rows)}
+        one |= NO_LEVEL | more_columns() | TOGETHER
         if rows[0]["expected"] is not None:
             one |= _level_of_years(rows, one["yes"])
-        if key[0] == reach.NAME and key[2] == "model":
-            one["yes_before_moment"] = sum(row["yes_before_moment"] for row in rows)
-            one["answer"] = rank_against_distance(of_fit, one)
+        if key[2] == MODEL:
+            one |= _own_answer(named[key[0]], of_fit, rows, one)
         found.append(one)
     return found
 
 
-def _mean_auc(rows: list[dict]) -> float | None:
-    """Return the mean AUC of the years that have one: a year with one answer only has none."""
-    found = [row["auc"] for row in rows if row["auc"] is not None]
-    return float(np.mean(found)) if found else None
-
-
-def rank_against_distance(of_fit: list[dict], one: dict) -> str:
-    """Return the answer of one question of the reach (`docs/method.md` section 11.37): a rank
-    only with enough answers yes, and only if the model puts the fires that come to the group
-    in a better sequence than the distance alone, in the mean and in enough years."""
-    # The rows with the answer yes of a question: those before the moment also (section 11.37).
-    if one["yes"] + one["yes_before_moment"] < config.REACH_MIN_YES:
-        return f"no rank: fewer than {config.REACH_MIN_YES} answers yes"
-    of = {
-        value: [row for row in of_fit if (row["model"], row["value"]) == (one["model"], value)]
-        for value in ("model", DISTANCE)
+def _own_answer(part: object, of_fit: list[dict], rows: list[dict], one: dict) -> dict:
+    """Return what a part adds to the row of one model for the years together: the sum of each
+    of its own columns, and the kind of the answer by its own rule."""
+    found = {name: sum(row[name] for row in rows) for name in getattr(part, "COLUMNS", ())}
+    if not hasattr(part, "kind"):
+        return found
+    of_model = [row for row in of_fit if (row["part"], row["model"]) == (one["part"], one["model"])]
+    values = {
+        value: [row for row in of_model if row["value"] == value]
+        for value in dict.fromkeys(row["value"] for row in of_model)
     }
-    above = sum(
-        a["auc"] is not None and b["auc"] is not None and a["auc"] > b["auc"]
-        for a, b in zip(of["model"], of[DISTANCE], strict=True)
-    )
-    better = _mean_auc(of["model"]) > _mean_auc(of[DISTANCE])
-    if better and above >= config.REACH_MIN_YEARS:
-        return "a rank"
-    return "no rank: the distance alone does as well"
+    return found | {"answer": part.kind(values, one | found)}
 
 
 def _level_of_years(rows: list[dict], yes: int) -> dict:
@@ -272,7 +220,7 @@ def tables(rows_of: dict[int, list[dict]]) -> dict[int, dict[str, list[dict]]]:
     """Return the table `scores` of each year of the pool. The table of the last year of the
     fit also has the rows of the years of the fit together."""
     table = []
-    for part in PARTS:
+    for part in parts.PARTS:
         fitted = fitted_of_years(part, rows_of)
         for key in part.keys():
             table += model_rows(part, rows_of, fitted, key)
