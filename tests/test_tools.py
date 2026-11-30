@@ -127,6 +127,24 @@ def test_event_record_has_the_chance_of_a_front_where_a_forecast_would_be(tmp_pa
     assert tools.event_record(100, as_of=T0 + timedelta(hours=28))["forecast"] is None
 
 
+def test_event_record_gives_only_the_parts_of_the_gate(store, tmp_path, monkeypatch):
+    # A forecast file for the event 100, as in the test of the forecast.
+    look, made = (T0 + timedelta(hours=hours) for hours in (3, 5))
+    window = {"from": (look + timedelta(hours=6)).isoformat(), "new_ground": 0.3}
+    window |= {"to": (look + timedelta(hours=18)).isoformat(), "sectors": {"north": 0.1}}
+    front = {"lat": -17.5, "lon": -57.5, "pixels": 4, "events": [100], "hours_12": window}
+    found = {"look_at": look.isoformat(), "large_growth_pixels": 10, "fronts": [front]}
+    forecast_files.save([found], tmp_path / "forecasts", made)
+    as_of = T0 + timedelta(hours=6)
+    assert tools.event_record(100, as_of=as_of)["forecast"] is not None
+    # With the forecast out of the gate, the record does not give it, and a note says so.
+    monkeypatch.setattr("chispa.config.ALERT_PARTS", ("confidence", "severity"))
+    record = tools.event_record(100, as_of=as_of)
+    assert record["forecast"] is None
+    closed = "Not in an alert: size, front_chance, reach, forecast."
+    assert sum(note.startswith(closed) for note in record["notes"]) == 1
+
+
 def test_event_record_says_what_it_cannot_give(store):
     # The test folder has no layers, no masks and no pass list.
     found = tools.event_record(100, as_of=T0 + timedelta(hours=6))

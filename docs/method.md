@@ -203,7 +203,7 @@ of this form:
 
 > For a unit at a moment, with the inputs that we had then, what is the chance of an outcome, if a condition is true?
 
-The owner agreed to rules 2, 3 and 8 to 12 on 2026-11-29. A part from before that day can have a different
+The owner agreed to rules 2, 3 and 8 to 14 on 2026-11-29. A part from before that day can have a different
 form: its section says which, and `PLAN.md` has the steps that bring each part to these rules.
 
 1. Write the hypothesis of the part before its result. Give the baseline: the rule that the part must be better than.
@@ -260,6 +260,33 @@ form: its section says which, and `PLAN.md` has the steps that bring each part t
     live answer for one unit, and a score of the saved live answers against what came. A live answer is a file
     that does not change, with its moment, the time when we made it and the mark of its model. It is a
     percentage only with a test of its level, else a rank or a fact, and it says which.
+13. The layers. The package has one folder for each layer, and a test does a check of the rule of each folder
+    (`tests/test_layers.py`). `engine.py` does one pass through the layers, and `cli.py` has the commands.
+
+    | Folder | What it has | Its rule |
+    |---|---|---|
+    | `sources/` | One module for each outside source, with the fetch, the bucket and the poller | Only this folder gets data from outside. A source imports no different source. |
+    | `fusion/` | The store, the fusion, and the facts of an event that have no fit: the fronts, the growth, the view | It imports the sources only. The fusion rules read detections only. |
+    | `inputs/` | The row of a unit, and the pool | Only this folder makes a row (rule 11). |
+    | `parts/` | One module for each part | A part reads rows only: no store, no source, no evaluation. |
+    | `answers/` | The step that makes the rows of now and saves what each part says | It imports no module of the evaluation: it loads the saved parts. |
+    | `evaluation/` | The outcomes, the table of scores, the scores of the saved answers, the checks of the stages | Its fixed modules import no check. The five folders above never import it. |
+    | `service/` | The event record, the tools, the dashboard and the watch | Only the command line imports it. |
+
+    New code has three places, and all other code is fixed: a new source is a module of `sources/`, a new input
+    is a column of the row, and a new part is a module of `parts/`.
+14. A new part. A part is one module of `parts/` and one name in the list `parts.PARTS`. No other file changes:
+    the answer file, the table of scores, the scores of the saved answers and the event record read the list
+    and the functions of the part. The text of `parts/__init__.py` has the names that a part must have, and a
+    test does a check of them for each part of the list (`tests/test_plug_in.py`). A part with a new input or a
+    new outcome needs that column in the row first (`inputs/`, `evaluation/pool_rows.py`). The growth forecast
+    is the one part of the unit "front": it has its own step in `answers/` and its own tables in
+    `evaluation/forecast/`. A second part of that unit is the time to give the fronts a pool.
+15. The gate of an alert. The event record gives the answer of a part only if its name is in
+    `config.ALERT_PARTS`. A part that is not there saves its answers also, and `chispa score` scores them: thus
+    a new part has a test before a person reads its answer. The record then has a note with the names of the
+    parts that are not in an alert. On 2026-11-29 the gate has each part that the record gave before the gate:
+    which part stays in it waits for the answer of the owner.
 
 ## 9. Data conventions
 

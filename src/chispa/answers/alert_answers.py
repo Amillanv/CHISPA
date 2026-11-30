@@ -189,7 +189,8 @@ def record_fields(saved: dict[str, dict], has_front: bool, as_of: datetime) -> t
 
     `saved` has the answers of `of_event`. Each part gives the value of its own field
     (`record` of the part), from the files and from two facts of the event: if it has a front,
-    and the as-of time. A moment with no answer gives a note with the reason.
+    and the as-of time. A part that is not in the gate of an alert (`config.py`) gives no
+    value: its field is None. A moment with no answer gives a note with the reason.
     """
     notes = [
         f"No answer of the parts {models.RECORD_MOMENTS[moment].replace('_', ' ')}: "
@@ -198,7 +199,11 @@ def record_fields(saved: dict[str, dict], has_front: bool, as_of: datetime) -> t
         if "no_answer" in one
     ]
     event = {"has_front": has_front, "as_of": as_of}
-    return {part.FIELD: part.record(saved, event) for part in parts.PARTS}, notes
+    fields = dict.fromkeys(part.FIELD for part in parts.PARTS)
+    for part in parts.PARTS:
+        if part.NAME in config.ALERT_PARTS and fields[part.FIELD] is None:
+            fields[part.FIELD] = part.record(saved, event)
+    return fields, notes
 
 
 def update(store_path: Path, raw_dir: Path, now: datetime, project: str | None) -> str:

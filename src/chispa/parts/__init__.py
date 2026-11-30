@@ -39,12 +39,21 @@ A part can also have these names. The engine has a default for each of them:
 `severity.py` is a heuristic with fixed rules, in the list `RULES`: it has no fit, and it reads
 the facts of a row. `forecast.py` is the one part of the unit "front": it has its own step in
 `answers/` and its own tables in `evaluation/forecast/`.
+
+The gate: the event record gives the answer of a part only if its name is in
+`config.ALERT_PARTS`. A new part is not there. Its answers are saved and scored first.
 """
 
-from chispa.parts import confidence, front_chance, reach, severity, size
+from chispa.parts import confidence, forecast, front_chance, reach, severity, size
 
 # The parts of an alert that have a fit, in the sequence of the answer file and of the table of
 # scores. A new part goes into this list only: the answers, the scores and the record read it.
 PARTS = (confidence, size, front_chance, reach)
 # The parts with fixed rules and no fit: the answer file has their answer for each row.
 RULES = (severity,)
+
+
+def names() -> tuple[str, ...]:
+    """Return the name of each part: those of the two lists, and the growth forecast. The gate
+    of an alert (`config.ALERT_PARTS`) has some of these names."""
+    return (*(part.NAME for part in (*PARTS, *RULES)), forecast.NAME)

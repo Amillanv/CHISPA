@@ -704,6 +704,14 @@ WATCH_ITEM_MARGIN = timedelta(minutes=30)
 # each 5 minutes (`deploy/chispa-update.timer`), and a pass with new months of a map is long.
 ENGINE_LATE = timedelta(minutes=30)
 
+# --- The gate of an alert ---
+
+# The parts whose answers the event record gives (`docs/method.md` section 7.4, rule 15). The
+# owner adds a part after its validation. A part that is not here saves its answers also, and
+# `chispa score` scores them: thus a new part has a test before a person reads its answer.
+# On 2026-11-29 the gate has each part that the record gave before the gate.
+ALERT_PARTS = ("confidence", "size", "front_chance", "reach", "forecast", "severity")
+
 # --- Tools ---
 
 # The largest radius that a tool accepts, in kilometres. The Pantanal box is 780 km long.

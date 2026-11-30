@@ -14,13 +14,14 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import config
+from chispa import config, parts
 from chispa.answers import alert_answers, forecast_files
 from chispa.fusion import fronts, growth, view
 from chispa.fusion.fusion import LEVELS
 from chispa.fusion.issued import Replay
 from chispa.fusion.store import to_text
 from chispa.inputs import alert_inputs, alert_layers
+from chispa.parts import forecast as forecast_part
 from chispa.parts import severity
 from chispa.service import history
 
@@ -175,7 +176,8 @@ def event_record(store: sqlite3.Connection, event_id: int, as_of: datetime, raw_
     record["goes_view"] = view.goes_view(*place, last_seen, as_of, raw_dir)
     record["viirs_passes_after_last_detection"] = view.passes_after(found, as_of, raw_dir)
     record["severity"] = None
-    _add_severity(record, found, raw_dir)
+    if severity.NAME in config.ALERT_PARTS:
+        _add_severity(record, found, raw_dir)
     return _add_answers(record, found, replay.ids(event_id), as_of)
 
 
@@ -187,10 +189,18 @@ def _add_answers(record: dict, found: dict, ids: list[int], as_of: datetime) -> 
     saved = alert_answers.of_event(config.ANSWERS_DIR, found, record["event_id"], as_of)
     front = (found["family"] == fronts.SENSOR_FAMILY) & (found["source"] == fronts.SOURCE)
     fields, notes = alert_answers.record_fields(saved, bool(front.any()), as_of)
-    forecast = forecast_files.of_event(config.FORECAST_LIVE_DIR, ids, as_of)
+    forecast = None
+    if forecast_part.NAME in config.ALERT_PARTS:
+        forecast = forecast_files.of_event(config.FORECAST_LIVE_DIR, ids, as_of)
     # The forecast of the fronts has its field first: the answer of a part does not replace it.
     record |= {"forecast": None} | fields | ({} if forecast is None else {"forecast": forecast})
     record["notes"] += notes
+    closed = [name for name in parts.names() if name not in config.ALERT_PARTS]
+    if closed:
+        record["notes"].append(
+            f"Not in an alert: {', '.join(closed)}. The answers of a part are saved and scored "
+            "before the record gives them."
+        )
     if not saved:
         record["notes"].append(
             "The alert that started the event has no answer file at this time: no confidence, "
@@ -211,10 +221,10 @@ def _add_severity(record: dict, found: dict, raw_dir: Path) -> None:
         return
     advance_m = record["growth"]["advance_m"] if record["growth"] else None
     facts = alert_inputs.facts(found["lat"], found["lon"], found["frp_mw"], advance_m, layers)
-    value, parts = severity.score(facts)
+    value, of_part = severity.score(facts)
     record["severity"] = {
         "value": round(value, 1),
-        "points": {name: round(points, 1) for name, points in parts.items()},
+        "points": {name: round(points, 1) for name, points in of_part.items()},
         "facts": {k: round(v, 2) if isinstance(v, float) else v for k, v in facts.items()},
     }
     rings = alert_layers.region_rings(raw_dir)

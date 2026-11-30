@@ -48,6 +48,11 @@ def test_each_part_of_the_list_has_the_functions_of_a_part():
         assert hasattr(part, "LIVE_VALUE") == hasattr(part, "live_values")
 
 
+def test_gate_of_an_alert_has_names_of_parts_only():
+    assert set(config.ALERT_PARTS) <= set(parts.names())
+    assert parts.names() == ("confidence", "size", "front_chance", "reach", "severity", "forecast")
+
+
 def night_answer(fitted: dict, row: dict, older: None) -> dict:
     return {"chance": row["inputs"]["night"] * 0.5, "rank": row["inputs"]["night"]}
 
@@ -100,9 +105,13 @@ def test_new_part_is_in_the_scores_the_answer_file_and_the_record(monkeypatch):
     named = alert_answers.head(7, "0", first)
     answer = alert_answers.make(named, row, {"night": {"mark": "m1"}}, {})
     assert answer["parts"] == {"night": {"chance": 0.5, "rank": 1.0, "model": "m1"}}
-    # The event record has the answer of the part in the field of the part.
+    # The gate of an alert does not have a new part: the event record does not give its answer.
     saved = {"0": answer | {"made_at": "2026-11-01T00:31:00+00:00"}}
-    fields, notes = alert_answers.record_fields(saved, False, datetime(2026, 11, 2, tzinfo=UTC))
+    as_of = datetime(2026, 11, 2, tzinfo=UTC)
+    assert alert_answers.record_fields(saved, False, as_of) == ({"night": None}, [])
+    # With its name in the gate, the record has the answer of the part in the field of the part.
+    monkeypatch.setattr("chispa.config.ALERT_PARTS", ("night",))
+    fields, notes = alert_answers.record_fields(saved, False, as_of)
     assert (fields["night"]["at_30_minutes"]["chance"], notes) == (0.5, [])
     # The scores of the saved answers read the same answer against the outcome of the pool.
     joined = [pool_row(2026, 1.0, 1) | {"answer": saved["0"]}]
