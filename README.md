@@ -1,123 +1,71 @@
 ![CHISPA Banner](src/chispa/service/web/static/chispa.png)
 
-CHISPA merges fire detections from different sources into one alert for each fire.
-It measures how good those alerts are, and it publishes the result: good or bad.
-Each part of an alert must say how we know it.
+CHISPA fuses open satellite fire data into one common base, and it gives modular parts a fixed place to work on that base.
+Each part answers one question about a possible fire, and each answer has a test that a reader can run again.
+The aim is alerts that come earlier and that help a brigade decide where to go first.
 
-## The vision
+## What CHISPA is
 
-A brigade gets fire data from many places. Polar-orbit satellites see small fires, but only a few times each day.
-Geostationary satellites look every 10 minutes, but with large pixels. The same fire can show as many records, and some records are not fires.
+A brigade gets fire data from many places. Polar-orbit satellites see small fires, but only a few times each day. Geostationary satellites look every 10 minutes, but with large pixels. The same fire can show as many records, and some records are not fires.
 
-The goal is one alert for each fire. Today CHISPA gives one alert for each event: a group of detections that it assigns to one fire. One event is not always one fire, and finding 3 has the numbers. The alert says how much to trust it, with a measured track record.
-It says what the fire does, what it can reach, and what the satellites could not see.
-We do not tell a brigade a thing that we did not measure.
+CHISPA is an open platform for that problem. It has four things:
 
-## What we found
+- **A common base.** It reads the detections of NASA FIRMS, GOES and INPE, and it groups them into events: one alert for each event. One event is a possible fire, not always one fire.
+- **An engine.** One pass puts the new detections into the store, makes the events, and saves what each part says about each new alert. A timer can start a pass each 5 minutes. A pass fits no model.
+- **Modular parts.** A part is one module with one question, for example "is this a new fire?" or "where does this front go?". A new part needs no change of the engine.
+- **An evaluation.** Each part has a hypothesis that we write before its result, a test on recorded years, and a score of its live answers. A negative result is published in the same way as a positive result.
 
-Each finding has a command that makes it again. Findings 1 to 6, 8 and 9 have a hypothesis that we wrote before the run. Finding 7 came after its run on 2024. Its statement for 2025 came before that run.
-A negative result is here in the same way as a positive result.
-The first numbers of a finding are for 2024, with satellite sources only, in the Brazilian part of the Pantanal. The rules come from 2023.
-2024 was the test year of the merge (findings 1 to 3). The later parts used 2024 to examine their rules. Their test year is 2025. Each finding has a run on 2025: a year with 589 counted fires, and 2024 has 4246. Each link goes to the table in [results/SUMMARY.md](results/SUMMARY.md). [docs/method.md](docs/method.md) has each method, in the section that the finding names.
+What it is not: CHISPA never gives a permission to burn, and it does not replace an official alert system. Its first region is the Pantanal biome of Brazil. It reads satellite sources only. No brigade has used an alert yet, thus the true goal has no measure: the minutes to acknowledgment, and the share of alerts that were worth action.
 
-1. **The merge finds more fires, by a small amount.** It found 2864 of 4246 mapped fires. GOES, the best single sensor family, found 2668. Almost all of the gain is fires smaller than 100 hectares. In 2025 it found 306 of 589, and GOES found 270. FIRMS alone, with three sensor families, found 302. ([configurations](results/SUMMARY.md#2024-configurations), [2025](results/SUMMARY.md#2025-configurations), method 11.2 and 11.4)
-2. **The merge is not earlier for the typical fire.** It is earlier where GOES was late: on 30 of 140 isolated fires, a polar-orbit satellite was first. A simple comparison showed GOES hours before VIIRS. That lead came from the large GOES pixel, which reaches the fires adjacent to its fire. In 2025 a polar-orbit satellite was first on 11 of 76 isolated fires. ([merge_gain](results/SUMMARY.md#2024-merge_gain), [2025](results/SUMMARY.md#2025-merge_gain), method 11.2 and 11.6)
-3. **The confidence level has a measured meaning.** 1273 of 1582 HIGH events matched a mapped fire, and 1511 of 2914 LOW events. An event is not always one fire: 1104 of the 2864 fires that we found are in one event only. In 2025: 214 of 407 HIGH events, and 252 of 959 LOW events. The sequence of the levels is the same in each year. The matched share of a level is not. ([events](results/SUMMARY.md#2024-events), [2025](results/SUMMARY.md#2025-events), method 10.3 and 11.2)
-4. **An alert with no mapped fire is not always a false alarm.** A rule on Sentinel-2 images said "burned" for 153 of 298 unmatched HIGH events with a clear view. For those with no mapped fire of the year in their box it was 94 of 209. For HIGH events with a match it was 82 of 97, and for boxes with no fire 22 of 98. In 2025 it was 93 of 186, 83 of 100 with a match, and 17 of 100 boxes with no fire. The rule is weak: read the numbers together. In pictures, with up to three views of each place, a person said "burned" for 22 of 50 unmatched HIGH events with a clear answer, for 18 of 25 with a match, and for 3 of 57 boxes with no fire. In 2025: 6 of 23, 16 of 18 and 0 of 30. ([burn_check](results/SUMMARY.md#2024-burn_check), [image_check_2](results/SUMMARY.md#2024-image_check_2), method 11.10)
-5. **We found no sign that cloud is the main cause of a fire with no detection.** GOES examined the place of a typical such fire in 76 percent of the hourly scans of its months (1382 fires). The table uses the months of a fire, not its hours: a short fire under cloud stays possible. In 2025 the median was also 76 percent of the scans of a fire (283 fires). ([visibility](results/SUMMARY.md#2024-visibility), [2025](results/SUMMARY.md#2025-visibility), method 11.11)
-6. **We can measure where a fire goes, not how much it burned.** A VIIRS pixel is as large as a small fire, thus we give no burned area. In 1736 of 4546 steps of 6 to 18 hours, a new pixel was past a floor of 850 m. The floor comes from the steps of less than 2 hours, where a fire moves little: 1691 of 10 697 of those steps also had such a pixel. In 2025: 118 of 377 steps, and 144 of 1242. For fires of some days, the advance of VIIRS and the new burned ground of two Sentinel-2 images agreed to a factor of 2 for 23 of 34 events in 2023 and for 57 of 80 in 2024. Their directions agreed to 45 degrees for 24 of 34 and for 56 of 80. 2025 has 5 such events: too few for an answer (method 11.20). ([growth_steps](results/SUMMARY.md#2024-growth_steps), [2025](results/SUMMARY.md#2025-growth_steps), method 11.12 and 11.13)
-7. **The first day separates the alerts.** 24 hours after its first detection, 357 of 404 alerts with a severity of 50 or more matched a mapped fire, and 253 of those had a later detection. Below 25, 1131 of 3358 matched, and 141 of those had one. In 2024 the number of detections alone separated the alerts a little better (0.6742 against 0.6678). We found this after the run on 2024. With the statement written before the run, 2025 gave: 50 of 63 alerts of 50 or more matched, and 30 of those had a later detection. Below 25: 107 of 1196, and 7 of those. ([severity](results/SUMMARY.md#2024-severity), [2025](results/SUMMARY.md#2025-severity), method 11.14)
-8. **A severity number shows priorities. It is not a forecast.** Its rank correlation with the final burned area was 0.2838. For the number of detections alone it was 0.3155. In 2025 the two values were 0.3751 and 0.2679, and the fire power alone had 0.391. No measure was the best in each year. For the alerts with a match only, the severity was not better in 2025 (0.3143 against 0.3174): its gain is the separation of the alerts with a match, not the sequence of the areas. ([severity_rank](results/SUMMARY.md#2024-severity_rank), [2025](results/SUMMARY.md#2025-severity_rank), method 11.14)
-9. **A model gives the chance that an alert has a new fire, and its sequence is better than the level.** The fire is a new mapped fire of 10 hectares or more. Each year of 2019 to 2024 gets its values from the model of the other five years. Thirty minutes after the first detection of an alert, the mean AUC is 0.7620, against 0.5851 for the level and 0.6113 for the number of detections. At 24 hours it is 0.8166, against 0.7083 and 0.7325. The chance is a percentage with a measured level: at 30 minutes, 2733 alerts had a new fire, and the chances expected 2795.1. In one year, that ratio is from 0.70 to 1.32. In 2025, a year that gave the model no weight, 139 came for 154.8 expected, and the AUC was 0.8195 against 0.6350 for the level. The models saw 2025 before: this is a comparison, not a new test. The test is the alerts from 2 September 2026. The model of 2023 before this one gave a rank only: commit `8621ab7` has its tables. ([scores](results/SUMMARY.md#2024-scores), method 11.39)
+## How it works
 
-## The stages of a fire
+```
+outside            sources/          fusion/              inputs/             parts/            answers/         service/
+FIRMS, GOES,  -->  poller,     -->   store, events,  -->  the row of a   -->  one module   -->  one file    -->  event record,
+INPE, layers       fetch             facts of an event    unit                for each part     for each alert   tools, dashboard
+                                                             |                    ^
+maps of burned ground (months later) ----------------------> the pool: rows of 2019 to 2026, with outcomes --> evaluation/
+```
 
-All the work follows eight stages. Each stage gives one part of the alert, and each part has its own measure.
-[docs/method.md](docs/method.md) section 7 gives the rules.
+Each folder of `src/chispa/` is one layer with one rule, and a test does a check of each rule.
 
-| Stage | What occurs | What drives it | Part of the alert | Measure | State |
-|---|---|---|---|---|---|
-| 1. Ignition | The fire starts. No source records this. | Nothing | The earliest possible start | Not possible directly. Visibility can give a limit. | Not built |
-| 2. Observation | A sensor sees heat on the ground. | The VIIRS, MODIS, ABI and AVHRR satellites | Position, time and fire power | Fire recall of each sensor family | Built |
-| 3. Publication | A source publishes the detection. | FIRMS, NOAA and INPE. `sources/`, with the poller `sources/live.py` | The age of the data | Source delay, from the live poller | Built. Measured only live. |
-| 4. Alert | CHISPA puts the detection into an event with a confidence level. | `fusion/fusion.py` | The event and its level | Fire recall, unmatched share, purity, completeness | Built. Scored on 2024 and 2025. |
-| 5. Growth | The fire gets larger. | VIIRS passes. `fusion/growth.py` | New pixels, advance and direction at each pass | Short against long times between passes. No reference. | Built. Not in the alert. |
-| 6. Confirmation | More passes see the event. The level can go up. | `fusion/fusion.py` | The change of the level | Matched share of each level, delay to each level | Built. Scored on 2024 and 2025. |
-| 7. End | The fire stops. | Not built | "No detection", with the visibility | Not decided | Not built |
-| 8. Mapping | Months later, a map shows the burned ground. | MapBiomas and MCD64A1. `fusion/fires.py`, `evaluation/` | The track record of the alerts | It is the reference for the other stages. | Built |
-
-- Stages 2 to 6 repeat for each new observation. Visibility is part of each stage: could a sensor examine this place? It is built for GOES and for mapped fires. It is not in the alert.
-- We cannot make stages 1 to 3 quicker. We read each source by its quickest route, at intervals of 5 minutes.
-- Our work is stage 4 and the stages after it: what the alert says, and how we know it.
-
-## Status
-
-The system has four layers in seven folders of `src/chispa/`, and a test does a check of the rule of each folder. [docs/method.md](docs/method.md) section 7.4 gives the rules. New code has three places, and all other code is fixed: a new source is a module of `sources/`, a new input is a column of the row, and a new part is a module of `parts/`.
-
-- **The record** (`sources/`, `fusion/`). `chispa build` gets the raw files from a public bucket and makes a SQLite store. The bucket has the raw files of 2019 to 2025 for the detections and the mapped fires: 7.65 million detections. FIRMS has no GOES row before 2022-08-09: the years before it have GOES detections only from INPE. The detections of 2026 are not in the bucket: `chispa fetch` gets them. `chispa fuse` groups the detections of one year into events with a confidence level. `chispa evaluate` compares them with the mapped fires. `chispa poll` records each new detection with the time of the pass, each 5 minutes.
-- **The rows** (`inputs/`). The folder `inputs/` makes the row of an alert at a moment, with one function for a recorded alert and for an alert of now. `chispa pool` makes the rows of 2019 to 2026 with their outcomes: each model reads them, and it makes no row of its own.
-- **The parts** (`parts/`). The folder `parts/` has one module for each question of the table below: a new part is one module and one name in a list, and no other file changes (rule 14). Each question has one form: for a unit at a moment, with the inputs that we had then, what is the chance of an outcome, if a condition is true? Each part learns from 2019 to 2024. `chispa fit` saves the parts, and `chispa scores` makes one table of scores for all of them.
-- **The answers** (`answers/`, `evaluation/`, `service/`). `chispa update` does one pass of the engine (section 11.44): the store, the events, the growth forecast of each new look, one answer file for each alert at 30 minutes and at 24 hours and, one time each day, a look for new outcomes. A pass fits no model, and each step writes a row in a log. The event record and the dashboard read the answer files, and the record gives a part only if it is in the gate of an alert (rule 15). `chispa score` and `chispa forecast --score` score the saved answers against what came (sections 11.45 and 11.32): on 2026-11-29 no saved answer had a known outcome.
-
-| Part | Question | Answer | Method |
-|---|---|---|---|
-| Confidence | Does the alert have a new fire of 10 hectares or more? | A percentage, at 30 minutes and at 24 hours | 11.39, finding 9 |
-| Size | If the alert has a new fire: does the fire end with 100 hectares or more, or with 1000? | A percentage for 100 hectares at 24 hours, and a rank for the three other models | 11.40 |
-| Chance of a front | For an alert with only GOES detections: does VIIRS see its event in 24 hours? | A percentage | 11.41 |
-| Reach | If the alert has a new fire: is a VIIRS pixel of the fire in the zone of a building in 24, 72 or 168 hours? | A rank. Roads, power lines and protected land get no rank | 11.42 |
-| Growth forecast | For a front of VIIRS pixels: new ground, large growth, and a new pixel in each of 8 sectors, in 12 and in 24 hours? | A chance for each, for the biome only. A front of 1 or 2 pixels gets no direction | 11.26 to 11.33, 11.46 |
-| Severity | Which alert first? | A number from 0 to 100: a heuristic, not a forecast | 11.14, finding 8 |
-
-- The checks of the ground and of the sensors, with their sections of the method: `chispa burn` and `chispa images` (11.10), `chispa visibility` (11.11), `chispa growth` (11.13), `chispa severity` (11.14), `chispa candidates` (11.16), `chispa curve` (11.17), `chispa pixels` (11.19), `chispa advance` (11.20), `chispa fronts` (11.26), `chispa flames` (11.27) and `chispa reach` (11.36: what the fires of 2019 to 2024 reached).
-- `service/tools.py` answers questions about the alerts and the results at a given time (section 12.1), and `chispa serve` starts the dashboard on this computer (section 12.6). The map needs a MapTiler key in `.env` (`MAPTILER_KEY`). Section 13 gives each assumption, its reason and its pitfall.
-- Not built: the parts that the stage table marks, the live delay report, the MCP server and a small agent. The agent will not say that a burn is safe. Later: delivery of alerts by SMS, radio or an offline app, camera detections, community reports and other regions.
-
-## Limits you must know
-
-- The reference is a map of burned ground. It gives the day of a burn with an uncertainty of some days, and it does not show each small fire. Thus we measure delay between sources, not delay from ignition.
-- Only isolated fires give a delay: a small sample. One event is not always one fire: the results give the purity.
-- Findings 7 to 9 count each alert as it was at that time, before later merges. Findings 1 to 6 use the events of the end of the year.
-- A place with no detection is not a place with no fire. A step with no measured advance is not a fire that stopped.
-- Finding 7 came after the run on 2024. One year tested it: 2025, with 63 alerts of a severity of 50 or more.
-- We cannot measure the true goal yet: the minutes to brigade acknowledgment, and the share of alerts that brigades say were worth action.
-
-## Data sources
-
-| Source | Content | Access |
+| Folder | What it does | Its rule |
 |---|---|---|
-| [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/) | VIIRS and MODIS hotspots | Free key |
-| [GOES-16 and GOES-19](https://registry.opendata.aws/noaa-goes/) | Fire product at intervals of 10 minutes, with a mask of what the sensor examined | Open |
-| [NASA CMR](https://cmr.earthdata.nasa.gov/search/) | The time and the ground of each VIIRS pass | Open |
-| [INPE Queimadas](https://terrabrasilis.dpi.inpe.br/queimadas/portal/) | Hotspot database for Brazil | Open |
-| [MapBiomas Fogo](https://brasil.mapbiomas.org/) | Burn scar maps: where a fire burned | Open |
-| [MODIS MCD64A1](https://doi.org/10.5067/MODIS/MCD64A1.061) | Burn days: when a fire burned | Open |
-| [IBGE](https://www.ibge.gov.br/) | Border of the Pantanal biome | Open |
-| [Sentinel-2](https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S2_SR_HARMONIZED) | Images of 10 m to 20 m, for the burn check of events | Open |
-| [MapBiomas Monitor do Fogo](https://brasil.mapbiomas.org/monitor-do-fogo/) and [Sentinel-1](https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S1_GRD) | The burned ground of each month, and radar backscatter: candidates for the burned ground | Open. Terms not checked. |
-| [Google Open Buildings](https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_Research_open-buildings_v3_polygons) and [OpenStreetMap](https://www.openstreetmap.org/copyright) | Buildings, roads, power lines and named places, for the measure of what fires reached | Open: CC BY 4.0, and the ODbL for OpenStreetMap. Not in the bucket |
-| MapBiomas land cover, [WDPA](https://www.protectedplanet.net/), [GHSL](https://human-settlement.emergency.copernicus.eu/) and [ERA5-Land](https://developers.google.com/earth-engine/datasets/catalog/ECMWF_ERA5_LAND_HOURLY) | Land cover, protected and indigenous land, and people, for the severity. The weather of each day, for the inputs of an alert and of a front. [Open-Meteo](https://open-meteo.com/) (data: CC BY 4.0; its free API is for non-commercial use) gives the weather of the newest days to the live growth forecast. The bucket has its weather forecasts of the past, for the test of section 11.30 of the method | Open. Terms not checked. |
+| `sources/` | Gets data from outside: one module for each source, the poller and the fetch. | Only this folder asks a source for data. |
+| `fusion/` | Makes the store, groups detections into events with a level, and gives the facts of an event. | The fusion reads detections only, never a burn scar. |
+| `inputs/` | Makes the row of a unit: an alert at a moment, or a front at a look. | One function makes the row of a recorded alert and of an alert of now. |
+| `parts/` | Has one module for each part. | A part reads rows only. |
+| `answers/` | Asks each part for its answer, and saves one file that never changes. | It imports no module of the evaluation. |
+| `evaluation/` | Makes the outcomes, one table of scores for the parts, and the score of the saved answers. | The layers above never import it. |
+| `service/` | Gives the event record, the tools and the dashboard. | Only the command line imports it. |
 
-Each source owns its data. The public bucket has a file `README.txt` with the terms of each source.
+**One form for each question.** A part answers a question of this form:
 
-- FIRMS: we acknowledge the use of data from NASA's Fire Information for Resource Management System (FIRMS) (https://earthdata.nasa.gov/firms), part of NASA's Earth Science Data and Information System (ESDIS).
-- GOES: NOAA GOES-16 ABI Level 2 Fire/Hot Spot Characterization, from the NOAA Open Data Dissemination Program.
-- INPE: INPE. Banco de Dados de queimadas. Disponível em: http://www.inpe.br/queimadas/bdqueimadas. Acesso em: 20 nov. 2026. INPE gives no named licence: it publishes its files as open data. Our copy is not an official INPE service.
-- MapBiomas Fogo: CC BY 4.0. Alencar et al. 2022, Remote Sensing 14(11), 2510.
-- Map data from OpenStreetMap, under the ODbL. Google Open Buildings: W. Sirko et al. 2021, Continental-scale building detection from high resolution satellite imagery, arXiv:2107.12283, CC BY 4.0.
-- Burn days: NASA MODIS MCD64A1 Version 6.1. https://doi.org/10.5067/MODIS/MCD64A1.061. IBGE: Biomas e Sistema Costeiro-Marinho do Brasil, 1:250 000. Rio de Janeiro: IBGE, 2019.
+> For a unit at a moment, with the inputs known then, what is the chance of an outcome, if a condition is true?
 
-## How the data moves
+The fusion gives the unit. The inputs are only what CHISPA had at the moment. A later source gives the outcome, for example a map of burned ground. Each part learns from 2019 to 2024, and one table of scores has each part with the same columns.
 
-```
-sources  --fetch-->  data/raw/  --push-->  public bucket
-                                               |
-public bucket  --build-->  data/raw/  --build-->  data/chispa.sqlite
-```
+**A gate before an alert.** A new part saves and scores its answers first. The event record gives its answer only when its name is in the gate (`config.ALERT_PARTS`).
 
-- The bucket `gs://chispa_raw` is a public copy of the raw files, with no change. It holds no code, no store and no key. A file in the bucket never changes: an upload of a file that exists fails.
-- The store is a result. The command `build` makes it again from the raw files each time.
+**The parts of today:**
 
-## Quickstart
+| Part | Question | Answer |
+|---|---|---|
+| Confidence | Does the alert have a new fire of 10 hectares or more? | A percentage, at 30 minutes and at 24 hours |
+| Size | If it is a fire: does it end with 100 hectares or more, or with 1000? | A percentage for 100 hectares at 24 hours, else a rank |
+| Chance of a front | For an alert with only GOES detections: does VIIRS see its event in 24 hours? | A percentage |
+| Reach | If it is a fire: does it come to a building in 24, 72 or 168 hours? | A rank |
+| Growth forecast | For a front of VIIRS pixels: new ground, large growth and direction, in 12 and in 24 hours? | A chance for each, in the biome only |
+| Severity | Which alert first? | A number from 0 to 100: a heuristic, not a forecast |
+
+**What we know today.** [docs/method.md](docs/method.md) section 7.5 has the hypothesis and the finding of each part, and [results/SUMMARY.md](results/SUMMARY.md) has each table. In short, with satellite sources only:
+
+- The merge found 2864 of 4246 mapped fires in 2024, and the best single sensor family found 2668. It is not earlier for the typical fire.
+- The confidence puts the alerts with a new fire first more frequently than the level of the fusion: a mean AUC of 0.7620 against 0.5851 at 30 minutes, for 2019 to 2024.
+- The growth forecast is ahead of persistence for new ground: an AUC of 0.8706 against 0.7069 at 12 hours in 2025. Its direction is weak.
+- No live answer has a score yet. The test of the parts is the alerts from 2 September 2026, and the saved live answers.
+
+## How to use it
 
 Python 3.12 or later is necessary. You do not need a key or an account for these steps.
 
@@ -130,70 +78,57 @@ venv/bin/chispa fuse --year 2023
 venv/bin/chispa evaluate --year 2023
 ```
 
-The command `build` downloads each raw file that is absent from `data/raw/`. The first run gets approximately 2.9 GB. With `--offline` it uses only the local raw files. Then it makes `data/chispa.sqlite`. This needs approximately 9.3 GB of memory and 7 minutes.
+The command `build` downloads each raw file that is absent from `data/raw/`. The first run gets approximately 2.9 GB from the public bucket `gs://chispa_raw`. With `--offline` it uses only the local raw files. Then it makes the store, `data/chispa.sqlite`. This needs approximately 9.3 GB of memory and 7 minutes. The store is a result: `build` makes it again from the raw files each time.
 
-## For maintainers: get new raw files
+The commands, in groups. `venv/bin/chispa --help` gives each of them.
 
-Only a maintainer does these steps. They need a FIRMS key and a Google login.
+| Group | Commands | What they do |
+|---|---|---|
+| Record | `fetch`, `build`, `fuse`, `poll` | Get raw files, make the store, make the events, record the live rows |
+| Live | `update`, `watch`, `serve` | One pass of the engine, the texts to the owner, the dashboard on this computer |
+| Parts | `pool`, `scores`, `fit`, `score`, `forecast` | Make the rows, score each part, save each part, score the saved answers |
+| Checks | `evaluate`, `burn`, `images`, `visibility`, `growth`, `severity`, `reach`, `fronts` and more | Make the result tables of one year |
 
-### 1. Get a FIRMS key
+- A command that makes results for a test year stops unless you add `--test-run`.
+- After a change of the inputs: `chispa pool`, `chispa scores`, `chispa fit` and `chispa forecast --trees`, in that sequence.
+- `chispa serve` starts the dashboard. The map needs a MapTiler key in `.env` (`MAPTILER_KEY`).
 
-1. Request a free key at https://firms.modaps.eosdis.nasa.gov/api/map_key/.
-2. Copy the file `.env.example` to `.env`.
-3. Write the key after `FIRMS_API_KEY=`.
+### Keys and logins
 
-Git ignores the file `.env`. Do not put a key in a different file.
+Only the fetch of new raw files, the bucket and the live operation need a key. Git ignores the file `.env`: do not put a key in a different file.
 
-### 2. Set up the Google login
-
-One Google login does two jobs: it reads the burn scar maps from Google Earth Engine, and it writes to the bucket.
-
-1. Register a Cloud project for Earth Engine at https://code.earthengine.google.com. The use without payment is for non-commercial work.
-2. Write the project ID in `.env` after `EE_PROJECT=`.
-3. Install the [Google Cloud CLI](https://cloud.google.com/sdk/docs/install).
-4. Log in. This command opens a browser and saves the login outside the repository:
+1. FIRMS: request a free key at https://firms.modaps.eosdis.nasa.gov/api/map_key/. Copy `.env.example` to `.env`, and write the key after `FIRMS_API_KEY=`.
+2. Google: register a Cloud project for Earth Engine at https://code.earthengine.google.com, and write its ID after `EE_PROJECT=`. The use without payment is for non-commercial work. Install the [Google Cloud CLI](https://cloud.google.com/sdk/docs/install), then log in:
 
 ```
 gcloud auth application-default login
 gcloud auth application-default set-quota-project YOUR_PROJECT_ID
 ```
 
-To write to the bucket, the login must also have write access to the bucket.
-There is no other key for the bucket: the Google permission is the lock.
+3. Do a check of the access: `venv/bin/chispa check`. The correct output has three lines: one for the bucket, one for FIRMS and one for Earth Engine. If the Earth Engine line fails after some weeks, run the login command again.
 
-### 3. Do a check of the access
+To write to the bucket, the login must also have write access to the bucket. [docs/contributing.md](docs/contributing.md) section 14.5 has the fetch of each source and the live operation.
 
-```
-venv/bin/chispa check
-```
+## How to contribute
 
-The correct output has three lines: one for the bucket, one for FIRMS and one for Earth Engine. If the Earth Engine line fails after some weeks, run the `gcloud` login command again.
+[docs/contributing.md](docs/contributing.md) has the steps, for a person and for an agent:
 
-### 4. Get raw files and copy them to the bucket
+- **A new part** is one module of `parts/` and one name in a list (section 14.2).
+- **A new input** is one column of the row (section 14.3).
+- **A new source** is one module of `sources/` (section 14.4).
 
-```
-venv/bin/chispa fetch firms --year 2024 --push
-venv/bin/chispa fetch goes --year 2024 --push
-venv/bin/chispa fetch inpe --year 2024 --push
-venv/bin/chispa fetch scars --year 2024 --push
-venv/bin/chispa fetch burnday --year 2024 --push
-venv/bin/chispa fetch border --push
-venv/bin/chispa fetch goes_mask --year 2024
-venv/bin/chispa fetch passes --year 2024
-venv/bin/chispa fetch landcover --year 2023
-venv/bin/chispa fetch protected
-venv/bin/chispa fetch settlements
-```
+The rules, in short: write the hypothesis before the result, give the baseline, and publish a negative result. Run `venv/bin/pytest` and `venv/bin/ruff check src tests` before a pull request. [CLAUDE.md](CLAUDE.md) has the rules of the repository, [docs/method.md](docs/method.md) has each method and each result, and [docs/sources.md](docs/sources.md) has the checked facts of each source.
 
-- `fetch` saves raw files in `data/raw/`. It does not download a file that is there, and it does not change the store. `--push` copies the new files of that source to the bucket.
-- The GOES masks and the pass times are not in the bucket. `chispa visibility` needs the masks: `fetch goes_mask` reads approximately 14 GB in 2 hours and keeps 46 MB. `chispa growth` needs the pass times.
-- `fetch goes` fills a gap of 50 days in the FIRMS record of GOES-16. It reads approximately 11 GB of raw files. `fetch inpe` downloads approximately 1.4 GB for the two years. The INPE server is slow.
-- `chispa severity` needs the three layers, and the land cover of the year before the events. They are not in the bucket. `chispa pool` also needs the weather: `fetch weather --year`, for each year from 2018. It reads Earth Engine for approximately 4 minutes for each year, and it is not in the bucket. It also needs `fetch burned --year` for each year from 2008, approximately 2 minutes for each year, `fetch monitor --year 2026` and `fetch burnday --year 2026` for the year with no annual map, `fetch buildings` (Earth Engine, 7 minutes) and `fetch osm` (the Overpass API, 5 minutes). `chispa reach` needs the two last. `chispa pool` runs approximately 8 minutes and needs 7 GB of memory. Then `chispa scores` (3 minutes) and `chispa fit`. `chispa forecast --weather` needs `fetch openmeteo --year 2025` and `--year 2026`: 85 requests to the free API of Open-Meteo, approximately 12 minutes. A run that stops continues from the files on disk.
-- `fetch scars` and `fetch burnday` read from Earth Engine. Then run `venv/bin/chispa build` to make the store again.
+## Data and acknowledgements
 
-### 5. Live operation
+[docs/sources.md](docs/sources.md) section 8 has each source, its content and its terms. Each source owns its data. The public bucket has a file `README.txt` with the terms of each source.
 
-A small server runs `chispa poll` each 5 minutes: the files `chispa-poll` in `deploy/` are its systemd service and its timer. It needs only the FIRMS key. `chispa watch` sends a text to the owner each morning, and an alarm when the poller is late: the files `chispa-watch` start it, and it needs a Textbelt key and a telephone number in `.env`. A second computer copies the folder `data/raw/live/` from the server, then runs `venv/bin/chispa update`: one pass of the engine. The files `chispa-update` start a pass each 5 minutes on a computer with the store, the layers, the pool and the saved parts. There `chispa watch` also sends an alarm when the engine makes no pass, when a step fails in each of its newest passes, or when a part has no saved model. [docs/sources.md](docs/sources.md) section 8.10 gives the rules of the poller.
+- FIRMS: we acknowledge the use of data from NASA's Fire Information for Resource Management System (FIRMS) (https://earthdata.nasa.gov/firms), part of NASA's Earth Science Data and Information System (ESDIS).
+- GOES: NOAA GOES-16 ABI Level 2 Fire/Hot Spot Characterization, from the NOAA Open Data Dissemination Program.
+- INPE: INPE. Banco de Dados de queimadas. Disponível em: http://www.inpe.br/queimadas/bdqueimadas. Acesso em: 20 nov. 2026. INPE gives no named licence: it publishes its files as open data. Our copy is not an official INPE service.
+- MapBiomas Fogo: CC BY 4.0. Alencar et al. 2022, Remote Sensing 14(11), 2510.
+- Map data from OpenStreetMap, under the ODbL. Google Open Buildings: W. Sirko et al. 2021, Continental-scale building detection from high resolution satellite imagery, arXiv:2107.12283, CC BY 4.0.
+- Burn days: NASA MODIS MCD64A1 Version 6.1. https://doi.org/10.5067/MODIS/MCD64A1.061. IBGE: Biomas e Sistema Costeiro-Marinho do Brasil, 1:250 000. Rio de Janeiro: IBGE, 2019.
 
 ## Language and licence
 
