@@ -40,11 +40,11 @@ All the work follows eight stages. Each stage gives one part of the alert, and e
 | 1. Ignition | The fire starts. No source records this. | Nothing | The earliest possible start | Not possible directly. Visibility can give a limit. | Not built |
 | 2. Observation | A sensor sees heat on the ground. | The VIIRS, MODIS, ABI and AVHRR satellites | Position, time and fire power | Fire recall of each sensor family | Built |
 | 3. Publication | A source publishes the detection. | FIRMS, NOAA and INPE. `sources/`, with the poller `sources/live.py` | The age of the data | Source delay, from the live poller | Built. Measured only live. |
-| 4. Alert | CHISPA puts the detection into an event with a confidence level. | `fusion.py` | The event and its level | Fire recall, unmatched share, purity, completeness | Built. Scored on 2024 and 2025. |
-| 5. Growth | The fire gets larger. | VIIRS passes. `growth.py` | New pixels, advance and direction at each pass | Short against long times between passes. No reference. | Built. Not in the alert. |
-| 6. Confirmation | More passes see the event. The level can go up. | `fusion.py` | The change of the level | Matched share of each level, delay to each level | Built. Scored on 2024 and 2025. |
+| 4. Alert | CHISPA puts the detection into an event with a confidence level. | `fusion/fusion.py` | The event and its level | Fire recall, unmatched share, purity, completeness | Built. Scored on 2024 and 2025. |
+| 5. Growth | The fire gets larger. | VIIRS passes. `fusion/growth.py` | New pixels, advance and direction at each pass | Short against long times between passes. No reference. | Built. Not in the alert. |
+| 6. Confirmation | More passes see the event. The level can go up. | `fusion/fusion.py` | The change of the level | Matched share of each level, delay to each level | Built. Scored on 2024 and 2025. |
 | 7. End | The fire stops. | Not built | "No detection", with the visibility | Not decided | Not built |
-| 8. Mapping | Months later, a map shows the burned ground. | MapBiomas and MCD64A1. `fires.py`, `evaluation/` | The track record of the alerts | It is the reference for the other stages. | Built |
+| 8. Mapping | Months later, a map shows the burned ground. | MapBiomas and MCD64A1. `fusion/fires.py`, `evaluation/` | The track record of the alerts | It is the reference for the other stages. | Built |
 
 - Stages 2 to 6 repeat for each new observation. Visibility is part of each stage: could a sensor examine this place? It is built for GOES and for mapped fires. It is not in the alert.
 - We cannot make stages 1 to 3 quicker. We read each source by its quickest route, at intervals of 5 minutes.

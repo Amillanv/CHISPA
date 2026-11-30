@@ -14,14 +14,15 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import config, forecast_live, fronts
-from chispa.build import live_logs
+from chispa import config, forecast_live
 from chispa.evaluation import burn, forecast
 from chispa.evaluation import fronts as steps
 from chispa.evaluation.report import separation
+from chispa.fusion import fronts
+from chispa.fusion.build import live_logs
+from chispa.fusion.store import read_log_sizes
 from chispa.inputs import front_inputs
 from chispa.sources import polls
-from chispa.store import read_log_sizes
 
 SIZES = {"3 or more": False, "1 or 2": True}
 JOINED = ("seconds", "available", "lat", "lon", "points")

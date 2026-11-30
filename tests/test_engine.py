@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from chispa import engine
-from chispa.store import add_detections, open_store
+from chispa.fusion.store import add_detections, open_store
 from tests.test_fusion import T0, VIIRS
 
 NOW = datetime(2026, 11, 29, 12, tzinfo=UTC)

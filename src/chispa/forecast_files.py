@@ -11,7 +11,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from chispa import config
-from chispa.store import to_text
+from chispa.fusion.store import to_text
 
 # The form of the two times in the name of a file, in UTC: the look, then when we made the file.
 LOOK, MADE = "%Y-%m-%dT%H%M", "%Y-%m-%dT%H%M%S"

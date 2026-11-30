@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from chispa.fires import find_fires
+from chispa.fusion.fires import find_fires
 from chispa.grid import Grid
 
 # A grid of 6 x 6 pixels of 1 degree, and a burn day grid of 3 x 3 cells of 2 degrees

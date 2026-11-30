@@ -7,10 +7,11 @@ import numpy as np
 import pytest
 from scipy.spatial import cKDTree
 
-from chispa import forecast_files, fronts
+from chispa import forecast_files
 from chispa.evaluation import forecast_score
 from chispa.evaluation import fronts as steps
-from chispa.store import open_store, save_log_size, to_text
+from chispa.fusion import fronts
+from chispa.fusion.store import open_store, save_log_size, to_text
 
 LAT, LON = -19.0, -57.0
 EAST = 1 / (111_320 * np.cos(np.deg2rad(19.0)))  # One metre east in degrees, at the box centre.

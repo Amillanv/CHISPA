@@ -14,11 +14,12 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import config, fronts
+from chispa import config
 from chispa.evaluation import burn
 from chispa.evaluation import fronts as steps
 from chispa.evaluation.advance import turn
 from chispa.evaluation.report import percentile, share
+from chispa.fusion import fronts
 from chispa.grid import pantanal_grid
 from chispa.sources import border, sentinel2
 from chispa.sources.earthengine import Box, again

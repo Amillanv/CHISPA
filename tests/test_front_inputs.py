@@ -5,7 +5,7 @@ from datetime import UTC, date, datetime
 import numpy as np
 import pytest
 
-from chispa import fronts
+from chispa.fusion import fronts
 from chispa.grid import layer_grid
 from chispa.inputs import front_inputs
 from chispa.sources import weather

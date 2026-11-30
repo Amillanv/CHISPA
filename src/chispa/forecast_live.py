@@ -18,13 +18,14 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import config, forecast_files, fronts
+from chispa import config, forecast_files
+from chispa.fusion import fronts
+from chispa.fusion.store import to_text
 from chispa.grid import pantanal_grid
 from chispa.inputs import front_inputs, front_weather
 from chispa.parts import fit as models
 from chispa.parts import forecast as forecast_part
 from chispa.sources import border, weather, weather_fetch
-from chispa.store import to_text
 
 SECTORS = ("north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west")
 EVENTS = """

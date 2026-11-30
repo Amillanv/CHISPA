@@ -3,7 +3,7 @@
 The burn scars are the ground truth of the evaluation: they say where a fire burned.
 The map is a grid: each pixel holds 0, or the month (1 to 12) of the burn.
 `fetch` saves the grid of one year as tiles. `build` groups the burned pixels into scars,
-then `fires.py` groups the scars into fires.
+then `fusion/fires.py` groups the scars into fires.
 """
 
 import re

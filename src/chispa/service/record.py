@@ -5,7 +5,7 @@ severity, its growth steps, what GOES examined, the growth forecast of its front
 answers of the parts for its first alert: the confidence, the size and the reach if it is a
 fire, and the chance of a front.
 Each part uses only data that was available at the as-of time, and the event is the event
-as it was at that time (`issued.py`). A part that we cannot give is None, with a note.
+as it was at that time (`fusion/issued.py`). A part that we cannot give is None, with a note.
 """
 
 import sqlite3
@@ -14,13 +14,14 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import answers, config, forecast_files, fronts, growth, view
-from chispa.fusion import LEVELS
+from chispa import answers, config, forecast_files
+from chispa.fusion import fronts, growth, view
+from chispa.fusion.fusion import LEVELS
+from chispa.fusion.issued import Replay
+from chispa.fusion.store import to_text
 from chispa.inputs import alert_inputs, alert_layers
-from chispa.issued import Replay
 from chispa.parts import severity
 from chispa.service import history
-from chispa.store import to_text
 
 MERGES = (
     "SELECT CAST(strftime('%s', at) AS INTEGER), absorbed_id, into_id FROM merges WHERE at <= ?"

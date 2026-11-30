@@ -14,10 +14,11 @@ from pathlib import Path
 
 import sklearn
 
-from chispa import config, fronts
+from chispa import config
 from chispa.config_hash import config_hash
 from chispa.evaluation import forecast, forecast_run
 from chispa.evaluation import fronts as steps
+from chispa.fusion import fronts
 from chispa.grid import pantanal_grid
 from chispa.inputs import front_inputs
 from chispa.parts import fit as models

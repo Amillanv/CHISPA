@@ -1,8 +1,8 @@
 """The advance of VIIRS against the new burned ground between two Sentinel-2 images.
 
-`growth.py` gives how far an event moved, from its VIIRS pixels. That measure had no reference.
-For a long event with two clear images in its days, this module measures the same advance two
-times: from the VIIRS pixels, and from the new burned ground of the second image.
+`fusion/growth.py` gives how far an event moved, from its VIIRS pixels. That measure had no
+reference. For a long event with two clear images in its days, this module measures the same
+advance two times: from the VIIRS pixels, and from the new burned ground of the second image.
 `docs/method.md` section 11.20 gives the rules.
 """
 
@@ -17,9 +17,10 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import config, growth
+from chispa import config
 from chispa.evaluation import burn, curve
 from chispa.evaluation.report import share
+from chispa.fusion import growth
 from chispa.grid import layer_grid
 from chispa.sources import border, earthengine, sentinel2, sentinel2_ground
 
@@ -81,8 +82,8 @@ def choose(views: list[tuple], first: datetime, last: datetime) -> tuple | None:
 def viirs_step(pixels: np.ndarray, at_a: float, at_b: float) -> dict | None:
     """Return the advance of the VIIRS pixels from the time of view A to the time of view B.
 
-    The older pixels are those to view A. With no pixel in one of the two groups: None.
-    The advance is that of `growth.py`. The direction is from the centre of the older pixels to
+    The older pixels are those to view A. With no pixel in one of the two groups: None. The
+    advance is that of `fusion/growth.py`. The direction is from the centre of the older pixels to
     the centre of the new pixels: the same definition as for the burned ground.
     """
     times, lat, lon = pixels

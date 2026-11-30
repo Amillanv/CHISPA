@@ -10,8 +10,9 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import config, growth
+from chispa import config
 from chispa.evaluation.report import percentile, share
+from chispa.fusion import growth
 from chispa.grid import pantanal_grid
 from chispa.sources import border, passes
 

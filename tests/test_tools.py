@@ -8,9 +8,9 @@ import numpy as np
 import pytest
 
 from chispa import forecast_files
-from chispa.fusion import fuse
+from chispa.fusion.fusion import fuse
+from chispa.fusion.store import add_detections, open_store, read_detections, replace_fusion
 from chispa.service import tools
-from chispa.store import add_detections, open_store, read_detections, replace_fusion
 from tests.test_fusion import KM, T0, VIIRS
 
 # VIIRS is at lat -17.5, lon -57.5. It was observed at T0 and was available 3 hours later.

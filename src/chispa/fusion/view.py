@@ -14,9 +14,9 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 from chispa import config
+from chispa.fusion.store import to_text
 from chispa.sources import goes, passes
 from chispa.sources.arrival import live_available
-from chispa.store import to_text
 
 # The group of a scan for the pixels of a place: the first group in this sequence that a pixel has.
 # Thus "no_fire" says that GOES examined each pixel and found no fire.

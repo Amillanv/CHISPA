@@ -13,9 +13,10 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import config, fronts
+from chispa import config
 from chispa.evaluation import fronts as steps
 from chispa.evaluation.report import average_precision, separation
+from chispa.fusion import fronts
 from chispa.inputs import front_inputs, front_weather
 from chispa.parts import forecast as forecast_part
 

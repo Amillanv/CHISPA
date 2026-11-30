@@ -100,7 +100,7 @@ for the earliest possible start and for the end.
 
 The event record is the one object that an alert, a tool and a report read. `service/record.py` makes it, and the tool
 `event_record` gives it. It holds, for one event at an as-of time, what we know at each stage and how we know it.
-The event is the event as it was at that time (`issued.py`), not the event of the end of the year.
+The event is the event as it was at that time (`fusion/issued.py`), not the event of the end of the year.
 
 | Stage | Field of the record | Not in the record |
 |---|---|---|
@@ -229,7 +229,7 @@ form: its section says which, and `PLAN.md` has the steps that bring each part t
 6. A growth forecast is permitted only after a test against measured growth. Publish the test with the forecast.
 7. A negative result is a valid result. Then the rule that exists stays.
 8. The unit and the moment. The fusion gives the unit: an alert, or a front of one look (section 11.26). An alert
-   is an event from its first detection, as it was at the moment (`issued.py`). It is a possible fire, not a
+   is an event from its first detection, as it was at the moment (`fusion/issued.py`). It is a possible fire, not a
    fire. The moments of an alert are its first detection, 30 minutes after it and 24 hours after it, from the
    time when CHISPA had that detection. The moment of a front is its look. A change of the fusion changes the
    units: fit each model again after it. An alert is a unit only if its first detection is in the region of
@@ -364,7 +364,7 @@ The command `chispa fuse --year` writes three tables.
 - `memberships`: one row for each detection: its event, the level of the event immediately after that detection,
   and the issued id: the event that the detection joined at its time.
 - `merges`: one row for each merge of two events: the time, the event that stops and the event that continues.
-  With the issued ids and the merges up to a time, `issued.py` gives the events as they were at that time.
+  With the issued ids and the merges up to a time, `fusion/issued.py` gives the events as they were at that time.
 
 The `memberships` table lets the evaluation ask: "When did an alert of a given level first have a detection at this place?"
 
@@ -747,7 +747,7 @@ The code of that test is not in the repository. `PLAN.md` has its numbers.
 
 ### 11.13 Advance, direction and speed
 
-Growth has no area (section 11.12). It has a distance. `growth.py` makes the steps of an event.
+Growth has no area (section 11.12). It has a distance. `fusion/growth.py` makes the steps of an event.
 The command `chispa growth --year` makes the table `growth_steps`.
 
 1. A pass is the VIIRS detections of one event from one satellite at one time (the pass gap of section 10.3).
@@ -1496,7 +1496,7 @@ model: for all alerts, and for the alerts with a new fire only.
 ### 11.26 Fronts and their answers
 
 The step of section 11.13 is one direction for one event. An event can hold many fires, and the step reads only the
-first satellite of a group of passes. A forecast needs a smaller unit, and an answer for it. `fronts.py` makes the
+first satellite of a group of passes. A forecast needs a smaller unit, and an answer for it. `fusion/fronts.py` makes the
 fronts, and `evaluation/fronts.py` gives each front its answers. The command `chispa fronts --year` makes the table
 `front_steps`. The owner agreed to this part on 2026-11-26.
 
@@ -1528,7 +1528,7 @@ fronts, and `evaluation/fronts.py` gives each front its answers. The command `ch
     of that moment. An event that a later merge absorbed had its own first alert, and it counts.
     At each delay after the alert (`config.py`), the event has a front if the newest look of its VIIRS pixels has a
     group of the minimum size. Only the pixels that the event had at that moment count: the pixels of its issued
-    ids of that moment (`issued.py`) that were available. An alert counts only if its longest delay ends in the year.
+    ids of that moment (`fusion/issued.py`) that were available. An alert counts only if its longest delay ends in the year.
 11. A look is complete when its last pixel was available. A front counts only if its look was complete before its
     first window starts. Thus the answer of a front is not older than a forecast from its complete look.
 12. `examined` says if GOES examined the place of a front at each time of a window, with no use of a later pixel.
@@ -1855,7 +1855,7 @@ the rows of the band, at 12 hours.
 `forecast_live.py` makes the forecast of section 11.28 for the fronts that burn now. The command
 `chispa forecast --live` gives it, and `chispa update` makes it for each new look. The event record has it
 (section 7.3): the owner agreed to that field on 2026-11-27.
-The modules of this path (`fronts.py`, `inputs/front_inputs.py`, `parts/forecast.py`, `forecast_live.py` and
+The modules of this path (`fusion/fronts.py`, `inputs/front_inputs.py`, `parts/forecast.py`, `forecast_live.py` and
 `forecast_files.py`) import no module of the evaluation: a test does a check of that. They load the saved
 trees, as an answer file loads each saved part. The rule is for the modules of the path:
 `cli.py` imports each command, and thus the evaluation also.
@@ -1900,7 +1900,7 @@ trees, as an answer file loads each saved part. The rule is for the modules of t
    If a layer or the weather is absent, it says so, and the next update does the step again.
 7. The field `forecast` of the event record is the forecast of the newest look that has a front of the event. It
    comes from the newest file of that look that was complete at or before the as-of time. A front is a front of
-   the event if one of its ids is an issued id of the event at that time (`issued.py`). The field has only the
+   the event if one of its ids is an issued id of the event at that time (`fusion/issued.py`). The field has only the
    windows that are open at the as-of time, and the minimum of a large growth that the file has.
    A front of 1 or 2 pixels has no sectors (section 11.30, statement 5).
 
@@ -2423,7 +2423,7 @@ front.
    detection of its event at that moment is a GOES detection.
 2. The answer of a row is yes if its event has a front at moment 24: 24 hours after its first detection was
    available (`config.py`). A front is a VIIRS pixel of FIRMS that was available then (section 11.26, rule 10).
-   An event keeps its alerts and their pixels (`issued.py`). Thus an event that got a front at a time before
+   An event keeps its alerts and their pixels (`fusion/issued.py`). Thus an event that got a front at a time before
    moment 24 has a front at moment 24: the two say the same.
 3. The inputs are those of section 11.22 at moment 0, without the ground that burned before. There are 30:
    the inputs of the detections and of the place, the first hours, and the weather.
@@ -2462,7 +2462,7 @@ number. The folders `data/risks`, `data/reaches` and `data/front_chances` keep t
 them. The answer file keeps these rules:
 
 1. An alert gets an answer at each of its two moments: 30 minutes and 24 hours after the time when CHISPA had its
-   first detection. The answer uses the event of the alert as it was at the moment (`issued.py`), with the
+   first detection. The answer uses the event of the alert as it was at the moment (`fusion/issued.py`), with the
    detections in the biome that were available then. An alert that is a part of an older event at the moment
    gets no answer: its file has the reason. An alert whose first detection is not in the biome is not a unit
    (section 7.4, rule 8), and it gets no file.
@@ -3117,7 +3117,7 @@ Read these rules before you write or change a tool. A test does a check of the r
 2. A tool has no logic. It does a check of its arguments, opens the store and calls a module that has the logic
    and its tests. If a tool needs a new calculation, write it in that module first.
 3. Each tool that reads events has an as-of time. It uses only detections with `available_at` at or before that time,
-   and the events as they were at that time (`issued.py`). Two tools give the same id for the same event at the same time.
+   and the events as they were at that time (`fusion/issued.py`). Two tools give the same id for the same event at the same time.
 4. A tool returns plain data with units in the names, times as UTC text and source names. A value that is absent is `None`.
 5. A tool gives no value that has no measure in `results/SUMMARY.md` or no rule in this document.
 6. A new tool, or a new field of the event record, needs the agreement of the owner. Ask before you add one.

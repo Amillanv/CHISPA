@@ -11,11 +11,9 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import config, fires
-from chispa.grid import pantanal_grid
-from chispa.models import Detection
-from chispa.sources import border, burnday, firms, goes, inpe, polls, scars
-from chispa.store import (
+from chispa import config
+from chispa.fusion import fires
+from chispa.fusion.store import (
     add_detections,
     add_fires,
     mark_stale,
@@ -23,6 +21,9 @@ from chispa.store import (
     read_log_sizes,
     save_log_size,
 )
+from chispa.grid import pantanal_grid
+from chispa.models import Detection
+from chispa.sources import border, burnday, firms, goes, inpe, polls, scars
 
 
 def build_store(raw_dir: Path, store_path: Path) -> dict[str, list[int]]:

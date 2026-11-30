@@ -11,13 +11,13 @@ from functools import partial
 from dotenv import load_dotenv
 
 from chispa import checks, config, engine, forecast_checks, watch
-from chispa.build import build_store
 from chispa.evaluation import forecast_weather, live_scores, scores
 from chispa.evaluation.report import write_summary, write_tables
 from chispa.evaluation.run import evaluate
+from chispa.fusion.build import build_store
+from chispa.fusion.store import open_store
 from chispa.service.web import server
 from chispa.sources import bucket, fetch, firms, live, scars
-from chispa.store import open_store
 
 # The commands that make results. A test year needs `--test-run` for them.
 RESULTS = ("evaluate", "burn", "candidates", "curve", "pixels", "advance", "images")

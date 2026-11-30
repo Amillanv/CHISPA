@@ -8,8 +8,8 @@ import pytest
 
 from chispa import answers, parts, pool
 from chispa.evaluation import live_scores
+from chispa.fusion.store import to_text
 from chispa.parts import confidence, reach, size
-from chispa.store import to_text
 
 T0 = datetime(2026, 11, 1, 12, tzinfo=UTC)
 # The saved part of now: its mark, and the base rate of the fit of each model.

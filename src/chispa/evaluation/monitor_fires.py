@@ -13,9 +13,10 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import config, fires
+from chispa import config
 from chispa.evaluation.inputs import fire_fields
 from chispa.evaluation.match import Fields
+from chispa.fusion import fires
 from chispa.grid import pantanal_grid
 from chispa.sources import border, burnday, monitor, scars
 
@@ -25,7 +26,7 @@ def monitor_fires(
 ) -> tuple[np.ndarray, Fields, int]:
     """Return the fire grid and the fires of one year from the Monitor map, and its last month.
 
-    The rule for a fire is that of the annual map (`fires.py`). The step needs some gigabytes
+    The rule for a fire is that of the annual map (`fusion/fires.py`). The step needs some gigabytes
     of memory and some minutes, thus its result is a file, as the fire grid of the annual map.
     With `last`, the map is as it was when that month came: it has no later month, and it has
     the burn days of the months before that month only. The burn day product comes

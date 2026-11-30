@@ -1,8 +1,8 @@
 """The answer of each front of one year, and the table of the answers.
 
-A front is the pixels of one look that are adjacent (`fronts.py`). This module gives each front
-its answer at 12 and at 24 hours: new ground, the front again with no new ground, a clear view
-with no fire, or not visible. "No detection" is not "no fire": the GOES mask says if a place
+A front is the pixels of one look that are adjacent (`fusion/fronts.py`). This module gives each
+front its answer at 12 and at 24 hours: new ground, the front again with no new ground, a clear
+view with no fire, or not visible. "No detection" is not "no fire": the GOES mask says if a place
 was visible at the time of a later look. `docs/method.md` section 11.26 gives the rules.
 """
 
@@ -14,8 +14,9 @@ from pathlib import Path
 import numpy as np
 from scipy.spatial import cKDTree
 
-from chispa import config, fronts, view
+from chispa import config
 from chispa.evaluation.report import percentile, share
+from chispa.fusion import fronts, view
 from chispa.grid import pantanal_grid
 from chispa.sources import border, goes
 

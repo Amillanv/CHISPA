@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 
 from chispa import config
-from chispa.fusion import LEVELS
+from chispa.fusion.fusion import LEVELS
 from chispa.grid import Grid
 from chispa.inputs import alert_assets, alert_detections, alert_layers, alert_moments
 

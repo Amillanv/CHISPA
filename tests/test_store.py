@@ -6,7 +6,7 @@ from datetime import timedelta
 
 import pytest
 
-from chispa.store import add_detections, open_store, read_detections
+from chispa.fusion.store import add_detections, open_store, read_detections
 from tests.test_models import GOOD, NOON
 
 

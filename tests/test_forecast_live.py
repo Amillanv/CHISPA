@@ -7,14 +7,15 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from chispa import forecast_live, fronts
+from chispa import forecast_live
 from chispa.evaluation import forecast_trees
+from chispa.fusion import fronts
+from chispa.fusion.store import open_store, to_text
 from chispa.grid import pantanal_grid
 from chispa.inputs import front_weather
 from chispa.inputs.front_inputs import Layers
 from chispa.parts import forecast as forecast_part
 from chispa.sources import openmeteo
-from chispa.store import open_store, to_text
 
 SAMPLE = Path(__file__).parent / "samples" / "openmeteo" / "two_cells.json"
 LAT, LON = -19.0, -57.0

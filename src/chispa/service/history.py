@@ -13,10 +13,10 @@ from pathlib import Path
 import numpy as np
 
 from chispa import config
-from chispa.fusion import LEVELS
-from chispa.issued import Replay
+from chispa.fusion.fusion import LEVELS
+from chispa.fusion.issued import Replay
+from chispa.fusion.store import to_text
 from chispa.sources import polls
-from chispa.store import to_text
 
 
 def rises(found: dict, event_id: int) -> np.ndarray:

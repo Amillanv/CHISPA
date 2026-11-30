@@ -14,10 +14,11 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa import config, fronts
+from chispa import config
 from chispa.evaluation.report import share
+from chispa.fusion import fronts
+from chispa.fusion.issued import Replay
 from chispa.grid import pantanal_grid
-from chispa.issued import Replay
 from chispa.sources import border
 
 # One row for each issued id of a year: the time when its first detection was available, the
@@ -61,7 +62,7 @@ def front_sizes(alerts: list[tuple], pixels: np.ndarray, merges: list[tuple]) ->
 
     An alert is (issued id, time in seconds). `pixels` has (issued id, observed, available, lat,
     lon) for each VIIRS pixel, in the sequence of the issued ids. At a moment, an event has the
-    pixels of its issued ids of that moment (`issued.py`) that were available.
+    pixels of its issued ids of that moment (`fusion/issued.py`) that were available.
     """
     delays = config.FRONT_ALERT_DELAYS_H
     replay, sizes = Replay(merges), np.zeros((len(alerts), len(delays)), dtype=int)

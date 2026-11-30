@@ -6,11 +6,11 @@ from datetime import date, timedelta
 import numpy as np
 
 from chispa import config
-from chispa.fusion import fuse
+from chispa.fusion.fusion import fuse
+from chispa.fusion.store import add_detections, open_store, read_detections, replace_fusion
 from chispa.grid import Grid
 from chispa.inputs import alert_assets, alert_detections, alert_inputs, alert_layers, alert_moments
 from chispa.sources import weather
-from chispa.store import add_detections, open_store, read_detections, replace_fusion
 from tests.test_fusion import KM, T0, VIIRS
 
 FIRST_ID = 2024 * 10_000_000

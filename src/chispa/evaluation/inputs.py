@@ -9,9 +9,9 @@ import numpy as np
 
 from chispa import config
 from chispa.evaluation.match import Fields
+from chispa.fusion.store import read_fires
 from chispa.inputs.alert_moments import SELECT, arrays
 from chispa.models import Fire
-from chispa.store import read_fires
 
 
 def load_detections(store: sqlite3.Connection, year: int) -> Fields:

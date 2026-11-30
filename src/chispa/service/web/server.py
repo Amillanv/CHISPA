@@ -15,9 +15,9 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from chispa import config
-from chispa.fusion import LEVELS
+from chispa.fusion.fusion import LEVELS
+from chispa.fusion.store import to_text
 from chispa.service import tools
-from chispa.store import to_text
 
 STATIC = (Path(__file__).parent / "static").resolve()
 JSON = "application/json; charset=utf-8"

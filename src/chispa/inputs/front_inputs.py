@@ -14,7 +14,8 @@ from pathlib import Path
 import numpy as np
 from scipy.spatial import cKDTree
 
-from chispa import config, fronts
+from chispa import config
+from chispa.fusion import fronts
 from chispa.grid import layer_grid
 from chispa.sources import burned, landcover, weather
 

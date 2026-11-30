@@ -13,9 +13,9 @@ from pathlib import Path
 
 from chispa import config
 from chispa.evaluation.report import read_stamps
+from chispa.fusion.store import to_text
 from chispa.service import record, region
 from chispa.sources import polls
-from chispa.store import to_text
 
 NEAR = """
 SELECT m.issued_id, d.lat, d.lon

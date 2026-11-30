@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 SRC = Path(__file__).parent.parent / "src" / "chispa"
-LIVE = ("fronts", "forecast_live", "forecast_files", "service/record")
+LIVE = ("fusion/fronts", "forecast_live", "forecast_files", "service/record")
 LIVE += ("config_hash", "answers", "pool", "sources/weather_fetch")
 # What a module of the folder `inputs` must not import: a model, a live step, the record or
 # the evaluation. A model imports the inputs, and not the other way.
@@ -20,7 +20,7 @@ SHARED, STEPS = ("earthengine", "polls", "arrival"), ("fetch", "live", "weather_
 # IFS stands in for ERA5-Land: its module writes the weather in the form of that source.
 SAME_FORM = {"openmeteo": {"weather"}}
 # What a part must not import: it reads rows only, and not the store, a source or the evaluation.
-NOT_FOR_A_PART = ("chispa.store", "chispa.sources", "chispa.evaluation", "sqlite3")
+NOT_FOR_A_PART = ("chispa.fusion", "chispa.sources", "chispa.evaluation", "sqlite3")
 
 
 def imports_of(path: Path) -> set[str]:
@@ -126,3 +126,13 @@ def test_a_source_imports_no_different_source_and_no_layer_above():
         others = {name[1] for name in used if name[0] == "sources" and len(name) > 1}
         others -= {path.stem, *SHARED, *SAME_FORM.get(path.stem, ())}
         assert not others or path.stem in STEPS, (path.name, sorted(others))
+
+
+def test_the_fusion_reads_detections_only_and_no_layer_above():
+    modules = sorted((SRC / "fusion").glob("*.py"))
+    assert len(modules) == 9
+    for path in modules:
+        used = {name.split(".")[1] for name in imports_of(path) if name.startswith("chispa.")}
+        # The module of the fusion rules reads no source, thus no burn scar.
+        below = {"config", "models"} if path.name == "fusion.py" else {"fusion", "sources", "grid"}
+        assert used <= below | {"config", "models"}, (path.name, sorted(used))

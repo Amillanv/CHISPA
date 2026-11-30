@@ -12,7 +12,8 @@ from datetime import UTC, datetime
 import numpy as np
 from scipy.spatial import cKDTree
 
-from chispa import config, fronts, growth
+from chispa import config
+from chispa.fusion import fronts, growth
 
 # The fields of a detection that the inputs read. `found` has one array for each of them:
 # the detections of the event of an alert at a moment.

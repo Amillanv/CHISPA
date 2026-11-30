@@ -1,17 +1,18 @@
 """The activity of a region in a window: the events and the detections of each time step.
 
-The dashboard shows how the activity changed before the as-of time, and when each sensor
-family gave detections. The unit of the event count is the event as it was at the as-of time
-(`issued.py`): the same event that `alerts_near` gives. An event counts in a step if one of its
-detections became available in that step, with the level after its newest detection of the step.
+The dashboard shows how the activity changed before the as-of time, and when each sensor family
+gave detections. The unit of the event count is the event as it was at the as-of time
+(`fusion/issued.py`): the same event that `alerts_near` gives. An event counts in a step if one of
+its detections became available in that step, with the level after its newest detection of the
+step.
 """
 
 import sqlite3
 from datetime import datetime, timedelta
 
-from chispa.fusion import LEVELS
+from chispa.fusion.fusion import LEVELS
+from chispa.fusion.store import to_text
 from chispa.service import record
-from chispa.store import to_text
 
 # A step number counts back from the as-of time: step 0 ends at the as-of time.
 BACK = "(? - CAST(strftime('%s', d.available_at) AS INTEGER)) / ?"

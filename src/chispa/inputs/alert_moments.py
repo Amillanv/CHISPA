@@ -1,13 +1,13 @@
 """The alerts of a span of time at their moments: what the row of an alert reads from the store.
 
-`alert_inputs.py` makes the row of an alert at a moment. This module reads the store for it,
-one time for a span of time: the detections in the region that CHISPA had, the merges, the
-first detection of each alert that is a unit, and the fire activity of each day. Then it gives
-the event of each alert as it was at each moment. An alert is an issued id: at a moment, its
-event holds the alerts that merged with it up to that moment, and not the alerts that merged
-later (`issued.py`). The pool reads a year as one span, and the live step reads the last days:
-the two use this one reader. It imports no model.
-`docs/method.md` section 7.4 gives the rules of a unit and of a moment.
+`alert_inputs.py` makes the row of an alert at a moment. This module reads the store for it, one
+time for a span of time: the detections in the region that CHISPA had, the merges, the first
+detection of each alert that is a unit, and the fire activity of each day. Then it gives the event
+of each alert as it was at each moment. An alert is an issued id: at a moment, its event holds the
+alerts that merged with it up to that moment, and not the alerts that merged later
+(`fusion/issued.py`). The pool reads a year as one span, and the live step reads the last days:
+the two use this one reader. It imports no model. `docs/method.md` section 7.4 gives the rules of
+a unit and of a moment.
 """
 
 import sqlite3
@@ -18,9 +18,9 @@ from datetime import UTC, datetime, timedelta
 import numpy as np
 
 from chispa import config
+from chispa.fusion.issued import Replay
+from chispa.fusion.store import to_text
 from chispa.inputs import alert_detections, alert_layers
-from chispa.issued import Replay
-from chispa.store import to_text
 
 SELECT = """
 SELECT d.source, d.sensor_family, m.level, d.platform, m.event_id,
