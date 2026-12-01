@@ -11,7 +11,7 @@ from chispa import cli
 from chispa.parts import fit as models
 from chispa.trust import model_commands
 from chispa.trust.independent import logistic, scores
-from chispa.trust.model_protocol import NOT_APPLICABLE, PASS, ProtocolError, read_protocol
+from chispa.trust.model_protocol import NOT_APPLICABLE, PASS, ProtocolError, read_protocol, selected
 from tests import model_cases as cases
 
 
@@ -134,3 +134,11 @@ def test_a_protocol_that_is_changed_or_not_valid_stops_the_check(tmp_path):
     del body["control"]["null_seed"]
     with pytest.raises(ProtocolError, match="null_seed"):
         read_protocol(path, cases.write_json(path, body))
+
+
+def test_the_conditions_of_a_rule_of_rows_on_paper():
+    pool = {"year": np.array([1.0, 1.0, 1.0, 1.0]), "hours": np.array([-2.0, 0.0, 3.0, np.nan])}
+    assert list(selected([{"column": "hours", "below": 0}], pool)) == [True, False, False, False]
+    assert list(selected([{"column": "hours", "at_least": 0}], pool)) == [False, True, True, False]
+    assert list(selected([{"column": "hours", "at_most": 0}], pool)) == [True, True, False, False]
+    assert list(selected([{"column": "hours", "present": False}], pool)) == [False] * 3 + [True]

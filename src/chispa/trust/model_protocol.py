@@ -7,7 +7,8 @@ the outcome, the values of the table of scores and the rule of the kind of an an
 gives the years, the decimals, the tolerances, the controls and the checks that do not apply.
 
 A rule of rows is a list of conditions on one pool column each, and each must be true:
-`{"column": c, "equals": x}`, `"at_least"`, `"at_most"`, or `{"column": c, "present": true}`.
+`{"column": c, "equals": x}`, `"at_least"`, `"at_most"`, `"below"` (strictly less), or
+`{"column": c, "present": true}`.
 An outcome is one such condition: 1 if it is true. This module reads files only. A file that is
 absent, that is not the approved file, or that is not valid stops the check.
 """
@@ -29,7 +30,7 @@ KINDS = {
     "data": "chispa data baseline",
     "approved": "chispa model-check report",
 }
-OPERATORS = ("equals", "at_least", "at_most", "present")
+OPERATORS = ("equals", "at_least", "at_most", "below", "present")
 SOURCES = ("model", "column", "logistic", "positional")  # Where the values of a row come from.
 LEVELLED = ("model", "positional")  # The values that are probabilities: they get a level.
 TOP = ("key", "years", "roles", "decimals", "percentage", "tolerances", "penalty")
@@ -157,6 +158,8 @@ def selected(rules: list[dict], pool: dict[str, np.ndarray]) -> np.ndarray:
                 found &= column == one["equals"]
             elif "at_least" in one:
                 found &= column >= one["at_least"]
+            elif "below" in one:
+                found &= column < one["below"]
             else:
                 found &= column <= one["at_most"]
     return found
