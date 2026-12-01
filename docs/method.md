@@ -302,7 +302,7 @@ form: its section says which, and `PLAN.md` has the steps that bring each part t
     | `answers/` | The step that makes the rows of now and saves what each part says | It imports no module of the evaluation: it loads the saved parts. |
     | `evaluation/` | The outcomes, the table of scores, the scores of the saved answers, the checks of the stages | Its fixed modules import no check. The five folders above never import it. |
     | `service/` | The event record, the tools, the dashboard and the watch | Only the command line imports it. |
-    | `trust/` | The checks of the data: the raw files against a manifest, the bucket and a provider copy | It reads the sources only and gets no file. It writes no file but one candidate manifest. Only the command line imports it. |
+    | `trust/` | The checks of the data: the raw files against a manifest, the bucket and a provider copy | It reads the sources only and gets no file. It writes no file but one candidate manifest. Only the command line imports it. Its folder `independent/` imports no CHISPA code. |
 
     New code has three places, and all other code is fixed: a new source is a module of `sources/`, a new input
     is a column of the row, and a new part is a module of `parts/`.

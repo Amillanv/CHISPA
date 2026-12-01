@@ -7,7 +7,8 @@ model, and they get no file from a source. `parts/`: a part reads rows only. `an
 the event record: the live paths do not import the evaluation. `evaluation/`: its fixed
 modules import no check and no table of the forecast. `service/`: only the command line
 imports it. `trust/`: it reads the sources only and gets no file. It writes no file, except the
-one candidate manifest of `chispa manifest`. Only the command line imports it."""
+one candidate manifest of `chispa manifest`. Only the command line imports it. Its folder
+`independent/` uses no CHISPA code."""
 
 import ast
 import subprocess
@@ -231,6 +232,21 @@ def test_the_checks_of_the_data_write_no_file_and_get_no_file():
     # The test sees the one permitted write: thus it can see a write of `path.open`.
     commands = writes_by_part((TRUST / "raw_commands.py").read_text())
     assert commands["run_manifest"] == {"open for a write (x)"}
+
+
+def test_an_independent_reader_uses_no_chispa_code():
+    # A relative import out of the folder, or an import by name at run time, is also a use.
+    readers = sorted((TRUST / "independent").rglob("*.py"))
+    assert readers
+    for path in readers:
+        used = {name for name in imports_of(path) if name.split(".")[0] == "chispa"}
+        for node in ast.walk(ast.parse(path.read_text())):
+            if isinstance(node, ast.ImportFrom) and node.level > 1:
+                used.add("." * node.level + (node.module or ""))
+            if isinstance(node, ast.Call):
+                name = getattr(node.func, "attr", getattr(node.func, "id", ""))
+                used |= {name} if name in ("import_module", "__import__") else set()
+        assert not used, (path.relative_to(SRC), sorted(used))
 
 
 def may_import_the_trust(path: Path) -> bool:
