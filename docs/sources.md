@@ -42,6 +42,8 @@ Checked 2026-11-19 with live requests.
 - The limit is 5000 transactions in 10 minutes.
 - The time field `acq_time` is UTC as a number with no leading zeros: `513` is 05:13.
 - VIIRS confidence is `l`, `n` or `h`. MODIS confidence is a percentage, 0 to 100.
+- An `frp` of -999 is no value: the parser stores none. 1 of the 6 rows of the GOES sample (`tests/samples/firms_GOES_NRT.csv`)
+  has it. The meaning of -999 is `UNVERIFIED`: no FIRMS page was checked. Found by the independent row reader, 2026-12-01.
 - The limits that make MODIS classes (30 and 80) come from memory of the MODIS user guide. `UNVERIFIED`
 - The pixel size is in the fields `scan` and `track`, in kilometres. We use it for the footprint.
 - The archive products are a substitute for the live products. The live detections can be a little different.
@@ -938,6 +940,8 @@ the laptop only; they stay outside the repository and are not changed.
 
 - `run_d.sh` runs `chispa verify --copy` with the code of the repository. On 2026-12-01 it made run 1 again after the
   move of the checks to `trust/`: each file had the same outcome and the same difference digest.
+- The parts B and D of `R1/direct_firms_inpe.py` (raw rows against the store) are now `trust/independent/rows.py`, with
+  no request to a provider and no CHISPA code. The original script stays in the record.
 - The scripts that import CHISPA need the code of their time: `R2/final/protocol_2.py` the commit `db59afe`, and
   `R2/review-2/protocol_d*.py` the commit `08ec8b4`. The move to `trust/` changed the path of their import. The
   direct readers import no CHISPA code.
