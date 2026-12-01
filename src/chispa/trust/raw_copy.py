@@ -13,11 +13,11 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
-from chispa.sources import raw_compare, raw_coverage, raw_files, raw_scope
-from chispa.sources import raw_manifest as files
-from chispa.sources.raw_files import CHECK_ERRORS, GROWING, LOG
-from chispa.sources.raw_manifest import Check, Finding
-from chispa.sources.raw_scope import (
+from chispa.trust import raw_compare, raw_coverage, raw_files, raw_scope
+from chispa.trust import raw_manifest as files
+from chispa.trust.raw_files import CHECK_ERRORS, GROWING, LOG
+from chispa.trust.raw_manifest import Check, Finding
+from chispa.trust.raw_scope import (
     EXACT,
     EXPLAINED,
     INCOMPLETE,

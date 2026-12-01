@@ -11,7 +11,7 @@ import stat
 import pytest
 
 from chispa import cli, config
-from chispa.sources import raw_check, raw_files, raw_manifest
+from chispa.trust import raw_check, raw_files, raw_manifest
 from tests.test_raw_files import DAY, T0, T1, T2, make_manifest, make_raw, write
 from tests.test_raw_files import mask_arrays as masks
 from tests.test_raw_files import mask_rows as rows

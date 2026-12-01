@@ -6,7 +6,8 @@ the sources only, and the fusion rules read detections only. `inputs/`: its modu
 model, and they get no file from a source. `parts/`: a part reads rows only. `answers/` and
 the event record: the live paths do not import the evaluation. `evaluation/`: its fixed
 modules import no check and no table of the forecast. `service/`: only the command line
-imports it."""
+imports it. `trust/`: it reads the sources only, writes no file and gets no file, and only the
+command line imports it."""
 
 import ast
 import subprocess
@@ -20,26 +21,14 @@ LIVE = ("fusion/fronts", "service/record", "config_hash", "sources/weather_fetch
 ABOVE = ("parts", "answers", "service", "evaluation", "engine", "cli")
 # The modules of `sources/` that are not one source: the client of Earth Engine, the poll log
 # and the estimate of an arrival, which the sources share, and the steps that start the sources.
-# `raw_commands` starts the check of the raw files and writes a candidate manifest.
-SHARED, STEPS = (
-    ("earthengine", "polls", "arrival"),
-    ("fetch", "live", "weather_fetch", "raw_commands"),
-)
-# The check of the raw files (`chispa verify`) reads the names and the forms of each source and
-# lists the bucket. It must write no file and get no file: a test below does a check of that.
-CHECKS = (
-    "raw_files",
-    "raw_manifest",
-    "raw_integrity",
-    "raw_check",
-    "raw_compare",
-    "raw_structures",
-    "raw_copy",
-    "raw_schema2",
-    "raw_bucket",
-    "raw_candidate",
-    "raw_coverage",
-    "raw_scope",
+SHARED, STEPS = (("earthengine", "polls", "arrival"), ("fetch", "live", "weather_fetch"))
+# The checks of the data (`chispa verify`) read the names and the forms of each source and list
+# the bucket. They must write no file and get no file: a test below does a check of that. A new
+# module of `trust/` gets this rule. Only `raw_commands` writes: one candidate manifest.
+CHECKS = sorted(
+    path.stem
+    for path in (SRC / "trust").glob("*.py")
+    if path.stem not in ("__init__", "raw_commands")
 )
 # What a module of the check must not call: a write, a removal, a change of a file, or a fetch.
 WRITES = {"write_text", "write_bytes", "unlink", "rename", "replace", "rmdir", "mkdir", "makedirs"}
@@ -158,7 +147,7 @@ def test_a_source_imports_no_different_source_and_no_layer_above():
         assert not above, (path.name, sorted(above))
         others = {name[1] for name in used if name[0] == "sources" and len(name) > 1}
         others -= {path.stem, *SHARED, *SAME_FORM.get(path.stem, ())}
-        assert not others or path.stem in STEPS + CHECKS, (path.name, sorted(others))
+        assert not others or path.stem in STEPS, (path.name, sorted(others))
 
 
 def writes_of(text: str) -> set[str]:
@@ -190,7 +179,7 @@ def imports_of_text(text: str) -> set[str]:
     return found
 
 
-def test_the_check_of_the_raw_files_writes_no_file_and_gets_no_file():
+def test_the_checks_of_the_data_write_no_file_and_get_no_file():
     # The check finds a write and a request, and not a read.
     assert writes_of("open(path, 'rb')\nos.open(path, os.O_RDONLY)\nfile.read()") == set()
     sample = "import requests\npath.write_text('x')\nos.open(p, os.O_WRONLY)\nopen(p, mode='a')"
@@ -199,9 +188,21 @@ def test_the_check_of_the_raw_files_writes_no_file_and_gets_no_file():
         "push",
         "download_year",
     }
+    assert len(CHECKS) >= 12
     for name in CHECKS:
-        path = SRC / "sources" / f"{name}.py"
+        path = SRC / "trust" / f"{name}.py"
         assert not writes_of(path.read_text()), (path.name, sorted(writes_of(path.read_text())))
+
+
+def test_the_trust_reads_the_sources_only_and_only_the_command_line_imports_it():
+    modules = sorted((SRC / "trust").glob("*.py"))
+    assert len(modules) >= 14
+    for path in modules:
+        used = {name.split(".")[1] for name in imports_of(path) if name.startswith("chispa.")}
+        assert used <= {"trust", "sources", "config"}, (path.name, sorted(used))
+    for path in sorted(SRC.rglob("*.py")):
+        used = {name for name in imports_of(path) if name.startswith("chispa.trust")}
+        assert not used or "trust" in path.parts or path.name == "cli.py", (path.name, sorted(used))
 
 
 def test_the_fusion_reads_detections_only_and_no_layer_above():

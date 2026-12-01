@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-from chispa.sources import raw_schema2
+from chispa.trust import raw_schema2
 
 HEX = re.compile(r"[0-9a-f]{64}")
 # The keys of a manifest of each schema. Schema 1 is the form of the first manifest.

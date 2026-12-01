@@ -14,7 +14,7 @@ from collections import Counter
 
 import numpy as np
 
-from chispa.sources import raw_files
+from chispa.trust import raw_files
 
 ROLES = ("immutable", "append-only", "growing", "mutable", "operational")
 # The role of each role of the family table. Our own records of the operation are operational.

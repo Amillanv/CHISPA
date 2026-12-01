@@ -393,7 +393,7 @@ Known errors of the ground truth:
 12. Do not use `--push` for a new source until the owner agrees. The owner agreed for each source that is in the bucket now.
 13. The store is a result. Do not edit it by hand. Change the parser or the raw files, then build again.
 14. The file `README.txt` in the bucket gives the terms of each source. Update it when a source is added.
-15. Each raw file is in one file family, with one role (`sources/raw_files.py`). The role says how a file can
+15. Each raw file is in one file family, with one role (`trust/raw_files.py`). The role says how a file can
     change after its first write, and what `chispa verify` wants ([contributing.md](contributing.md) section 14.5):
 
 | Role | How a file of the role changes | What the check wants |

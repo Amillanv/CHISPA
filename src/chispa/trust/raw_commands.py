@@ -11,8 +11,8 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
-from chispa.sources import raw_candidate, raw_check
-from chispa.sources.raw_manifest import ManifestError
+from chispa.trust import raw_candidate, raw_check
+from chispa.trust.raw_manifest import ManifestError
 
 # A candidate manifest must go in neither of these folders.
 REPOSITORY, TRUST = Path(__file__).resolve().parents[3], Path("/Library/CHISPA-trust")

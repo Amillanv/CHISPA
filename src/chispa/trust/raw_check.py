@@ -21,9 +21,10 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa.sources import openmeteo, raw_bucket, raw_copy, raw_files, raw_integrity, raw_scope
-from chispa.sources import raw_manifest as files
-from chispa.sources.raw_manifest import FAIL, INFO, REVIEW, Check, Finding
+from chispa.sources import openmeteo
+from chispa.trust import raw_bucket, raw_copy, raw_files, raw_integrity, raw_scope
+from chispa.trust import raw_manifest as files
+from chispa.trust.raw_manifest import FAIL, INFO, REVIEW, Check, Finding
 
 CODES = {INFO: 0, REVIEW: 3, FAIL: 4}
 AREAS = ("integrity", "structure", "consistency", "bucket", "copy")

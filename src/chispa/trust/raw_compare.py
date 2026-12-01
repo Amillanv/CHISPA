@@ -15,7 +15,7 @@ import zipfile
 from collections import Counter
 from collections.abc import Iterator
 
-from chispa.sources import raw_structures
+from chispa.trust import raw_structures
 
 # The fields that identify one row of a source. The first set that a header has is the key.
 KEYS = (

@@ -14,7 +14,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from chispa.sources import fetch, raw_files, weather
+from chispa.sources import fetch, weather
+from chispa.trust import raw_files
 
 DAY = "2026-11-29"
 T0, T1, T2 = (f"{DAY}T00:{minute}:00+00:00" for minute in ("00", "10", "20"))
