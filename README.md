@@ -79,7 +79,7 @@ venv/bin/chispa fuse --year 2023
 venv/bin/chispa evaluate --year 2023
 ```
 
-The command `build` downloads each raw file that is absent from `data/raw/`. The first run gets approximately 2.9 GB from the public bucket `gs://chispa_raw`. With `--offline` it uses only the local raw files. Then it makes the store, `data/chispa.sqlite`. This needs approximately 9.3 GB of memory and 7 minutes. The store is a result: `build` makes it again from the raw files each time.
+The command `build` downloads each raw file that is absent from `data/raw/`. The first run gets approximately 2.9 GB from the public bucket `gs://chispa_raw`. With `--offline` it uses only the local raw files. Then it makes the store, `data/chispa.sqlite`. This needs approximately 10 GB of memory and 7 minutes (2026-12-01: 9.8 GiB and 402 s for 2019 to 2026, `docs/sources.md` section 8.25). The store is a result: `build` makes it again from the raw files each time.
 
 The commands, in groups. `venv/bin/chispa --help` gives each of them.
 

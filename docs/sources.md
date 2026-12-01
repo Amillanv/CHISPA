@@ -44,6 +44,13 @@ Checked 2026-11-19 with live requests.
 - VIIRS confidence is `l`, `n` or `h`. MODIS confidence is a percentage, 0 to 100.
 - An `frp` of -999 is no value: the parser stores none. 1 of the 6 rows of the GOES sample (`tests/samples/firms_GOES_NRT.csv`)
   has it. The meaning of -999 is `UNVERIFIED`: no FIRMS page was checked. Found by the independent row reader, 2026-12-01.
+- The parser also stores no value for each other negative `frp`. The archive files of 2019 to 2026 have 1 such row:
+  MODIS Aqua, 2021-08-18 05:08 UTC, -17.0616, -58.3027, `frp` -1.3 (`firms/MODIS_SP/2021-08-14_5d.csv`). INPE gives the
+  same pixel with -1.3, and the INPE parser keeps it (section 8.3). The meaning of a negative FRP is `UNVERIFIED`.
+- A FIRMS file can have one row two times: the same satellite, time and position. In the archive files of 2019 to 2026,
+  4672 rows repeat a row of the same file: 4649 with the same FRP, 23 with another FRP (21 GOES-16 rows, 2 Suomi NPP
+  rows). Example: the GOES-16 scan of 2022-09-20 01:10 UTC at -21.118559, -58.94474 has the FRP 1057.13 and 52.7164.
+  The store keeps the first row of a key. The cause at FIRMS is `UNVERIFIED`. Found by the check of the store (8.25).
 - The limits that make MODIS classes (30 and 80) come from memory of the MODIS user guide. `UNVERIFIED`
 - The pixel size is in the fields `scan` and `track`, in kilometres. We use it for the footprint.
 - The archive products are a substitute for the live products. The live detections can be a little different.
@@ -142,6 +149,12 @@ Checked 2026-11-19 with live requests.
 - For the polar-orbit satellites, the INPE time and the FIRMS time of one pass differ by one or two minutes.
 - The store has 1 135 655 INPE detections for the Pantanal box in 2023 and 2024.
 - Some rows have positions with only two decimal places.
+- 12 rows in the box have a negative `frp`, -0.1 to -1.8: 1 MODIS row of 2021 and 11 VIIRS rows of August and
+  September 2024. The parser keeps the value, thus the store has 12 detections with a fire power below zero. The meaning
+  is `UNVERIFIED`. No event has its highest fire power from them.
+- A file can have one row two times, with the same satellite name: 504 rows in the box of the files of 2019 to 2026,
+  434 with the same FRP and 70 with another FRP. The store keeps the first row of a key. For 3 events the other row has
+  a higher FRP than the highest of the event: by 0.1, 0.07 and 0.26 MW. Found by the check of the store (8.25).
 - An INPE hotspot and a FIRMS hotspot from the same satellite pass are one observation, not two.
 
 Checked 2026-11-25 with live requests, for the years before 2023:
@@ -475,6 +488,10 @@ Checked 2026-11-21 at 20:13 UTC with live requests. The command `chispa poll` re
 - For 12 of 12 scans in two hours, the raw GOES-19 file was in the bucket 10 minutes after the start of its scan. The bucket gives this time for each file.
 - INPE has one CSV file for each 10 minutes in `focos/csv/10min/`. The file of 20:10 UTC was on the server at 20:10 UTC.
 - An INPE file of 10 minutes has only the fields `lat`, `lon`, `satelite` and `data` (the observation time, UTC). It has no FRP. It is for all of South America.
+- A file of 10 minutes with each row at 00:00 UTC has only the date in `data`: 86 of 86 rows of the kept file
+  `focos_10min_20261127_0020.csv.gz`. A file with rows of other times writes `00:00:00`. The logs have 10 such rows
+  (9 of 2026-11-21, 1 of 2026-11-24), and the parser reads each as 00:00 UTC. The cause at INPE is `UNVERIFIED`.
+  Checked 2026-12-01 with the kept files (8.25).
 - In 40 files, the satellites were NOAA-21, NOAA-20, GOES-19, AQUA, TERRA and MSG-03. The server keeps approximately 4 days of files.
 - The answer to a file request gives the publication time (`Last-Modified`). One sample: INPE published a NOAA-21 pass of 16:56 UTC at 20:20 UTC.
 - Thus two sources give a publication time that we can measure: raw GOES and the INPE files of 10 minutes. FIRMS gives none: we must record when we first see a row.
@@ -1033,3 +1050,53 @@ The direct comparisons, with seeded random selections (`direct-selection.json`, 
   The Earth Engine comparisons use Earth Engine on the two sides. Our GOES reader uses the same netCDF library.
 - Volume: the copies keep 4.4 GB. NOAA files read: approximately 115 GB for run 1 and 62 GB for run 2, estimates from
   the number of scans and the mean size of the 63 NOAA files of the direct comparison.
+
+### 8.25 The check of the store against a rebuild and the raw rows
+
+Checked 2026-12-01 with `chispa store-check` ([contributing.md](contributing.md) section 14.6), read only, under the
+write-denial sandbox. The record is `~/CHISPA-verification/20261201-sqlite/records/`: the policy files, written before
+each first run (`comparison-policy.md`, `comparison-policy-2.md`), each output, the corrections (`corrections.json`)
+and `phase2-report.md`.
+
+- The copies: a backup of the store with the SQLite API at 14:53:25 UTC, and a clone of `data/raw` and `data/fires`,
+  in 4 seconds with no change of the store or of `data/raw`. The backup has other bytes than the store, and the same
+  SQLite `.sha3sum --schema` (`47c31074...`). Each of the 51 live logs has the size that the store read. One file that
+  `build` reads changed after the build of 2026-11-25 06:26 UTC: a file restored with its manifest SHA-256.
+- `chispa verify --known` on the raw copy: integrity and structure pass; the 4 known GOES reviews; no unexpected finding.
+- The rebuild, with the code of `b6cde91`: `build --offline` in 402 s with 9.8 GiB of memory, and `fuse` for 2019 to
+  2026 in 266 s (the longest, 2024: 124 s and 1.3 GiB).
+- The store in use: SQLite `integrity_check` is "ok", the tables and indexes are those of `fusion/store.py`, no key
+  is repeated, each link between the tables holds, each event agrees with its members, and no year is stale. 12
+  detections have a fire power below zero (section 8.3).
+- The comparison of the store in use with the rebuild, by natural key and full content:
+
+| Table | Rows | Outcome |
+|---|---|---|
+| detections | 7 839 006 | LOGICAL MATCH: the same content; 5069 have another id |
+| memberships, events, alerts, merges | 7 839 006, 143 184, 230 418, 17 572 | EXACT MATCH, with the same event ids |
+| fires and the fire grids of 2019 to 2025 | 1 438 477 fires | EXACT MATCH, each pixel |
+| stale_years, schema | 0 rows, 15 objects | EXACT MATCH |
+| live_logs | 51 and 0 | UNEXPLAINED DIFFERENCE in the output: `build` records no log size (14.6). An operational table |
+
+- The raw rows against the store, each row of each file, with the readers of `trust/independent/`:
+
+| Family | Raw rows | Kept and agree | Repeated key | Not used, outside the box |
+|---|---|---|---|---|
+| FIRMS archive (3755 files) | 6 755 540 | 4 857 153, and 1 differs (section 8.1) | 4672: 4649 the same, 23 another FRP | 1 893 714 not used |
+| FIRMS live (29) | 1072 | 1072 | 0 | 0 |
+| INPE archive (50) | 37 532 947 | 2 825 960 | 504: 434 the same, 70 another FRP | 10 758 not used, 34 695 725 outside |
+| INPE live (11) | 2649 | 2648 | 0 | 1 not used |
+| NOAA gap fill (50), live (11) | 150 680, 1492 | each | 0 | 0 |
+
+- Each of the 4 858 226 FIRMS, 2 828 608 INPE and 152 172 NOAA detections has a raw row. Each kept row has the
+  time of availability of its rule: the estimate of an archive row, the publication rule of a live GOES or INPE row,
+  and the estimate of a live FIRMS row after a stop, from the poll logs.
+- The fires of 2019 to 2025, against the scar tiles, the burn days and the border: the numbers, the pixels, the
+  area (each of the 1 438 477 areas exactly equal), the month and the first and last burn day of each fire agree.
+  Of a seeded sample (seed 20261201) of 2000 fire pixels and 2000 burned pixels with no fire in each year, each is on
+  the correct side of the border. Not checked: the groups of cells and the fire of a pixel with no burn day (method 11.3).
+- The full run of the three areas: 451 s, 9.7 GiB of memory. Two runs gave the same report, byte for byte. The exit
+  code is 4: the negative FRP rows and the 1 FIRMS FRP difference are failures until the owner decides a rule for a
+  negative FRP.
+- Limits: the rebuild uses the same code as the store, thus it shows reproducibility, not correctness. The readers use
+  our reading of the provider documents. The FRP effect on the front inputs is not measured.
