@@ -10,9 +10,9 @@ module writes no file and approves nothing.
 import hashlib
 import io
 
-from chispa.sources import raw_check, raw_files, raw_schema2
-from chispa.sources import raw_manifest as files
-from chispa.sources.raw_manifest import FAIL, Check, ManifestError
+from chispa.trust import raw_check, raw_files, raw_schema2
+from chispa.trust import raw_manifest as files
+from chispa.trust.raw_manifest import FAIL, Check, ManifestError
 
 OUTSIDE = {"temporary": "a temporary file", "ignored": "no data", None: "no family"}
 

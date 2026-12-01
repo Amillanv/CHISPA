@@ -10,9 +10,9 @@ from collections import Counter
 
 import numpy as np
 
-from chispa.sources import raw_manifest as files
-from chispa.sources.raw_files import CHECK_ERRORS
-from chispa.sources.raw_manifest import REVIEW, Check, Finding
+from chispa.trust import raw_manifest as files
+from chispa.trust.raw_files import CHECK_ERRORS
+from chispa.trust.raw_manifest import REVIEW, Check, Finding
 
 PLACES = {
     (False, True): "data/raw",

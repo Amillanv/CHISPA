@@ -10,7 +10,7 @@ import json
 from collections import Counter
 
 from chispa.sources import bucket
-from chispa.sources.raw_manifest import (
+from chispa.trust.raw_manifest import (
     FAIL,
     INFO,
     REVIEW,

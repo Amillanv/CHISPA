@@ -11,7 +11,7 @@ import json
 import pytest
 
 from chispa import cli, config
-from chispa.sources import raw_candidate, raw_check, raw_schema2
+from chispa.trust import raw_candidate, raw_check, raw_schema2
 from tests.test_raw_check import MASK, at
 from tests.test_raw_copy import compare, make_pair, outcome
 from tests.test_raw_files import DAY, T0, T1, T2, make_manifest, make_raw, write

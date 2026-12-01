@@ -15,7 +15,7 @@ import numpy as np
 import pytest
 
 from chispa import cli, config
-from chispa.sources import raw_check, raw_scope
+from chispa.trust import raw_check, raw_scope
 from tests.test_raw_files import COLS as MASK_COLS
 from tests.test_raw_files import DAY, T0, T1, T2, make_manifest, make_raw, write
 from tests.test_raw_files import ROWS as MASK_ROWS

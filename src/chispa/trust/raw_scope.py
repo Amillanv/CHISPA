@@ -11,10 +11,10 @@ import json
 import re
 from datetime import datetime
 
-from chispa.sources import raw_compare, raw_structures
-from chispa.sources import raw_manifest as files
-from chispa.sources.raw_files import IGNORED, MUTABLE, TEMPORARY
-from chispa.sources.raw_manifest import FAIL, REVIEW
+from chispa.trust import raw_compare, raw_structures
+from chispa.trust import raw_manifest as files
+from chispa.trust.raw_files import IGNORED, MUTABLE, TEMPORARY
+from chispa.trust.raw_manifest import FAIL, REVIEW
 
 EXACT, LOGICAL, REVISION = "EXACT MATCH", "LOGICAL MATCH", "PROVIDER REVISION"
 UNEXPLAINED, INCOMPLETE, NOT_CHECKED = "UNEXPLAINED DIFFERENCE", "INCOMPLETE", "NOT CHECKED"

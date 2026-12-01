@@ -55,7 +55,7 @@ Use each term only with this meaning.
 | Manifest | A list of the raw files with the size and the SHA-256 of each, at one time. The owner approves it outside the repository. |
 | Anchored file | A raw file of the approved manifest. It must keep its SHA-256. A log must keep its anchored start. |
 | Unanchored file | A raw file that is not in the manifest. A check of its form is possible, but not a proof that it is correct. |
-| File family | The raw files of one name pattern, with one role: `sources/raw_files.py` and `docs/sources.md` section 8.7. |
+| File family | The raw files of one name pattern, with one role: `trust/raw_files.py` and `docs/sources.md` section 8.7. |
 | Provider copy | A second copy of raw files that the existing commands get again from the providers, in a folder outside the repository. |
 | Comparison outcome | The result for one file of a provider copy: EXACT MATCH, LOGICAL MATCH, PROVIDER REVISION, EXPLAINED LOCAL DIFFERENCE, UNEXPLAINED DIFFERENCE, INCOMPLETE or NOT CHECKED (`docs/contributing.md` section 14.5). |
 | Register of evidence | The list in a frozen protocol of the known differences of a provider copy: for each, the file, the SHA-256 of the exact difference, the cause, the evidence and the impact. |
@@ -302,6 +302,7 @@ form: its section says which, and `PLAN.md` has the steps that bring each part t
     | `answers/` | The step that makes the rows of now and saves what each part says | It imports no module of the evaluation: it loads the saved parts. |
     | `evaluation/` | The outcomes, the table of scores, the scores of the saved answers, the checks of the stages | Its fixed modules import no check. The five folders above never import it. |
     | `service/` | The event record, the tools, the dashboard and the watch | Only the command line imports it. |
+    | `trust/` | The checks of the data: the raw files against a manifest, the bucket and a provider copy | It reads the sources only and gets no file. It writes no file but one candidate manifest. Only the command line imports it. |
 
     New code has three places, and all other code is fixed: a new source is a module of `sources/`, a new input
     is a column of the row, and a new part is a module of `parts/`.

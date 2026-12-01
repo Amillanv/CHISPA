@@ -38,6 +38,7 @@ Each folder of `src/chispa/` is one layer with one rule, and a test does a check
 | `answers/` | Asks each part for its answer, and saves one file that never changes. | It imports no module of the evaluation. |
 | `evaluation/` | Makes the outcomes, one table of scores for the parts, and the score of the saved answers. | The layers above never import it. |
 | `service/` | Gives the event record, the tools and the dashboard. | Only the command line imports it. |
+| `trust/` | Does the checks of the data: the raw files against a manifest, the bucket and a provider copy (`chispa verify`). | It writes no file but one candidate manifest. Only the command line imports it. |
 
 **One form for each question.** A part answers a question of this form:
 

@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 import requests
 
-from chispa.sources import raw_bucket, raw_check
+from chispa.trust import raw_bucket, raw_check
 from tests.test_raw_check import FIRMS, MASK, at, check
 from tests.test_raw_files import DAY, T0, T1, T2, make_manifest, make_raw, write
 from tests.test_raw_files import mask_arrays as masks

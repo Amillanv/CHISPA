@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from chispa.sources import raw_candidate, raw_check
+from chispa.trust import raw_candidate, raw_check
 from tests.test_raw_check import MASK, at
 from tests.test_raw_copy import FIRMS, compare, make_pair, outcome
 from tests.test_raw_files import T0, T1, T2, make_raw, write
@@ -138,7 +138,7 @@ def test_9_a_repeated_scan_time_is_not_an_expected_scan(pair):
 
 
 def test_10_the_scope_fingerprint_is_of_the_bytes_that_the_check_read(pair, monkeypatch):
-    from chispa.sources import raw_copy
+    from chispa.trust import raw_copy
 
     read = raw_copy.files.read_bytes
     used = json.dumps(json.loads(pair[4].read_text()) | {"seed": 8}).encode()

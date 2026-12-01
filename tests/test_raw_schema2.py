@@ -10,8 +10,8 @@ import json
 import pytest
 
 from chispa import cli, config
-from chispa.sources import raw_candidate, raw_check, raw_commands
-from chispa.sources.raw_manifest import ManifestError
+from chispa.trust import raw_candidate, raw_check, raw_commands
+from chispa.trust.raw_manifest import ManifestError
 from tests.test_raw_check import FIRMS, MASK, POLLS, at
 from tests.test_raw_files import DAY, T0, T1, T2, make_manifest, make_raw, write
 from tests.test_raw_files import mask_arrays as masks

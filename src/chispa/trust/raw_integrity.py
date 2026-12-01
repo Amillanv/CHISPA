@@ -11,8 +11,9 @@ from collections import Counter
 from datetime import UTC, date, timedelta
 
 from chispa import config
-from chispa.sources import raw_files, raw_schema2, weather
-from chispa.sources.raw_files import (
+from chispa.sources import weather
+from chispa.trust import raw_files, raw_schema2
+from chispa.trust.raw_files import (
     CHECK_ERRORS,
     GROWING,
     IGNORED,
@@ -21,7 +22,7 @@ from chispa.sources.raw_files import (
     RETIRED,
     TEMPORARY,
 )
-from chispa.sources.raw_manifest import (
+from chispa.trust.raw_manifest import (
     FAIL,
     INFO,
     REVIEW,
