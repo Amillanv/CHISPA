@@ -47,10 +47,12 @@ Checked 2026-11-19 with live requests.
 - The parser also stores no value for each other negative `frp`. The archive files of 2019 to 2026 have 1 such row:
   MODIS Aqua, 2021-08-18 05:08 UTC, -17.0616, -58.3027, `frp` -1.3 (`firms/MODIS_SP/2021-08-14_5d.csv`). INPE gives the
   same pixel with -1.3, and the INPE parser keeps it (section 8.3). The meaning of a negative FRP is `UNVERIFIED`.
+  Rule 17 of section 8.7 gives the decision of the owner.
 - A FIRMS file can have one row two times: the same satellite, time and position. In the archive files of 2019 to 2026,
   4672 rows repeat a row of the same file: 4649 with the same FRP, 23 with another FRP (21 GOES-16 rows, 2 Suomi NPP
   rows). Example: the GOES-16 scan of 2022-09-20 01:10 UTC at -21.118559, -58.94474 has the FRP 1057.13 and 52.7164.
-  The store keeps the first row of a key. The cause at FIRMS is `UNVERIFIED`. Found by the check of the store (8.25).
+  The store keeps the first row of a key (rule 16 of section 8.7). The cause at FIRMS is `UNVERIFIED`. Found by the
+  check of the store (8.25).
 - The limits that make MODIS classes (30 and 80) come from memory of the MODIS user guide. `UNVERIFIED`
 - The pixel size is in the fields `scan` and `track`, in kilometres. We use it for the footprint.
 - The archive products are a substitute for the live products. The live detections can be a little different.
@@ -151,10 +153,11 @@ Checked 2026-11-19 with live requests.
 - Some rows have positions with only two decimal places.
 - 12 rows in the box have a negative `frp`, -0.1 to -1.8: 1 MODIS row of 2021 and 11 VIIRS rows of August and
   September 2024. The parser keeps the value, thus the store has 12 detections with a fire power below zero. The meaning
-  is `UNVERIFIED`. No event has its highest fire power from them.
+  is `UNVERIFIED`. No event has its highest fire power from them. Rule 17 of section 8.7: the store must keep none.
 - A file can have one row two times, with the same satellite name: 504 rows in the box of the files of 2019 to 2026,
-  434 with the same FRP and 70 with another FRP. The store keeps the first row of a key. For 3 events the other row has
-  a higher FRP than the highest of the event: by 0.1, 0.07 and 0.26 MW. Found by the check of the store (8.25).
+  434 with the same FRP and 70 with another FRP. The store keeps the first row of a key (rule 16 of section 8.7). For
+  3 events the other row has a higher FRP than the highest of the event: by 0.1, 0.07 and 0.26 MW. Found by the check
+  of the store (8.25).
 - An INPE hotspot and a FIRMS hotspot from the same satellite pass are one observation, not two.
 
 Checked 2026-11-25 with live requests, for the years before 2023:
@@ -425,6 +428,18 @@ Checked on 2026-12-01 with `chispa verify --bucket`: the bucket has 5003 raw obj
 and each has the size and the MD5 of its local file. The standard library of Python has no CRC32C, thus the check
 uses the MD5 only.
 
+16. The store keeps the first row of a key: source, platform, observation time and position. The sequence is that of
+    `chispa build`: the archive files of FIRMS, then of the NOAA gap fill, then of INPE, each family in path sequence,
+    then the live logs of FIRMS, NOAA and INPE in path sequence, and the rows of a file in their sequence. An update
+    reads the new rows of each live log that grew in the same sequence. A later row with the same key stays in its raw
+    file, and `chispa store-check --raw` reports it when a value differs ("repeated key, differs"). Owner decision,
+    2026-12-01: keep the first row; do not choose the highest value and do not make a new value. Limit: a key that two
+    live logs give at two updates keeps the row of the first update. The check of 2026-12-01 found no such key (8.25).
+17. A negative FRP is a measurement that is not available: the store must keep no value (NULL) for it. A zero is a
+    value. The raw file keeps the original value, and the detection stays. Owner decision, 2026-12-01, for FIRMS and
+    INPE. Not applied yet: the INPE parser keeps a negative value until the correction of `PLAN.md`, after the baseline
+    scientific reproduction. The FIRMS parser stores no value for each negative FRP now.
+
 ### 8.8 IBGE biome border
 
 Checked 2026-11-20 with a live request.
@@ -491,7 +506,9 @@ Checked 2026-11-21 at 20:13 UTC with live requests. The command `chispa poll` re
 - A file of 10 minutes with each row at 00:00 UTC has only the date in `data`: 86 of 86 rows of the kept file
   `focos_10min_20261127_0020.csv.gz`. A file with rows of other times writes `00:00:00`. The logs have 10 such rows
   (9 of 2026-11-21, 1 of 2026-11-24), and the parser reads each as 00:00 UTC. The cause at INPE is `UNVERIFIED`.
-  Checked 2026-12-01 with the kept files (8.25).
+  Checked 2026-12-01 with the kept files (8.25). Owner decision, 2026-12-01: the reading as 00:00 UTC is accepted for
+  this form, and no correction is necessary. The evidence is the kept file in `data/raw/live/inpe_files/` and in the
+  copy of the record; `tests/test_store_sources.py` has a row of this form.
 - In 40 files, the satellites were NOAA-21, NOAA-20, GOES-19, AQUA, TERRA and MSG-03. The server keeps approximately 4 days of files.
 - The answer to a file request gives the publication time (`Last-Modified`). One sample: INPE published a NOAA-21 pass of 16:56 UTC at 20:20 UTC.
 - Thus two sources give a publication time that we can measure: raw GOES and the INPE files of 10 minutes. FIRMS gives none: we must record when we first see a row.
@@ -1076,8 +1093,11 @@ and `phase2-report.md`.
 | memberships, events, alerts, merges | 7 839 006, 143 184, 230 418, 17 572 | EXACT MATCH, with the same event ids |
 | fires and the fire grids of 2019 to 2025 | 1 438 477 fires | EXACT MATCH, each pixel |
 | stale_years, schema | 0 rows, 15 objects | EXACT MATCH |
-| live_logs | 51 and 0 | UNEXPLAINED DIFFERENCE in the output: `build` records no log size (14.6). An operational table |
+| live_logs | 51 and 0 | UNEXPLAINED DIFFERENCE in the output, kept as it is. Owner decision: an explained operational difference |
 
+- The cause of the `live_logs` difference: `build` records no log size. Limit: after a build, the next `update` reads
+  each live log again. The store ignores each detection that it holds, and the marks of the years make their fusion
+  again. A cut log is then not seen against an earlier size: `chispa verify` does that check of the raw files.
 - The raw rows against the store, each row of each file, with the readers of `trust/independent/`:
 
 | Family | Raw rows | Kept and agree | Repeated key | Not used, outside the box |
@@ -1100,3 +1120,7 @@ and `phase2-report.md`.
   negative FRP.
 - Limits: the rebuild uses the same code as the store, thus it shows reproducibility, not correctness. The readers use
   our reading of the provider documents. The FRP effect on the front inputs is not measured.
+- The review of pull request 60 found 10 defects of the check, each corrected with a regression test. The check ran
+  again on the same copy and rebuild (`review-60/revalidation.json`, 443 s): each outcome, count and finding is the
+  same. Only the count of the schema objects (15 on each side) and the names of two fire checks changed, and the new
+  check of the merges of a joined event finds 0 rows in the two stores (`review-60/revalidation-diff.txt`).
