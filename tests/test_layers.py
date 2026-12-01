@@ -21,6 +21,15 @@ ABOVE = ("parts", "answers", "service", "evaluation", "engine", "cli")
 # The modules of `sources/` that are not one source: the client of Earth Engine, the poll log
 # and the estimate of an arrival, which the sources share, and the steps that start the sources.
 SHARED, STEPS = ("earthengine", "polls", "arrival"), ("fetch", "live", "weather_fetch")
+# The check of the raw files (`chispa verify`) reads the names and the forms of each source and
+# lists the bucket. It must write no file and get no file: a test below does a check of that.
+CHECKS = ("raw_files", "raw_manifest", "raw_integrity", "raw_check")
+# What a module of the check must not call: a write, a removal, a change of a file, or a fetch.
+WRITES = {"write_text", "write_bytes", "unlink", "rename", "replace", "rmdir", "mkdir", "makedirs"}
+WRITES |= {"remove", "removedirs", "rmtree", "truncate", "chmod", "chown", "utime", "symlink"}
+WRITES |= {"link", "touch", "mkfifo", "savez", "savez_compressed", "save", "copy", "copyfile"}
+WRITES |= {"move", "push", "pull", "upload", "has_day"}
+WRITE_FLAGS = {"O_WRONLY", "O_RDWR", "O_CREAT", "O_TRUNC", "O_APPEND"}
 # IFS stands in for ERA5-Land: its module writes the weather in the form of that source.
 SAME_FORM = {"openmeteo": {"weather"}}
 # What a part must not import: it reads rows only, and not the store, a source or the evaluation.
@@ -132,7 +141,50 @@ def test_a_source_imports_no_different_source_and_no_layer_above():
         assert not above, (path.name, sorted(above))
         others = {name[1] for name in used if name[0] == "sources" and len(name) > 1}
         others -= {path.stem, *SHARED, *SAME_FORM.get(path.stem, ())}
-        assert not others or path.stem in STEPS, (path.name, sorted(others))
+        assert not others or path.stem in STEPS + CHECKS, (path.name, sorted(others))
+
+
+def writes_of(text: str) -> set[str]:
+    """Return what a file does that can change a file or get data: the calls of a writer or a
+    download, a flag that opens a file for a write, an open mode for a write, and a request."""
+    found = set()
+    for node in ast.walk(ast.parse(text)):
+        if isinstance(node, ast.Call):
+            name = getattr(node.func, "attr", getattr(node.func, "id", ""))
+            if name in WRITES or name.startswith("download"):
+                found.add(name)
+            modes = [*node.args[1:2], *(word.value for word in node.keywords if word.arg == "mode")]
+            texts = [mode.value for mode in modes if isinstance(mode, ast.Constant)]
+            if name in ("open", "fdopen") and any(set(str(mode)) & set("wax+") for mode in texts):
+                found.add(f"{name} for a write")
+        if isinstance(node, ast.Attribute) and node.attr in WRITE_FLAGS:
+            found.add(node.attr)
+    return found | (imports_of_text(text) & {"requests", "ee", "urllib.request"})
+
+
+def imports_of_text(text: str) -> set[str]:
+    """Return each module that a text imports."""
+    found = set()
+    for node in ast.walk(ast.parse(text)):
+        if isinstance(node, ast.Import):
+            found |= {alias.name for alias in node.names}
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            found.add(node.module)
+    return found
+
+
+def test_the_check_of_the_raw_files_writes_no_file_and_gets_no_file():
+    # The check finds a write and a request, and not a read.
+    assert writes_of("open(path, 'rb')\nos.open(path, os.O_RDONLY)\nfile.read()") == set()
+    sample = "import requests\npath.write_text('x')\nos.open(p, os.O_WRONLY)\nopen(p, mode='a')"
+    assert writes_of(sample) == {"requests", "write_text", "O_WRONLY", "open for a write"}
+    assert writes_of("bucket.push(raw, files)\nweather.download_year(2026, p, raw)") == {
+        "push",
+        "download_year",
+    }
+    for name in CHECKS:
+        path = SRC / "sources" / f"{name}.py"
+        assert not writes_of(path.read_text()), (path.name, sorted(writes_of(path.read_text())))
 
 
 def test_the_fusion_reads_detections_only_and_no_layer_above():

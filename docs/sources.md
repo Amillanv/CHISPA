@@ -393,6 +393,22 @@ Known errors of the ground truth:
 12. Do not use `--push` for a new source until the owner agrees. The owner agreed for each source that is in the bucket now.
 13. The store is a result. Do not edit it by hand. Change the parser or the raw files, then build again.
 14. The file `README.txt` in the bucket gives the terms of each source. Update it when a source is added.
+15. Each raw file is in one file family, with one role (`sources/raw_files.py`). The role says how a file can
+    change after its first write, and what `chispa verify` wants ([contributing.md](contributing.md) section 14.5):
+
+| Role | How a file of the role changes | What the check wants |
+|---|---|---|
+| fixed | Written one time. | The SHA-256 of the manifest. |
+| log | A CSV log that gets rows only at its end (`polls.append_rows`). | The anchored start, and full rows after it. New rows for a day before the read-back of the poller go to a person. |
+| growing | A live mask file, written again as a whole with its old scans and a new scan (`live._add_mask`). | Schema 2: the anchored scans, with no change, at the start. Schema 1: a change goes to a person. |
+| mutable | The weather and the wind of the month in progress (`.npz.part`), written again on purpose. | No fingerprint. A weather part and a wind part with the same days, for the newest month. |
+| temporary | A write in progress, or a write that stopped. | A person examines it. |
+| retired | Written one time. No code writes or reads it now. | The SHA-256 of the manifest. A new file goes to a person. |
+| ignored | `.DS_Store`, a file of the operating system. | No check. |
+
+Checked on 2026-12-01 with `chispa verify --bucket`: the bucket has 5003 raw objects. Each has an MD5 and a CRC32C,
+and each has the size and the MD5 of its local file. The standard library of Python has no CRC32C, thus the check
+uses the MD5 only.
 
 ### 8.8 IBGE biome border
 

@@ -52,6 +52,10 @@ Use each term only with this meaning.
 | Brigade | A team that fights fires on the ground. |
 | Acknowledgment | The signal from a brigade that it received an alert. |
 | Burn conditions | The weather-based class for a planned burn: LOW, ELEVATED or EXTREME risk. |
+| Manifest | A list of the raw files with the size and the SHA-256 of each, at one time. The owner approves it outside the repository. |
+| Anchored file | A raw file of the approved manifest. It must keep its SHA-256. A log must keep its anchored start. |
+| Unanchored file | A raw file that is not in the manifest. A check of its form is possible, but not a proof that it is correct. |
+| File family | The raw files of one name pattern, with one role: `sources/raw_files.py` and `docs/sources.md` section 8.7. |
 
 ## 7. Stages and the event record
 
