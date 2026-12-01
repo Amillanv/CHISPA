@@ -5,8 +5,9 @@ Three results stay apart (`docs/contributing.md` 14.6). The reading of the code 
 events, alerts, merges and fires as the store: a difference is a failure of the agreement with the
 current code. The frozen written reading can differ where a written rule has two readings: such a
 difference is a rule finding for the owner, not a failure and not a pass. The variants measure
-the effect of an assumption: they are facts, not tests. The command opens the store for a read
-only, and it writes no file: the report goes to the screen.
+the effect of an assumption: they are facts, not tests. The command runs each task in sequence in
+its own process (CLAUDE.md: one process). It opens the store for a read only, and it writes no
+file: the report goes to the screen.
 """
 
 import argparse
@@ -14,7 +15,6 @@ import hashlib
 import json
 import sqlite3
 from collections import Counter
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from chispa.trust import fusion_events, fusion_fires, fusion_replay, fusion_times
@@ -25,10 +25,8 @@ from chispa.trust.store_commands import RESULTS
 from chispa.trust.store_tables import connect
 
 NOT_DONE = "The check of the fusion cannot run."
-WORKERS, FIRE_WORKERS = 6, 2  # Processes at one time: a year of fires needs some GB.
 GOES_DOUBLE_YEAR = 2025  # FIRMS gives GOES-16 and GOES-19 on 6 and 7 April 2025 (method 11.2).
 YEARS = "SELECT DISTINCT CAST(substr(available_at, 1, 4) AS INTEGER) FROM detections ORDER BY 1"
-SIZES = "SELECT substr(available_at, 1, 4), COUNT(*) FROM detections GROUP BY 1"
 FIRE_YEARS = "SELECT DISTINCT year FROM fires ORDER BY year"
 MEASURES = ("current", "written")  # The readings with a test; the other variants are measures.
 
@@ -60,16 +58,10 @@ def check(store: Path, raw: Path) -> dict:
     years = [year for (year,) in connection.execute(YEARS)]
     follow = fusion_times.followed(connection, raw)
     chosen = fusion_replay.samples(connection, years, follow["times before the publication"])
-    sizes = {int(year): count for year, count in connection.execute(SIZES)}
-    work = tasks(store, years, chosen["times"], follow["ids"], sizes)
-    with ProcessPoolExecutor(WORKERS) as pool:
-        done = list(pool.map(fusion_events.run, work))
-    fire_work = [
-        {"store": str(store), "raw": str(raw), "year": year}
-        for (year,) in connection.execute(FIRE_YEARS)
-    ]
-    with ProcessPoolExecutor(FIRE_WORKERS) as pool:
-        burned = list(pool.map(fusion_fires.run, fire_work))
+    done = [fusion_events.run(task) for task in tasks(store, years, chosen, follow["ids"])]
+    burned = []
+    for (year,) in connection.execute(FIRE_YEARS).fetchall():
+        burned.append(fusion_fires.run({"store": str(store), "raw": str(raw), "year": year}))
     report = {
         "store": _file(store),
         "raw": str(raw),
@@ -89,20 +81,21 @@ def check(store: Path, raw: Path) -> dict:
     return report | {"findings": findings, "code": code, "result": RESULTS[code]}
 
 
-def tasks(store: Path, years: list, chosen: dict, follow: dict, sizes: dict) -> list[dict]:
-    """Return one task for each variant and unit, the largest first."""
+def tasks(store: Path, years: list, chosen: dict, follow: dict) -> list[dict]:
+    """Return one task for each variant and unit. A store with no detection has no unit."""
     work = []
     for variant in fusion_events.VARIANTS:
         units = {"one_fusion": [years], "goes_one": [[GOES_DOUBLE_YEAR]]}.get(
             variant, [[year] for year in years]
         )
-        for unit in (one for one in units if set(one) <= set(years)):
+        for unit in (one for one in units if one and set(one) <= set(years)):
             task = {"store": str(store), "years": unit, "variant": variant}
             if variant == "current":
                 start, end = (fusion_replay.seconds(t) for t in fusion_replay.bounds(unit))
-                task |= {"times": fusion_replay.of_unit(chosen, start, end), "follow": follow}
+                times = fusion_replay.of_unit(chosen["times"], start, end)
+                task |= {"times": times, "follow": follow}
             work.append(task)
-    return sorted(work, key=lambda task: -sum(sizes.get(year, 0) for year in task["years"]))
+    return work
 
 
 def _variant(name: str) -> dict:
@@ -128,6 +121,9 @@ def _findings(report: dict) -> list[Finding]:
     """The failures of the reading of the code, the rule findings of the written reading, the
     failures of the replay and of the fires, and the measures as notes."""
     found, units = [], report["events"].get("current", {"units": {}})["units"]
+    if not units:
+        text = "NOT CHECKED: the store has no detection, thus no unit to replay"
+        found.append(Finding("events", "store", REVIEW, text))
     for name, variant in report["events"].items():
         for unit, result in variant["units"].items():
             agrees = units.get(unit, {}).get("outcome") == EXACT
@@ -135,8 +131,9 @@ def _findings(report: dict) -> list[Finding]:
     for year, result in report["fires"].items():
         found += _fire_findings(year, result)
     view = report["times"]["goes view"]
-    moved = view["scans available earlier than with the NOAA time (seconds)"]
-    text = f"{moved['scans']} live mask scans have another time than with the NOAA time (8.10)"
+    earlier = view["scans available earlier than with the NOAA time (seconds)"]["scans"]
+    later = view["scans available later than with the NOAA time (seconds)"]["scans"]
+    text = f"live mask scans: {earlier} earlier and {later} later than with the NOAA time (8.10)"
     found.append(Finding("times", "goes view", INFO, text))
     return found
 
@@ -163,9 +160,10 @@ def _event_findings(name: str, unit: str, result: dict, agrees: bool) -> list[Fi
             text = f"{one['times with a difference']} of {one['times']} {category} times differ"
             found.append(Finding("replay", unit, FAIL, text))
     for kind, one in sorted(result.get("followed", {}).items()):
+        raised = one["raised the level of an existing event"]
         text = f"{kind}: {one['started an event']} started an event, "
-        text += f"{one['raised an alert']} raised an alert, of {one['detections']} detections"
-        early = kind == fusion_times.EARLY and (one["started an event"] or one["raised an alert"])
+        text += f"{raised} raised the level of an existing event, of {one['detections']} detections"
+        early = kind == fusion_times.EARLY and (one["started an event"] or raised)
         found.append(Finding("times", unit, REVIEW if early else INFO, text))
     return found
 
@@ -199,7 +197,8 @@ def to_text(found: dict) -> str:
     lines = [
         "chispa fusion-check: a check of the fusion, the replay and the fires. It changes no file.",
         f"Store: {found['store']['path']} (SHA-256 {found['store']['sha256']})",
-        f"Replay sample: {found['sample']['distinct times']} times, seed {found['sample']['seed']}",
+        f"Replay sample: {found['sample']['distinct times compared']} times compared,"
+        f" seed {found['sample']['seed']}",
     ]
     for name, variant in found["events"].items():
         effect = variant["effect"]

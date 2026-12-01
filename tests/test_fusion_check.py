@@ -17,6 +17,7 @@ from chispa.models import Detection
 from chispa.trust.fusion_events import rules
 from chispa.trust.independent import events
 from chispa.trust.independent.events import CODE, WRITTEN, Fusion
+from tests.test_layers import SRC, imports_of
 
 T0 = int(datetime(2024, 8, 15, 5, 0, tzinfo=UTC).timestamp())
 H, M = 3600, 60
@@ -175,3 +176,12 @@ def test_the_reading_of_the_code_gives_the_fusion_of_the_code_on_random_detectio
     detections.sort(key=lambda row: row[4])
     same_as_code(detections)
     assert replay(detections, WRITTEN)["final"]  # The written reading runs on the same rows.
+
+
+def test_the_code_runs_in_one_process():
+    # CLAUDE.md: one process. A thread pool stays in the process; a process pool does not. The
+    # review of pull request 61 found a process pool in `trust/fusion_commands.py` (finding 8).
+    for path in sorted(SRC.rglob("*.py")):
+        used = {name for name in imports_of(path) if name.split(".")[0] == "multiprocessing"}
+        used |= {name for name in imports_of(path) if name.endswith("ProcessPoolExecutor")}
+        assert not used, (path.relative_to(SRC), sorted(used))

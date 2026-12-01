@@ -90,15 +90,17 @@ def goes_view(raw: Path) -> dict:
         ):
             if (before := _seconds(logged[scan]) - _seconds(time)) > 0:
                 early[name].append(before)
-    moved = [shift for shift in shifts if shift]  # Above 0: the view has the scan earlier.
+    earlier = [shift for shift in shifts if shift > 0]  # The view has the scan before the rule.
+    later = [-shift for shift in shifts if shift < 0]
     return {
         "scans with a live mask": len(scans),
         "scans with two masks": sum(len(saved) > 1 for saved in scans.values()),
         "scans with a live mask and no row of the mask log": len(set(scans) - set(logged)),
-        "scans of the mask log with no live mask: no look": _no_look(raw, set(logged) - set(scans)),
+        "logged scans with no live mask": _no_look(raw, set(logged) - set(scans)),
         "scans of no record between the first and the last scan of the log": _absent(logged, scans),
         "scans compared with the NOAA time": len(shifts),
-        "scans available earlier than with the NOAA time (seconds)": _spread(moved),
+        "scans available earlier than with the NOAA time (seconds)": _spread(earlier),
+        "scans available later than with the NOAA time (seconds)": _spread(later),
         "scans available before the NOAA publication (seconds before)": {
             name: _spread(found) | {"by 1 second": found.count(1)} for name, found in early.items()
         },
@@ -158,15 +160,19 @@ def _spread(values: list[int]) -> dict:
 
 
 def _no_look(raw: Path, absent: set[str]) -> dict:
-    """Count the logged scans with no live mask, and those that a recorded mask of the hour has:
-    a recorded scan in the same 10 minutes."""
+    """Count the logged scans with no live mask, those that a recorded mask of the hour has (a
+    recorded scan in the same 10 minutes), and those with no look: no mask of either kind."""
     days, recorded = {scan[:10] for scan in absent}, set()
     for path in sorted((raw / "goes_mask").glob("*/*.npz")):
         if path.stem in days:
             with np.load(path, allow_pickle=False) as data:
                 recorded |= {_slot(str(scan)) for scan in data["times"].tolist()}
     hourly = [scan for scan in absent if _slot(scan) in recorded]
-    return {"scans": len(absent), "with a recorded mask of the hour": len(hourly)}
+    return {
+        "scans": len(absent),
+        "with a recorded mask of the hour": len(hourly),
+        "with no look": len(absent) - len(hourly),
+    }
 
 
 def _slot(text: str) -> datetime:

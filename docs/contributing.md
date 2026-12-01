@@ -364,12 +364,14 @@ of `fusion/` or `sources/`. [method.md](method.md) section 10.5 has the readings
 7. Freeze the policy before the first run. It gives the reading of each rule with two readings, the replay sample
    and its seed, and the variants. Record its SHA-256 and the tree hash of the code.
 8. Run `venv/bin/chispa fusion-check SCRATCH/snapshot/data/chispa.sqlite --raw SCRATCH/snapshot/data/raw --json`
-   two times. The two outputs must have the same bytes.
+   two times. The two outputs must have the same bytes. The command runs in one process: on the copy of 2026-12-01 a
+   run took 1570 s and 10.4 GB at most.
 
 The report has five areas:
 
 - events: the reading of the code must give each membership, joined event, merge and alert of the store. It must
-  also give the families, passes and level of each event. A difference is a failure. The frozen written reading can
+  also give the families, passes and level of each event, and an event for each event row. A difference is a
+  failure. The frozen written reading can
   differ where a rule has two readings: that difference is a rule finding for the owner, a review. It is not a pass.
 - replay: at each sample time, the joined events and the merges at or before the time must give the groups and the
   levels of the second fusion. The sample has random times. It also has the second before, of and after some merges,

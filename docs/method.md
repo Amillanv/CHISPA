@@ -493,10 +493,14 @@ No result here says that a rule is scientifically correct: the match with the ma
 
 - The reading of the code gave the store. It gave each of the 7 839 006 memberships: the event, the joined event and
   the level after the detection. It gave each of the 17 572 merges and each of the 230 418 alerts. It gave the
-  families, the passes and the level of each of the 143 184 events. Thus each rule with one reading is implemented as
-  written.
-- The replay at a time. At each of 4756 sample times, the joined events and the merges at or before the time gave the
-  groups and the levels of the second fusion. No time had a difference. The sample (seed 20261202) has:
+  families, the passes and the level of each of the 143 184 events. Each event row of the store has an event of the
+  second fusion with its members. Thus, on this copy, these values agree with the rules that have one reading. The
+  check compares only these values. Phase 2 compared the count, the times, the box, the highest FRP, the centre and
+  the families of each event with its members ([sources.md](sources.md) 8.25). An agreement on one copy is not a
+  proof for other data.
+- The replay at a time. The check compared 4755 sample times. At each of them, the joined events and the merges at or
+  before the time gave the groups and the levels of the second fusion. No time had a difference. The sample (seed
+  20261202) has 4756 times: the second before 2019 has no unit. It has:
   - 200 random seconds of each year;
   - the second before, the second of and the second after each 100th merge, each 100th rise of an alert after the
     first, each of the 16 detections with a time before their publication, and each start of a year.
@@ -521,8 +525,8 @@ The measures of the assumptions, each against the 143 184 events of the store:
 | One fusion for each year | 17 detections became available in the year after their observation. One replay of all years gives 143 148 events: 29 events have detections of two years, and 7587 detections are in an event with other members. |
 | FIRMS and INPE rows of one pass are one item of evidence (13.2) | If each source counts its own passes, 37 674 events get another level and 59 437 another first alert time. |
 | GOES-16 and GOES-19 of 6 and 7 April 2025 are two platforms (known limit) | As one platform, 2 of the 10 157 events of 2025 have fewer passes, and their MEDIUM alert comes 10 and 50 minutes later. |
-| A late live row gets an estimate (9.2) | 2453 live rows have an estimated time. 97 of them started an event, and 148 raised an alert. A replay gives what a poller with no stop had, not what the live system had. |
-| The live times before a publication ([sources.md](sources.md) 8.10) | None of the 16 detections started an event or raised an alert. In the GOES view, 444 of the 1568 live mask scans are 5 to 124 seconds earlier than with the NOAA time (10 558 seconds in all). 30 logged scans have no mask: no look, not "no fire". |
+| A late live row gets an estimate (9.2) | 2453 live rows have an estimated time. At their time, as the alert was issued, 97 of them started an event and 64 raised the level of an existing event. A replay gives what a poller with no stop had, not what the live system had. |
+| The live times before a publication ([sources.md](sources.md) 8.10) | None of the 16 detections started an event or raised the level of an existing event. In the GOES view, 444 of the 1568 live mask scans are 5 to 124 seconds earlier than with the NOAA time (10 558 seconds in all), and none is later. 30 logged scans have no live mask. 5 of them have a recorded mask of the hour; the other 25 have no look, which is not a look with no fire. |
 
 Limits. The second implementation uses our reading of the method. Where the method gives no convention, it uses that
 of the code: the metres of one degree, the cell origin and whole seconds. A conformance is not a proof that a rule is

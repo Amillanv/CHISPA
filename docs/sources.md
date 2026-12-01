@@ -563,9 +563,11 @@ correct the files. `chispa verify` reports each defect, and it reports a new def
 - A correction of the times, not made: the view takes the publication time of a scan from the mask log, which has the
   NOAA time. No correction recovers a mask into the poller files.
 - Each of the 1550 saved live masks to 2026-12-01 has the counts of its mask-log row.
-- Checked 2026-12-01 with `chispa fusion-check` (method 10.5): 10 more mask scans of 2026-11-25 to 11-30 have a
-  first view 1 second before the NOAA time, the resolution of the two times. The mask file gives the scan of
-  2026-11-23 03:00 a first view of 03:10:00, and the mask log 03:11:20. The cause of this difference is not known.
+- Checked 2026-12-01: `chispa fusion-check` (method 10.5) counts 15 live mask scans with a first view before the NOAA
+  time. The record script `goes_early.py` (`~/CHISPA-verification/20261201-fusion/records/`, output
+  `goes-early.txt`) lists them. 10 are scans of 2026-11-25 to 11-30, 1 second before: the resolution of the two
+  times. The script also compares the first view of the mask file with that of the mask log. For the scan of
+  2026-11-23 03:00 the file has 03:10:00 and the log 03:11:20. The cause of this difference is not known.
 - Each of the 1827 rows in the box of the 1178 kept INPE files agrees with the log: the same text, the same number.
   INPE removed the files of the other 814 rows: a check of these rows against a source file is not possible.
 - Open: a stop between the mask-log row and the poll row still repeats a log row.

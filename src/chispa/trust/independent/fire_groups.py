@@ -105,7 +105,8 @@ def fill(fire: np.ndarray, scar: np.ndarray, reading: str) -> tuple[np.ndarray, 
     owner, chosen = pairs // top, pairs % top
     order = np.lexsort((chosen, sizes, owner))  # In each scar: the largest count, then fire.
     owner, chosen, sizes = owner[order], chosen[order], sizes[order]
-    end = np.append(owner[1:] != owner[:-1], True)
+    end = np.ones(len(owner), bool)  # The last pair of each scar; no pair if no pixel is dated.
+    end[:-1] = owner[1:] != owner[:-1]
     tie = np.zeros(len(owner), bool)
     tie[1:] = end[1:] & (owner[:-1] == owner[1:]) & (sizes[:-1] == sizes[1:])
     undated = np.flatnonzero(~known)

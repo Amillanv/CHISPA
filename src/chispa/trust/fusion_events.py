@@ -143,7 +143,7 @@ def compare(unit: dict, found: dict, store: dict) -> dict:
         {
             "detections": count,
             "detections in an event with other members": int(np.count_nonzero(~same)),
-            "events in the store": len(set(unit["event"]) - {NO_EVENT}),
+            "events in the store": len(store["events"]),
             "events of the second fusion": len(found["events"]),
             "events with the same members": len(event_of),
             "detections with another level after them": int(np.count_nonzero(levels)),
@@ -186,7 +186,9 @@ def _multiset(tally: Tally, name: str, store: list, mine: list) -> None:
 
 
 def _events(tally: Tally, store: dict, mine: dict, event_of: dict) -> dict:
-    """Compare the families, the passes and the level of each event with the same members."""
+    """Compare the families, the passes and the level of each event with the same members. Each
+    event row of the store must also have an event of the second fusion with its members: a row
+    with no member, or with other members, is a difference."""
     changed = Counter()
     for label, values in mine.items():
         have = store.get(event_of.get(label), (None, None, None))
@@ -195,7 +197,10 @@ def _events(tally: Tally, store: dict, mine: dict, event_of: dict) -> dict:
             fields = [name for name, a, b in zip(names, have, values, strict=True) if a != b]
             changed["events with the same members and another " + ", ".join(fields)] += 1
             tally.add("event: " + ", ".join(fields), [event_of[label], list(have), list(values)])
-    return dict(changed)
+    alone = sorted(set(store) - set(event_of.values()))
+    for number in alone:
+        tally.add("event: no event of the second fusion has its members", [number, *store[number]])
+    return dict(changed) | {"events of the store with no event of the same members": len(alone)}
 
 
 def _first_alerts(store: list, rises: list, event_of: dict) -> dict:
@@ -211,22 +216,26 @@ def _first_alerts(store: list, rises: list, event_of: dict) -> dict:
 
 
 def followed(unit: dict, found: dict, follow: dict) -> dict:
-    """Return what each followed detection did in the second fusion: it started an event, or its
-    detection raised the level of an alert."""
+    """Return what each followed detection did at its own time, as the alert was issued: it started
+    an event, or it raised the level of the existing event that it joined. A later merge does not
+    remove a rise: the event at the end can have had the level before."""
     index_of = {number: index for index, number in enumerate(unit["ids"])}
-    started, raised = set(found["creators"]), {row[5]: row[2] for row in found["rises"]}
+    started = set(found["creators"])
+    raised = {row[5]: row[2] for row in found["changes"] if row[5] not in started}
     report = {}
     for name, numbers in sorted(follow.items()):
         chosen = [index_of[number] for number in numbers if number in index_of]
         rows = [
             {"key": unit["keys"][index], "started an event": index in started}
-            | {"raised an alert to": events.LEVELS[raised[index]] if index in raised else None}
+            | {"raised its event to": events.LEVELS[raised[index]] if index in raised else None}
             for index in chosen
         ]
         report[name] = {
             "detections": len(rows),
             "started an event": sum(row["started an event"] for row in rows),
-            "raised an alert": sum(row["raised an alert to"] is not None for row in rows),
+            "raised the level of an existing event": sum(
+                row["raised its event to"] is not None for row in rows
+            ),
             "examples": rows[:20],
         }
     return report

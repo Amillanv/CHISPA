@@ -198,7 +198,8 @@ class Fusion:
 
     def result(self) -> dict:
         """Return the replay: for each detection its event at the end, its joined event and its
-        level after it, and the merges, the rises of each event, and each event at the end."""
+        level after it, and the merges, the level changes at their time, the rises of each event at
+        the end, and each event at the end."""
         final = [self.find(number) for number in range(len(self.parent))]
         return {
             "final": [final[number] for number in self.issued],
@@ -206,6 +207,7 @@ class Fusion:
             "levels": self.levels,
             "creators": self.creators,
             "merges": self.merges,
+            "changes": self.changes,  # Each level change of a joined event at its time, as issued.
             "rises": rises(self.changes, final),
             "events": {
                 number: (event.text(), event.pass_count(), event.level())

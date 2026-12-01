@@ -8,7 +8,6 @@ must be found. No test reads `data/`.
 
 import json
 import sqlite3
-from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import pytest
@@ -20,16 +19,17 @@ from chispa.fusion.store import add_detections, open_store
 from chispa.grid import Grid
 from chispa.sources import scars as code_scars
 from chispa.trust import (
-    fusion_commands,
     fusion_events,
     fusion_fires,
     fusion_replay,
     fusion_times,
 )
 from chispa.trust.independent import fire_groups, fires
+from chispa.trust.independent.events import CODE
 from chispa.trust.raw_scope import EXACT, UNEXPLAINED
-from chispa.trust.store_tables import connect
+from chispa.trust.store_tables import EVENT_FIELDS, connect
 from chispa.trust.store_tally import same_groups
+from tests.test_fusion_check import VIIRS, H, one, replay
 from tests.test_raw_files import npz_bytes, write
 from tests.test_store_check import DETECTIONS
 from tests.test_store_check import make_store as make_fused
@@ -37,6 +37,7 @@ from tests.test_store_sources import DAY, LIVE_GOES, make_fires, make_raw
 from tests.test_store_sources import make_store as make_built
 
 U = fire_groups.UNDEFINED
+EVENT_COLUMNS = ("id", *EVENT_FIELDS)
 
 
 def test_x11_to_x13_cells_join_at_a_corner_in_the_margin_and_not_across_the_grid_edge():
@@ -110,6 +111,37 @@ def test_a_fire_of_january_has_no_month_before_it(tmp_path, monkeypatch):
     assert found["code"]["pixels in a fire with other pixels"] == 0
 
 
+def test_a_year_with_no_dated_pixel_gives_one_fire_to_each_scar():
+    # Review of PR 61, finding 5: with no dated pixel, the scars have no owner.
+    labels, ties = fire_groups.fill(np.array([U, U, U]), np.array([4, 4, 5]), "code")
+    assert labels[0] == labels[1] != labels[2] and ties == {
+        "scars with a tie": 0,
+        "pixels of a tie": 0,
+    }
+
+
+def test_the_sample_reports_the_times_that_no_unit_compares(tmp_path):
+    # Review of PR 61, finding 1: the second before the first year has no unit.
+    found = fusion_replay.samples(connect(make_fused(tmp_path / "in_use")), [2024], [])
+    start = fusion_replay.seconds("2024-01-01T00:00:00+00:00")
+    assert found["selected times outside each unit"] == [start - 1]
+    assert found["distinct times compared"] == found["distinct times selected"] - 1
+
+
+def test_an_empty_store_is_not_checked_and_does_not_fail(tmp_path, capsys):
+    # Review of PR 61, finding 6: no detection, no unit.
+    path = tmp_path / "store" / "chispa.sqlite"
+    path.parent.mkdir()
+    open_store(path).close()
+    (tmp_path / "raw").mkdir()
+    with pytest.raises(SystemExit) as stop:
+        cli.main(["fusion-check", str(path), "--raw", str(tmp_path / "raw")])
+    assert (
+        stop.value.code == 3
+        and "NOT CHECKED: the store has no detection" in capsys.readouterr().out
+    )
+
+
 def current(path, times: dict) -> dict:
     task = {"store": str(path), "years": [2024], "variant": "current"}
     return fusion_events.run(task | {"times": times, "follow": {}})
@@ -139,12 +171,44 @@ def test_the_replay_agrees_and_a_merge_time_one_second_late_is_found(tmp_path):
     assert found["replay"]["merge"]["times with a difference"] == 1
 
 
+def test_an_event_row_with_no_member_is_a_difference(tmp_path):
+    # Review of PR 61, finding 3: the check read only the events of the second fusion.
+    path = make_fused(tmp_path / "in_use")
+    with sqlite3.connect(path) as store:
+        store.execute("INSERT INTO events SELECT 20249999999, " + ", ".join(EVENT_COLUMNS[1:])
+                      + " FROM events LIMIT 1")  # fmt: skip
+    found = current(path, {})
+    assert found["outcome"] == UNEXPLAINED
+    assert found["counts"]["event: no event of the second fusion has its members"] == 1
+    assert found["effect"]["events of the store with no event of the same members"] == 1
+
+
 def test_a_changed_level_of_a_membership_is_a_difference(tmp_path):
     path = make_fused(tmp_path / "in_use")
     with sqlite3.connect(path) as store:
         store.execute("UPDATE memberships SET level = 'HIGH' WHERE level = 'LOW'")
     found = current(path, {})
     assert found["outcome"] == UNEXPLAINED and "the level after a detection" in found["counts"]
+
+
+def test_a_rise_of_a_joined_event_counts_also_if_the_final_event_had_the_level_before():
+    # Review of PR 61, finding 4. Event 0 starts MEDIUM (a high confidence). Event 1 starts LOW,
+    # rises to MEDIUM with a second pass, then merges into event 0, which had MEDIUM before.
+    modis = ("modis", "AQUA", "firms")
+    detections = [one(VIIRS, 0, 3 * H, -17.5, high=True), one(VIIRS, 60, 3 * H + 1, -17.46)]
+    detections += [
+        one(VIIRS, 2400, 3 * H + 2, -17.46),
+        one(modis, 3000, 4 * H, -17.48, footprint=1000.0),
+    ]
+    found = replay(detections, CODE)
+    assert [row[5] for row in found["rises"]] == [
+        0,
+        3,
+    ]  # The rise of detection 2 is not at the end.
+    unit = {"ids": [10, 11, 12, 13], "keys": [("firms", "x", str(n), 0, 0) for n in range(4)]}
+    report = fusion_events.followed(unit, found, {"all": [10, 11, 12, 13]})["all"]
+    assert report["started an event"] == 2 and report["raised the level of an existing event"] == 2
+    assert report["examples"][2]["raised its event to"] == "MEDIUM"
 
 
 def test_a_live_row_seen_before_its_publication_is_followed(tmp_path):
@@ -172,8 +236,24 @@ def test_the_goes_view_time_of_a_file_with_no_noaa_time_and_a_scan_with_no_mask(
     assert moved == {"scans": 1, "least": 30, "most": 30, "sum": 30}
     before = found["scans available before the NOAA publication (seconds before)"]
     assert before["recorded first view"] == {"scans": 0, "by 1 second": 0}
-    no_look = found["scans of the mask log with no live mask: no look"]
-    assert no_look == {"scans": 1, "with a recorded mask of the hour": 1}
+    no_look = found["logged scans with no live mask"]
+    assert no_look == {"scans": 1, "with a recorded mask of the hour": 1, "with no look": 0}
+
+
+def test_a_scan_later_than_with_the_noaa_time_is_not_counted_as_earlier(tmp_path):
+    # Review of PR 61, finding 7. The file time 10:30:30 is 20 s after the NOAA time 10:30:10.
+    scan, seen = "2026-11-23T10:20:00+00:00", "2026-11-23T11:00:00+00:00"
+    arrays = {"times": np.array([scan]), "seen": np.array([seen])}
+    arrays["published"] = np.array(["2026-11-23T10:30:30+00:00"])
+    write(tmp_path, "live/goes_mask/2026/2026-11-23.npz", npz_bytes(**arrays))
+    log = f"observed_at,first_seen_at,published_at\r\n{scan},{seen},2026-11-23T10:30:10+00:00\r\n"
+    write(tmp_path, "live/goes_mask/2026-11-23.csv", log)
+    found = fusion_times.goes_view(tmp_path)
+    assert found["scans available earlier than with the NOAA time (seconds)"] == {"scans": 0}
+    later = found["scans available later than with the NOAA time (seconds)"]
+    assert later == {"scans": 1, "least": 20, "most": 20, "sum": 20}
+    no_look = found["logged scans with no live mask"]  # Review of PR 61, finding 9.
+    assert no_look == {"scans": 0, "with a recorded mask of the hour": 0, "with no look": 0}
 
 
 def test_the_command_passes_on_a_sound_store_and_fails_on_a_changed_fire(
@@ -184,7 +264,19 @@ def test_the_command_passes_on_a_sound_store_and_fails_on_a_changed_fire(
     add_detections(store, DETECTIONS)
     engine.fuse_year(store, 2024)
     store.close()
-    monkeypatch.setattr(fusion_commands, "ProcessPoolExecutor", ThreadPoolExecutor)
+    with pytest.raises(SystemExit) as stop:  # The path that ships: each task in this process.
+        cli.main(["fusion-check", str(path), "--raw", str(raw), "--json"])
+    report = json.loads(capsys.readouterr().out)
+    assert stop.value.code == 0, report["findings"]
+    with sqlite3.connect(path) as changed:  # Review of PR 61, finding 3: an event with no member.
+        changed.execute("INSERT INTO events SELECT 20249999999, " + ", ".join(EVENT_COLUMNS[1:])
+                        + " FROM events LIMIT 1")  # fmt: skip
+    with pytest.raises(SystemExit) as stop:
+        cli.main(["fusion-check", str(path), "--raw", str(raw)])
+    out = capsys.readouterr().out
+    assert stop.value.code == 4 and "no event of the second fusion has its members" in out
+    with sqlite3.connect(path) as changed:
+        changed.execute("DELETE FROM events WHERE id = 20249999999")
     with pytest.raises(SystemExit) as stop:
         cli.main(["fusion-check", str(path), "--raw", str(raw), "--json"])
     report = json.loads(capsys.readouterr().out)

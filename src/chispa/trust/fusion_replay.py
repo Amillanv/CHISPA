@@ -15,7 +15,7 @@ event, each followed detection with a time before its publication, and the start
 
 import random
 from bisect import bisect_right
-from datetime import datetime
+from datetime import UTC, datetime
 
 import numpy as np
 
@@ -51,13 +51,20 @@ def samples(store, years: list[int], early: list[int]) -> dict:
     chosen["discrepancy"] = _around(early)
     chosen["year start"] = _around([seconds(bounds([year])[0]) for year in years])
     counts = {name: len(set(times)) for name, times in chosen.items()}
-    total = len(set().union(*chosen.values()))
+    selected = set().union(*chosen.values())
+    outside = sorted(time for time in selected if _year(time) not in years)  # No unit replays them.
     return {"times": chosen, "population of the random times": population, "seed": SEED} | {
         "distinct times of each category": counts,
-        "distinct times": total,
+        "distinct times selected": len(selected),
+        "distinct times compared": len(selected) - len(outside),
+        "selected times outside each unit": outside,
         "merges": len(merges),
         "rises after the first alert": len(later),
     }
+
+
+def _year(time: int) -> int:
+    return datetime.fromtimestamp(time, UTC).year
 
 
 def seconds(text: str) -> int:
