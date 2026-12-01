@@ -489,6 +489,35 @@ Checked 2026-11-24 from 20:15 to 21:00 UTC with live requests.
 - The rules of the poller from 2026-11-24. A pass asks FIRMS for 5 days. It reads each GOES scan and each INPE file of the last 4 days that no pass read (`config.LIVE_LOOKBACK`). It keeps each INPE file in full in `live/inpe_files/`, with its publication time: the logs have only the rows in the Pantanal box. What a stop of the poller can lose is different for each source. GOES: a pass reads back to the newest scan that a pass read, and the bucket keeps each file. Thus a stop of each length gets its scans. The exception is a file that comes to the bucket out of sequence before a stop of more than 4 days. FIRMS: a live request has no start date, and it asks for the day of the request and the 4 days before it. Thus after a stop of 3 days or less, a request still asks for each day of the stop. We did not check that FIRMS then gives each row of those days. INPE: the oldest file was 3.8 days old, thus a stop of more than 3 days can lose files. The option `--since` of `chispa poll` changes the read-back of GOES and INPE, not the FIRMS request. A pass does not read back to before `config.LIVE_START`. The last row of a pass in the poll log says that the pass read each source: a pass with no such row stopped in the middle. The first pass with a last row started at 22:46 UTC on 2026-11-24. Each of the 10 passes from 22:06 to 22:45 UTC of that day, which wrote their rows one at a time with no last row, has its three FIRMS rows and ended. A pass reads FIRMS, then INPE, then GOES: INPE removes its files, and the bucket keeps each scan.
 - The memory of one pass, as `/usr/bin/time -l venv/bin/chispa poll` gives it (maximum resident set size): 0.1 GB for a pass that read 3 scans, with the fixed window of the box. With a search of the window in the full grid it was 3.4 GB.
 
+Checked 2026-12-01, read only, with the live logs, the poll logs and the git history: the acquisition defects of
+2026-11-21 to 2026-11-24. The poller code changed each day in that period. The logs keep each defect: do not
+correct the files. `chispa verify` reports each defect, and it reports a new defect of the same kind in the same way.
+
+| Defect | Cause | Observations |
+|---|---|---|
+| A mask-log row and no mask | Passes from 2026-11-23 01:25 to 03:01 UTC wrote the mask log (commit `e61e8fd`) but no mask file. The mask file came with commit `2b7e7f6`: its first mask is the scan of 03:00. The read-back of 2026-11-24 21:20 UTC does not read a scan with an "ok" poll row. | 30 scans, 2026-11-22 22:00 to 2026-11-23 02:50 UTC: 12 in the file of 11-22, 18 in that of 11-23 |
+| No mask and no mask-log row | The first passes, 2026-11-21 20:35 to 21:09 UTC, came before the mask log. Each poll row of these scans has 0 new rows. | 24 scans, 2026-11-21 17:00 to 20:50 UTC, with no fire pixel in the box |
+| One scan 4 times in the mask log | The code of commit `8d2318b` read the array `seen` from a mask file with no such array, and the pass stopped after the log row. A pass then wrote its poll rows only at its end. Thus each next pass read the scan again. Commit `150c83c` corrected the read. | The scan of 2026-11-23 03:10, first views 03:56:07, 04:01:12, 04:06:16 and 05:00:37 UTC |
+| One scan 2 times in the mask log and in the mask file | A pass stopped after its writes and before its poll rows. The cause of the stop is not known. A pass 21 seconds later read the scan again. The guard against a scan that is in the mask file came with commit `110af2c` (2026-11-24). | The scan of 2026-11-23 20:50, first views 21:10:56 and 21:11:17 UTC, two masks with the same bytes |
+| Estimated publication times in a mask file | The array `published` came with commit `a7dbf7a` (2026-11-24 22:12 UTC). For the scans that a file had before it, the writer used the scan start plus 10 minutes. The files of 2026-11-20 to 11-23 have no such array: the GOES view uses the same estimate. | 132 scans of 2026-11-24, 00:00 to 21:50 UTC. The NOAA time is later: a check of 2026-12-01 found it in each of the 132 |
+| INPE log rows with no kept file | Passes before the kept files (commit `cf47a07`, 2026-11-24). On 2026-11-24 the day list has no file from 17:10 to 21:10 UTC, but passes from 20:20 to 21:12 UTC wrote 251 rows. | 583 rows: 8 of 11-21, 22 of 11-22, 553 of 11-24 |
+
+- The store, the events, the inputs, the answers and the evaluation do not change. The store reads the fire-pixel
+  logs, not the masks and not the mask log. The 30 scans give 14 detections from `live/goes/`. The 2 repeated scans
+  have no fire pixel.
+- No input, part, answer or evaluation module reads the live masks. The forecast score reads them only for its
+  windows, from 2026-11-27.
+- The GOES view of the event record (`fusion/view.py`) has no look for 25 of the 30 scans. The recorded masks of each
+  hour give the other 5. A view of these times shows no look, not "no fire". A repeated scan counts one time.
+- The masks are not recovered into the files of the poller: the files keep what the poller had at that time. The 54
+  scans are cases for the check against the provider (section 8.24).
+- The GOES view uses the publication time only if the first view is more than 15 minutes after it (`sources/arrival.py`).
+  For 37 of the 132 scans of 2026-11-24 the estimate makes a scan available 5 to 74 seconds earlier.
+- Each of the 1550 saved live masks to 2026-12-01 has the counts of its mask-log row.
+- Each of the 1827 rows in the box of the 1178 kept INPE files agrees with the log: the same text, the same number.
+  INPE removed the files of the other 583 rows: a check of these rows against a source file is not possible.
+- Open: a stop between the mask-log row and the poll row still repeats a log row.
+
 ### 8.11 Sentinel-2 images
 
 Checked 2026-11-22 with live requests to Earth Engine.
