@@ -1,6 +1,7 @@
 """The two commands of the trust of the raw files: `chispa verify` and `chispa manifest`.
 
-`verify` does the check and changes no file. `manifest` writes one candidate manifest of schema 2
+`verify` does the check and changes no file. With `--known` it marks the findings that a person
+examined (`raw_known.py`). `manifest` writes one candidate manifest of schema 2
 to a new file outside the repository and the trust folder: a person reviews it, and only a
 person installs and approves it.
 """
@@ -11,7 +12,7 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
-from chispa.trust import raw_candidate, raw_check
+from chispa.trust import raw_candidate, raw_check, raw_known
 from chispa.trust.raw_manifest import ManifestError
 
 # A candidate manifest must go in neither of these folders.
@@ -27,6 +28,8 @@ def add_commands(commands: argparse._SubParsersAction) -> None:
     trust.add_argument("--json", action="store_true", help="Give the report as JSON.")
     trust.add_argument("--copy", type=Path, help="The raw folder of a copy from the providers.")
     trust.add_argument("--scope", type=Path, help="The scope of the copy, written before it.")
+    known = "A frozen file of the findings that a person examined, each with its evidence."
+    trust.add_argument("--known", type=Path, help=known)
     nominee = commands.add_parser("manifest", help="Write a candidate manifest of schema 2.")
     nominee.add_argument("--parent", type=Path, required=True, help="The approved manifest.")
     nominee.add_argument("--sha256", required=True, help="The SHA-256 of its approval record.")
@@ -47,14 +50,23 @@ def run_verify(chosen: argparse.Namespace, raw_dir: Path) -> None:
     The code is 0 for a pass, 3 for a check that is not complete or a finding to examine, 4 for
     a failure, and 1 if the check cannot run. The check changes no file. With `--copy`, an
     unexplained difference is a failure, and a provider revision or an incomplete file is 3.
+    With `--known`, each finding to act on is known or unexpected; the code does not change.
     """
     if (chosen.copy is None) != (chosen.scope is None):
         raise SystemExit("Give --copy and --scope together.")
+    try:
+        known = raw_known.read_known(chosen.known) if chosen.known else None
+    except ManifestError as error:
+        raise SystemExit(f"{raw_check.NOT_DONE} {error}") from None
     copy = None if chosen.copy is None else (chosen.copy, chosen.scope)
     found = raw_check.run(raw_dir, chosen.manifest, chosen.sha256, chosen.bucket, copy)
     if isinstance(found, str):
         raise SystemExit(found)
-    print(raw_check.to_json(found) if chosen.json else raw_check.to_text(found))
+    found = raw_known.mark(found, known) if known else found
+    if chosen.json:
+        print(raw_check.to_json(found))
+    else:
+        print("\n".join([raw_check.to_text(found), *(raw_known.to_text(found) if known else [])]))
     raise SystemExit(found["code"])
 
 

@@ -240,6 +240,11 @@ venv/bin/chispa verify --manifest PATH/raw-UTC.json --sha256 SHA256-OF-THE-APPRO
   - 3: no failure, but a check is not complete, or a person must examine a finding.
   - 4: a failure.
   - 1: the check cannot run, for example a manifest with a different SHA-256.
+- `--known FILE` marks each finding that a person examined. The file is a JSON object with the list `known`: for each
+  finding its exact `area`, `path`, `level` (review or fail) and `text`, and its `evidence`. A finding with another
+  text, even another count, is unexpected. The report keeps each finding, marks it with its evidence or as
+  unexpected, and gives the count of unexpected findings. The exit code does not change: a known failure is still
+  4, and a known review is still 3. A listed finding that the check does not find is a review: the files changed.
 - A new baseline is a new manifest file with a new name, beside the older files. Do not replace or delete an
   older manifest. A manifest of schema 1 has no scans: with it, a changed live mask file cannot pass.
 - On 2026-12-01 the check of 10299 files (4.6 GB) took 4.9 seconds on the laptop, and 10.0 seconds with
