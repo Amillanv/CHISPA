@@ -137,14 +137,20 @@ def _growing(
         text = f"the scans cannot be read: {type(error).__name__}"
         return "not read", found + [Finding("integrity", name, REVIEW, text)]
     changes = raw_schema2.scan_changes(old, now)
-    other = [n for n, a in entry["arrays"].items() if arrays.get(n, {}).get("dtype") != a["dtype"]]
+    # A scan keeps its type and its dimensions: the same bytes in another shape are other pixels.
+    other = [
+        n
+        for n, a in entry["arrays"].items()
+        if arrays.get(n, {}).get("dtype") != a["dtype"]
+        or arrays.get(n, {}).get("shape", [None])[1:] != a["shape"][1:]
+    ]
     again = changes.pop("duplicated_after", [])
     if again:  # The anchored scans are the same: a repeat after them is for a person.
         text = f"anchored scans again after the anchored scans (duplicated): {again}"
         found.append(Finding("integrity", name, REVIEW, text))
     if changes or other:
         text = f"the anchored scans changed: {json.dumps(changes, sort_keys=True)}"
-        text += f"; arrays with another type or absent: {other}" if other else ""
+        text += f"; arrays with another type or shape, or absent: {other}" if other else ""
         return "rewritten", found + [Finding("integrity", name, FAIL, text)]
     text = f"{len(now) - len(old)} scans after the anchored scans: unanchored"
     return "start kept", found + [Finding("integrity", name, INFO, text)]

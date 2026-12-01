@@ -32,6 +32,15 @@ SCOPE = [
 ]  # No years: each.
 SCOPE += [{"source": "weather", "years": [2026]}, {"source": "inpe", "years": [2024]}]
 SCOPE += [{"source": "border", "years": None}]
+# An explicit expected inventory for each unit of the scope; a test adds its own expected files.
+EXPECTED = [
+    {"unit": "firms/2024", "files": [FIRMS]},
+    {"unit": "poll/2026", "files": [f"live/goes_mask/{DAY}.csv"]},
+    {"unit": "poll/2026 masks", "files": [MASK]},
+    {"unit": "weather/2026", "files": ["weather/2026/10.npz", "wind/2026/10.npz"]},
+    {"unit": "inpe/2024", "files": []},
+    {"unit": "border/all", "files": []},
+]
 RETRIEVED = 1_796_083_200  # 2026-12-01 00:00 UTC: the copy was made after each day of the files.
 
 
@@ -47,6 +56,7 @@ def make_pair(tmp_path) -> tuple:
         write(folder, FIRMS, HEADER + "\n".join(ROWS))
     manifest, fingerprint = make_manifest(root, tmp_path / "trust")
     frozen = {"made_at": "x", "seed": 7, "units": SCOPE, "protocol": raw_copy.protocol()}
+    frozen["expected"] = EXPECTED
     scope = write(tmp_path, "scope.json", json.dumps(frozen))
     return root, copy, manifest, fingerprint, scope
 

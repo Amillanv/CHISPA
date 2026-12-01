@@ -8,6 +8,7 @@ It does not show that the code reads the provider data correctly. This module re
 
 import hashlib
 import json
+import os
 from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -76,7 +77,8 @@ def read_scope(path: Path) -> dict:
     """Read the frozen scope of a run: the units, the seed, the rules, the expected files and the
     register of evidence. Raise `ManifestError` if a part is absent, not valid, or not frozen."""
     try:
-        body = json.loads(files.read_bytes(path))
+        data = files.read_bytes(path)  # One read: the fingerprint is of the bytes that we parse.
+        body = json.loads(data)
     except (OSError, ValueError) as error:
         raise files.ManifestError(f"The scope {path} cannot be read: {error}") from error
     units = body.get("units") if isinstance(body, dict) else None
@@ -98,9 +100,10 @@ def read_scope(path: Path) -> dict:
         for e in explained
     ):
         raise files.ManifestError(f"The register of evidence of {path} is not valid.")
-    if not raw_coverage.valid(body.get("expected", [])):
-        raise files.ManifestError(f"The expected files of {path} are not valid.")
-    return body | {"sha256": files.digest(path, path.lstat()).hex()}
+    absent = raw_coverage.absent_units(units, body.get("expected"))
+    if absent:
+        raise files.ManifestError(f"The scope {path} has no expected inventory for {absent}.")
+    return body | {"sha256": hashlib.sha256(data).hexdigest()}
 
 
 def unit_of(name: str, scope: dict) -> str | None:
@@ -119,6 +122,11 @@ def unit_of(name: str, scope: dict) -> str | None:
 def compare(check: Check, copy_root: Path, scope: dict) -> tuple[list[Finding], dict]:
     """Compare each file of the scope in `data/raw` with its file in the copy, and the expected
     files and scans of the scope with the two folders."""
+    ours, theirs = Path(os.path.realpath(check.root)), Path(os.path.realpath(copy_root))
+    if ours == theirs or ours in theirs.parents or theirs in ours.parents:
+        raise files.ManifestError(
+            f"{copy_root} is not a second copy: it is the raw folder, or in it."
+        )
     side = Side(copy_root, files.walk(copy_root), scope)
     names = (set(check.tree.files) | set(side.tree.files)) - set(side.tree.unsafe)
     rows = [_row(check, side, name) for name in sorted(names)]

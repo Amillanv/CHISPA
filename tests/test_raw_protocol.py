@@ -19,7 +19,9 @@ def pair(tmp_path):
 
 def register(pair, entries: list[dict] | None = None, expected: list[dict] | None = None) -> None:
     frozen = json.loads(pair[4].read_text())
-    frozen |= {"explained": entries or []} | ({"expected": expected} if expected else {})
+    frozen |= {"explained": entries or []} | (
+        {"expected": frozen["expected"] + expected} if expected else {}
+    )
     pair[4].write_text(json.dumps(frozen))
 
 
@@ -71,7 +73,7 @@ def test_expected_files_and_scans_come_from_the_scope_and_not_from_the_copy(pair
         "2 of 3 expected scans in the copy",
     )
     assert found["copy"]["coverage"] == {
-        "expected_files": 3,
+        "expected_files": 8,
         "absent": {"data/raw and the copy": 1},
         "fewer_scans": 2,
     }

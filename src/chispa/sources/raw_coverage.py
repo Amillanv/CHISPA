@@ -33,6 +33,20 @@ def valid(expected: object) -> bool:
     )
 
 
+def absent_units(units: list[dict], expected: object) -> list[str]:
+    """Return each selected unit with no explicit expected inventory. An absent or a bad inventory
+    gives each unit: a file in neither folder must not pass with no finding."""
+    if not valid(expected):
+        return [unit["source"] for unit in units]
+    names = [item["unit"] for item in expected]
+    wanted = [
+        f"{unit['source']}/{year}" if year is not None else f"{unit['source']}/"
+        for unit in units
+        for year in (unit.get("years") or [None])
+    ]
+    return [want for want in wanted if not any(name.startswith(want) for name in names)]
+
+
 def coverage(check: Check, side) -> tuple[list[Finding], dict]:
     """Return the findings and the numbers of the expected files and scans of the scope."""
     findings, absent, fewer, total = [], Counter(), 0, 0
@@ -52,19 +66,19 @@ def coverage(check: Check, side) -> tuple[list[Finding], dict]:
                 got = _scans(root, tree, name) if want and name in tree.files else None
                 if got is not None and got < want:
                     fewer += 1
-                    findings.append(
-                        Finding("copy", name, REVIEW, f"{got} of {want} expected scans in {place}")
-                    )
+                    text = f"{got} of {want} expected scans in {place}"  # Distinct scan times.
+                    findings.append(Finding("copy", name, REVIEW, text))
     return findings, {"expected_files": total, "absent": dict(absent), "fewer_scans": fewer}
 
 
 def _scans(root, tree, name: str) -> int | None:
-    """Return the number of scans of a mask file, or None if it cannot be read."""
+    """Return the number of distinct scan times of a mask file, or None if it cannot be read.
+    A repeated time is not a second scan."""
     try:
         with (
             files.opened(root / name, tree.files[name]) as file,
             np.load(file, allow_pickle=False) as data,
         ):
-            return len(data["times"])
+            return len({str(time) for time in data["times"]})
     except (files.Changed, *CHECK_ERRORS):
         return None

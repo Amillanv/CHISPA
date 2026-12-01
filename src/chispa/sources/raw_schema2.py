@@ -159,6 +159,8 @@ def row_changes(anchored: list[str], now: list[str]) -> dict:
     }
     kept = [row for row in now if row in before]
     found["reordered"] = not found["missing_or_modified"] and _order(kept) != _order(anchored)
+    last = max((n for n, row in enumerate(now) if row in before), default=-1)
+    found["inserted"] = sum(1 for row in now[: last + 1] if row not in before)
     return {key: value for key, value in found.items() if value}
 
 
@@ -176,6 +178,9 @@ def scan_changes(anchored: list[dict], now: list[dict]) -> dict:
         "duplicated": [t for t, old in before.items() if len(after.get(t, [])) > len(old)],
         "reordered": [t for t in before if t in after] != [t for t in after if t in before],
     }
+    # A new scan before or among the anchored scans: the anchored scans are not the first scans.
+    last = max((n for n, scan in enumerate(now) if scan["time"] in before), default=-1)
+    found["inserted"] = [s["time"] for s in now[: last + 1] if s["time"] not in before]
     return {key: value for key, value in found.items() if value}
 
 

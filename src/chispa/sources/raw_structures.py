@@ -59,9 +59,11 @@ def _array(first: np.ndarray, second: np.ndarray) -> dict:
     if not other.any():
         return {}
     places = np.argwhere(other)
-    exact = hashlib.sha256(first[other].tobytes() + b"|" + second[other].tobytes()).hexdigest()
+    # The place and the two values of each difference: another place is another difference.
+    exact = hashlib.sha256(places.astype(np.int64).tobytes() + b"|" + first[other].tobytes())
+    exact.update(b"|" + second[other].tobytes())
     return {
-        "values_sha256": exact,  # The exact values that differ, on the two sides.
+        "places_values_sha256": exact.hexdigest(),
         "values_changed": int(other.sum()),
         "values": int(other.size),
         "first_places": places[:5].tolist(),
@@ -172,6 +174,11 @@ def count(value: object) -> int:
 
 
 def _by_id(items: list) -> dict[object, object]:
+    """Return the items by id only if each item has an id and no id is two times. Else an
+    empty record: the list is then compared item by item, or as a whole."""
+    ids = [item.get("id") if isinstance(item, dict) else None for item in items]
+    if None in ids or len(set(map(json.dumps, ids))) != len(ids):
+        return {}
     return {
         item["id"]: item for item in items if isinstance(item, dict) and item.get("id") is not None
     }

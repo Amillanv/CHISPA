@@ -274,7 +274,8 @@ A second copy from the providers tests that an acquisition repeats. Make it in t
 4. Before the final comparison, freeze the protocol in one file: the selection, `protocol` (the rules of
    `raw_copy.protocol()`: the keys, the fields not compared, the levels of the outcomes), `expected` (the
    expected files of each unit, from the calendar and the catalogues of the providers, not from a copy) and
-   `explained` (the register of evidence). The command stops if the rules are not those of the code.
+   `explained` (the register of evidence). The command stops if the rules are not those of the code, or if a
+   selected unit has no explicit expected inventory. It also stops if the copy is the raw folder or is in it.
 5. Compare the copy with `data/raw`. Keep each output, also of a failed or wrong run. Record a correction in a
    separate file, and do not change the earlier evidence.
 

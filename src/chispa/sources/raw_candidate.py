@@ -41,7 +41,9 @@ def build(root, parent_path, approved: str, evidence: dict, made: dict) -> dict:
             outside.append(f"{name}: {why}")
             continue
         entries.append(_entry(check, name, role, evidence.get("provenance", {}).get(name)))
-    unresolved = evidence.get("unresolved", [])
+    # Each unresolved difference of the parent stays: no record resolves it.
+    unresolved = list(check.manifest.unresolved)
+    unresolved += [item for item in evidence.get("unresolved", []) if item not in unresolved]
     body = made | {"schema_version": 2, "algorithm": "sha256", "dataset_path": str(root)}
     body |= {
         "parent_sha256": check.manifest.sha256,
