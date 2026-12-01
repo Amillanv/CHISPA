@@ -7,8 +7,8 @@ model, and they get no file from a source. `parts/`: a part reads rows only. `an
 the event record: the live paths do not import the evaluation. `evaluation/`: its fixed
 modules import no check and no table of the forecast. `service/`: only the command line
 imports it. `trust/`: it reads the sources only and gets no file. It writes no file, except the
-one candidate manifest of `chispa manifest`. Only the command line imports it. Its folder
-`independent/` uses no CHISPA code."""
+one candidate manifest of `chispa manifest`, and it opens a store for a read only. Only the command
+line imports it. Its folder `independent/` uses no CHISPA code."""
 
 import ast
 import subprocess
@@ -247,6 +247,17 @@ def test_an_independent_reader_uses_no_chispa_code():
                 name = getattr(node.func, "attr", getattr(node.func, "id", ""))
                 used |= {name} if name in ("import_module", "__import__") else set()
         assert not used, (path.relative_to(SRC), sorted(used))
+
+
+def test_the_trust_opens_a_store_for_a_read_only():
+    # The one connection is `store_tables.connect`: a URI with `mode=ro`, which makes no file.
+    for path in TRUST_MODULES:
+        names = {name for name in imports_of(path) if name.startswith("sqlite3.")}
+        assert not names, (path.relative_to(SRC), names)  # No `from sqlite3 import connect`.
+        for node in ast.walk(ast.parse(path.read_text())):
+            if isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "connect":
+                assert path.name == "store_tables.py", path.relative_to(SRC)
+    assert '"?mode=ro", uri=True' in (TRUST / "store_tables.py").read_text()
 
 
 def may_import_the_trust(path: Path) -> bool:

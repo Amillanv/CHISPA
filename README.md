@@ -79,13 +79,13 @@ venv/bin/chispa fuse --year 2023
 venv/bin/chispa evaluate --year 2023
 ```
 
-The command `build` downloads each raw file that is absent from `data/raw/`. The first run gets approximately 2.9 GB from the public bucket `gs://chispa_raw`. With `--offline` it uses only the local raw files. Then it makes the store, `data/chispa.sqlite`. This needs approximately 9.3 GB of memory and 7 minutes. The store is a result: `build` makes it again from the raw files each time.
+The command `build` downloads each raw file that is absent from `data/raw/`. The first run gets approximately 2.9 GB from the public bucket `gs://chispa_raw`. With `--offline` it uses only the local raw files. Then it makes the store, `data/chispa.sqlite`. This needs approximately 10 GB of memory and 7 minutes (2026-12-01: 9.8 GiB and 402 s for 2019 to 2026, `docs/sources.md` section 8.25). The store is a result: `build` makes it again from the raw files each time.
 
 The commands, in groups. `venv/bin/chispa --help` gives each of them.
 
 | Group | Commands | What they do |
 |---|---|---|
-| Record | `fetch`, `build`, `verify`, `fuse`, `poll` | Get raw files, make the store, do a check of the raw files against a manifest, make the events, record the live rows |
+| Record | `fetch`, `build`, `verify`, `store-check`, `fuse`, `poll` | Get raw files, make the store, do a check of the raw files against a manifest, do a check of a copy of the store, make the events, record the live rows |
 | Live | `update`, `watch`, `serve` | One pass of the engine, the texts to the owner, the dashboard on this computer |
 | Parts | `pool`, `scores`, `fit`, `score`, `forecast` | Make the rows, score each part, save each part, score the saved answers |
 | Checks | `evaluate`, `burn`, `images`, `visibility`, `growth`, `severity`, `reach`, `fronts` and more | Make the result tables of one year |

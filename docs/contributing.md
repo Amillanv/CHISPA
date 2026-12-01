@@ -316,11 +316,51 @@ venv/bin/chispa verify --manifest PATH/raw-UTC.json --sha256 SHA256 --copy COPY/
 - A second acquisition through the same code does not show that the code reads the provider data correctly.
   That needs a direct comparison with a reader that does not use the CHISPA code ([sources.md](sources.md) section 8.24).
 
-### 14.6 Live operation
+### 14.6 The check of the store
+
+`chispa store-check` does a check of a copy of the store. It opens each store for a read only, and it writes no
+file. Do the steps in a scratch folder outside the repository, under the write-denial sandbox, with the code of one
+commit. Do not run `chispa build` in the repository: the store in use is a result of the live operation.
+
+1. Stop the sync and the updates of this computer, if they run. The poller on the server does not stop.
+2. Make the two copies of the same cutoff, and record their SHA-256 and the time:
+   `sqlite3` backup API: `python -c "import sqlite3; s = sqlite3.connect('file:data/chispa.sqlite?mode=ro', uri=True); s.backup(sqlite3.connect('SCRATCH/snapshot/data/chispa.sqlite'))"`,
+   then `cp -cpR data/raw data/fires SCRATCH/snapshot/data/`. The store and `data/raw` must not change between the
+   two. The table `live_logs` of the store must have the size of each live log of the copy: then the store read
+   each row of the copy.
+3. Do the check of the raw copy against the approved manifest (section 14.5), with `--known`, from the folder of
+   the copy.
+4. Make the store again from a second clone of the raw copy: `chispa build --offline`, then `chispa fuse --year Y`
+   for each year of the events. Run it from `SCRATCH/rebuild`, with the code of the commit (`git archive`).
+5. Write the comparison policy before the first run: the keys, the exact compare of each value, and each change
+   that you expect. A change of the policy after a result is a new file with its reason.
+6. Run `venv/bin/chispa store-check SCRATCH/snapshot/data/chispa.sqlite --rebuilt SCRATCH/rebuild/data/chispa.sqlite --raw SCRATCH/snapshot/data/raw --json`.
+
+The report has three areas:
+
+- database: SQLite `integrity_check`, the tables, columns and indexes, and for each table its rows, the duplicates of
+  its natural key, the missing values, the range of its times and each broken rule. The links: each membership,
+  alert and merge names an event that exists, and each event has the count, times, box, highest fire power,
+  families and level that its member detections give.
+- comparison: each table by its natural key and its full content, never by a row id. An event is the set of its
+  member detections. Each value is compared exactly. The fire grids are compared pixel by pixel. A table with no
+  comparison is NOT CHECKED, and a table that one side does not have is INCOMPLETE.
+- sources: each row of each raw file of FIRMS, INPE and the NOAA GOES files, read by `trust/independent/`, with
+  no code of the parsers. Each row is outside the box, a satellite that is not used, not valid, or kept. A kept row
+  must agree with its detection, field by field and with its time of availability. A later row with the same key is
+  "repeated": the store keeps the first one. Each detection must have a raw row. For each year of the fires, the
+  fire grid and the table must agree with the scar tiles, the burn days and a seeded sample against the border.
+
+The outcomes are those of section 14.5. The command gives UNEXPLAINED DIFFERENCE for each difference: a person
+explains it in the record, with evidence, as EXPLAINED LOCAL DIFFERENCE, which is a review, not a pass. The exit
+code is 4 for a failure, 3 for a review and 0 for no finding. The rebuilt store has no `live_logs` rows:
+`chispa build` reads each log in full and records no size.
+
+### 14.7 Live operation
 
 A small server runs `chispa poll` each 5 minutes: the files `chispa-poll` in `deploy/` are its systemd service and its timer. It needs only the FIRMS key. `chispa watch` sends a text to the owner each morning, and an alarm when the poller is late: the files `chispa-watch` start it, and it needs a Textbelt key and a telephone number in `.env`. A second computer copies the folder `data/raw/live/` from the server, then runs `venv/bin/chispa update`: one pass of the engine. The files `chispa-update` start a pass each 5 minutes on a computer with the store, the layers, the pool and the saved parts. There `chispa watch` also sends an alarm when the engine makes no pass, when a step fails in each of its newest passes, or when a part has no saved model. [docs/sources.md](docs/sources.md) section 8.10 gives the rules of the poller.
 
-### 14.7 Before a pull request
+### 14.8 Before a pull request
 
 1. `venv/bin/pytest` and `venv/bin/ruff check src tests` have no failure, and `venv/bin/ruff format --check src tests` has no change.
 2. A Python file has a maximum of 300 lines, and a function has a maximum of 40 lines and 5 arguments.
