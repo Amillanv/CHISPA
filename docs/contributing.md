@@ -177,9 +177,11 @@ external source.
 4. Add a small real file to `tests/samples/`, and a test of the parser. A test does not use the network.
 5. Add the source to `sources/fetch.py`: then `chispa fetch <source>` gets its raw files into `data/raw/`. A
    raw file never changes.
-6. For a source of detections, `fusion/build.py` reads its raw files into the store. For a live source,
+6. Add a row to `FAMILIES` in `sources/raw_files.py` for each name pattern of its raw files, with its role
+   ([sources.md](sources.md) section 8.7). If a folder of `fetch.py` has no row, `tests/test_raw_files.py` fails.
+7. For a source of detections, `fusion/build.py` reads its raw files into the store. For a live source,
    `sources/live.py` reads its new rows in each pass of the poller, and it records the time of the first view.
-7. Add the terms and the attribution text of the source to [sources.md](sources.md) and to `README.md`. Do not
+8. Add the terms and the attribution text of the source to [sources.md](sources.md) and to `README.md`. Do not
    use `--push` before the terms are confirmed. The bucket holds raw files only: no store, no code, no key.
 
 ### 14.5 The raw files and the bucket
@@ -214,6 +216,35 @@ venv/bin/chispa fetch settlements
 - `fetch goes` fills a gap of 50 days in the FIRMS record of GOES-16. It reads approximately 11 GB of raw files. `fetch inpe` downloads approximately 1.4 GB for the two years. The INPE server is slow.
 - `chispa severity` needs the three layers, and the land cover of the year before the events. They are not in the bucket. `chispa pool` also needs the weather: `fetch weather --year`, for each year from 2018. It reads Earth Engine for approximately 4 minutes for each year, and it is not in the bucket. It also needs `fetch burned --year` for each year from 2008, approximately 2 minutes for each year, `fetch monitor --year 2026` and `fetch burnday --year 2026` for the year with no annual map, `fetch buildings` (Earth Engine, 7 minutes) and `fetch osm` (the Overpass API, 5 minutes). `chispa reach` needs the two last. `chispa pool` runs approximately 8 minutes and needs 7 GB of memory. Then `chispa scores` (3 minutes) and `chispa fit`. `chispa forecast --weather` needs `fetch openmeteo --year 2025` and `--year 2026`: 85 requests to the free API of Open-Meteo, approximately 12 minutes. A run that stops continues from the files on disk.
 - `fetch scars` and `fetch burnday` read from Earth Engine. Then run `venv/bin/chispa build` to make the store again.
+
+A check of the raw files compares them with an approved manifest ([method.md](method.md) section 6). The owner
+makes each manifest, and keeps it and the record of its SHA-256 outside the repository. The check needs no key.
+
+```
+venv/bin/chispa verify --manifest PATH/raw-UTC.json --sha256 SHA256-OF-THE-APPROVAL-RECORD
+venv/bin/chispa verify --manifest PATH/raw-UTC.json --sha256 SHA256-OF-THE-APPROVAL-RECORD --bucket --json
+```
+
+- The command writes, deletes, downloads and uploads no file. It does not follow a symlink. It does not make or
+  approve a manifest.
+- The report has four areas, and each area has its own result:
+  - Integrity: each anchored file keeps its SHA-256, and each log keeps its anchored start.
+  - Structure: the form of each file with no fingerprint, and of the new rows of a log.
+  - Consistency: two records of one fact agree, for example a mask file and its log.
+  - Bucket, with `--bucket`: each object of the public bucket has the size and the MD5 of its local file.
+- An unanchored file gets a check of its form only. The report does not say that it is correct.
+- Authenticity is not checked: the command does not compare a file with its provider. Agreement with the bucket
+  shows no local change after the upload, not that the provider gave these bytes.
+- The exit code:
+  - 0: pass.
+  - 3: no failure, but a check is not complete, or a person must examine a finding.
+  - 4: a failure.
+  - 1: the check cannot run, for example a manifest with a different SHA-256.
+- A new baseline is a new manifest file with a new name, beside the older files. Do not replace or delete an
+  older manifest. Schema 2 adds `parent_sha256`, `approved_changes` with the evidence of each change, and the
+  digests of the scans of each live mask file. With schema 1, a changed live mask file cannot pass.
+- On 2026-12-01 the check of 10299 files (4.6 GB) took 4.9 seconds on the laptop, and 10.0 seconds with
+  `--bucket` (5003 objects).
 
 ### 14.6 Live operation
 

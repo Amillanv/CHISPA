@@ -92,7 +92,7 @@ Each folder of `src/chispa/` is one layer with one rule. `tests/test_layers.py` 
 `engine.py` does one pass through the layers, and `cli.py` has the commands.
 
 - `sources/`: only this folder asks a source for data. A source module does not import a different source module.
-  The client of Earth Engine, the fetch and the poller are not sources.
+  The client of Earth Engine, the fetch, the poller and the check of the raw files are not sources.
 - `fusion/`: the store, the fusion and the facts of an event. The fusion never reads burn scars
   and does not import the evaluation. At time T, it uses only detections with `available_at` at or before T.
 - `inputs/`: only this folder makes the row of a unit. One function makes the row of a recorded unit and of a unit of now.

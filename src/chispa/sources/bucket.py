@@ -22,7 +22,8 @@ WRITE_SCOPE = "https://www.googleapis.com/auth/devstorage.read_write"
 
 
 def list_objects() -> dict[str, dict]:
-    """Return each raw file in the bucket: path below the raw folder -> size and md5."""
+    """Return each raw file in the bucket: path below the raw folder -> its size, MD5, CRC32C
+    and generation. A raw file never changes, thus each object has one generation."""
     objects, page = {}, None
     while True:
         answer = requests.get(
@@ -30,7 +31,7 @@ def list_objects() -> dict[str, dict]:
             params={
                 "prefix": PREFIX,
                 "pageToken": page,
-                "fields": "items(name,size,md5Hash),nextPageToken",
+                "fields": "items(name,size,md5Hash,crc32c,generation),nextPageToken",
             },
             timeout=60,
         )
