@@ -290,7 +290,7 @@ def test_the_fusion_reads_detections_only_and_no_layer_above():
 
 def test_the_fixed_modules_of_the_evaluation_import_no_check_and_no_forecast_table():
     modules = sorted((SRC / "evaluation").glob("*.py"))
-    assert len(modules) == 13
+    assert len(modules) == 14
     for path in modules:
         used = {name for name in imports_of(path) if name.startswith("chispa.evaluation.")}
         folders = {name for name in used if name.split(".")[2] in ("checks", "forecast")}

@@ -39,9 +39,12 @@ changes.
    conditions of method section 11.21. Else it is a rank.
 7. Write the result in the method section, true or false, and add the part to the table of section 7.5.
 8. Run `venv/bin/chispa fit`. It saves the part in `data/models/` with the mark of its question.
-9. From the next pass, `chispa update` puts the answer of the part in each answer file, and `chispa score`
-   scores the saved answers when their outcomes come.
-10. The gate: the event record gives the answer only when the owner adds the name of the part to
+9. Do the check of the models (section 14.6, steps 9 to 11), with `--candidate` and the name of the part. The task
+   of the part needs a protocol that the owner approves before the first run (method section 11.47). The check needs
+   no change for a new part.
+10. From the next pass, `chispa update` puts the answer of the part in each answer file, and `chispa score`
+    scores the saved answers when their outcomes come.
+11. The gate: the event record gives the answer only when the owner adds the name of the part to
     `config.ALERT_PARTS` (method section 7.4, rule 15).
 
 A part with one model, as an example. `parts/size.py` and `parts/front_chance.py` are complete parts of this form.
@@ -316,7 +319,7 @@ venv/bin/chispa verify --manifest PATH/raw-UTC.json --sha256 SHA256 --copy COPY/
 - A second acquisition through the same code does not show that the code reads the provider data correctly.
   That needs a direct comparison with a reader that does not use the CHISPA code ([sources.md](sources.md) section 8.24).
 
-### 14.6 The check of the store
+### 14.6 The checks of the store, the fusion and the models
 
 `chispa store-check` does a check of a copy of the store. It opens each store for a read only, and it writes no
 file. Do the steps in a scratch folder outside the repository, under the write-denial sandbox, with the code of one
@@ -381,6 +384,23 @@ The report has five areas:
 - fires: the pixels of each fire grid are grouped again, and the groups must be the fires of the grid. A tie of
   rule 3 has no written fire: a rule finding.
 - times: the times of the GOES view against the NOAA times, the scans with no look, and the live rows to follow.
+
+`chispa model-check` does a check of the models, their predictions and their scores ([method.md](method.md) 11.47).
+It reads the evidence of a run, the pool, the model files and the tables `scores`, and it writes no file. Its second
+implementations are `trust/independent/scores.py` and `logistic.py`.
+
+9. The owner approves the protocol, the data baseline and the controls before the first run: record each SHA-256.
+10. In a scratch copy: `venv/bin/chispa scores --evidence SCRATCH/evidence`, then
+    `venv/bin/chispa scores --evidence SCRATCH/control --control SEED` with the seed of the protocol. Do each two
+    times: the folders must have the same bytes.
+11. Run `venv/bin/chispa model-check SCRATCH/evidence --protocol P --protocol-sha256 S --data D --data-sha256 S
+    --approved A --approved-sha256 S --pool DIR --models DIR --results DIR --json`, then the same for the control
+    folder. A candidate uses `--candidate NAME` and its own model file. A model file of pickle form can run code
+    when it is opened: give `--candidate-sha256` only after a person examined the file.
+
+The report gives each check of each task one outcome: PASS, FAIL, NOT CHECKED or NOT APPLICABLE. It also gives the
+coverage, the findings, and the AUC against the approved performance, which is a fact and not an outcome. With
+`--json` the report is the form of an approved performance baseline: only the owner approves one.
 
 ### 14.7 Live operation
 

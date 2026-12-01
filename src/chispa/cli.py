@@ -11,7 +11,7 @@ from functools import partial
 from dotenv import load_dotenv
 
 from chispa import config, engine
-from chispa.evaluation import live_scores, scores
+from chispa.evaluation import evidence, live_scores, scores
 from chispa.evaluation.checks import checks
 from chispa.evaluation.forecast import forecast_checks, forecast_weather
 from chispa.evaluation.report import write_summary, write_tables
@@ -21,7 +21,7 @@ from chispa.fusion.store import open_store
 from chispa.service import watch
 from chispa.service.web import server
 from chispa.sources import bucket, fetch, firms, live, scars
-from chispa.trust import fusion_commands, raw_commands, store_commands
+from chispa.trust import fusion_commands, model_commands, raw_commands, store_commands
 
 # The commands that make results. A test year needs `--test-run` for them.
 RESULTS = ("evaluate", "burn", "candidates", "curve", "pixels", "advance", "images")
@@ -75,6 +75,7 @@ def add_record_commands(commands: argparse._SubParsersAction) -> None:
     raw_commands.add_commands(commands)
     store_commands.add_command(commands)
     fusion_commands.add_command(commands)
+    model_commands.add_command(commands)
     fusion = commands.add_parser("fuse", help="Replay one year of detections into events.")
     fusion.add_argument("--year", type=int, required=True)
     poll = commands.add_parser("poll", help="Do one pass of the live poller: record the new rows.")
@@ -103,7 +104,9 @@ def add_result_commands(commands: argparse._SubParsersAction) -> None:
             look = "1: the first look. 2: the same events again and boxes with no fire."
             check.add_argument("--look", type=int, choices=(1, 2), default=1, help=look)
     for name, text in scores.COMMANDS.items():
-        commands.add_parser(name, help=text)
+        one = commands.add_parser(name, help=text)
+        if name == "scores":
+            evidence.add_options(one)
     commands.add_parser("score", help="Score the saved live answers against what came.")
     forecast = commands.add_parser("forecast", help="Make the growth forecast of the fronts.")
     forecast.add_argument("--test-run", action="store_true", help="Also score the test years.")
@@ -121,7 +124,7 @@ def run(chosen: argparse.Namespace) -> None:
         run_fetch(chosen.source, chosen.year, chosen.push)
     elif command == "build":
         run_build(chosen.offline)
-    elif command in ("verify", "manifest", "store-check", "fusion-check"):
+    elif command in ("verify", "manifest", "store-check", "fusion-check", "model-check"):
         run_trust(chosen)
     elif command == "fuse":
         print(engine.fuse_year(open_store(config.STORE_PATH), chosen.year))
@@ -137,7 +140,7 @@ def run(chosen: argparse.Namespace) -> None:
     elif command in CHECKS:
         checks.run_table(command, chosen.year)
     elif command in scores.COMMANDS:
-        print(scores.run(command))
+        run_scores(chosen)
     elif command == "score":
         print(live_scores.run(config.ANSWERS_DIR, config.POOL_DIR, config.RESULTS_DIR))
     elif command == "forecast":
@@ -153,12 +156,24 @@ def run(chosen: argparse.Namespace) -> None:
         server.serve(chosen.port)
 
 
+def run_scores(chosen: argparse.Namespace) -> None:
+    """Run a command of the pool: the rows, the fit, the scores, or the evidence of the scores."""
+    if getattr(chosen, "evidence", None) is not None:
+        print(evidence.run(chosen.evidence, chosen.control))
+    elif getattr(chosen, "control", None) is not None:
+        raise SystemExit("--control is for --evidence only.")
+    else:
+        print(scores.run(chosen.command))
+
+
 def run_trust(chosen: argparse.Namespace) -> None:
     """Run a command of the checks of the data: the raw files, or a copy of the store."""
     if chosen.command == "store-check":
         store_commands.run(chosen)
     elif chosen.command == "fusion-check":
         fusion_commands.run(chosen)
+    elif chosen.command == "model-check":
+        model_commands.run(chosen)
     else:
         raw_commands.run(chosen, config.RAW_DIR)
 

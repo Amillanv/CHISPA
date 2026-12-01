@@ -287,7 +287,8 @@ form: its section says which, and `PLAN.md` has the steps that bring each part t
     pass), and a row with a day that no file has gets no answer. A test does a check of the two rules. A
     model reads a part of the inputs of a row. It reads no value of a different model.
 12. The roles. Each part has its inputs (rule 11), a fit that a command runs, a validation on recorded years, a
-    live answer for one unit, and a score of the saved live answers against what came. A live answer is a file
+    live answer for one unit, and a score of the saved live answers against what came. The validation also gives its
+    evidence, and `chispa model-check` does a check of it (section 11.47). A live answer is a file
     that does not change, with its moment, the time when we made it and the mark of its model. It is a
     percentage only with a test of its level, else a rank or a fact, and it says which.
 13. The layers. The package has one folder for each layer, and a test does a check of the rule of each folder
@@ -302,7 +303,7 @@ form: its section says which, and `PLAN.md` has the steps that bring each part t
     | `answers/` | The step that makes the rows of now and saves what each part says | It imports no module of the evaluation: it loads the saved parts. |
     | `evaluation/` | The outcomes, the table of scores, the scores of the saved answers, the checks of the stages | Its fixed modules import no check. The five folders above never import it. |
     | `service/` | The event record, the tools, the dashboard and the watch | Only the command line imports it. |
-    | `trust/` | The checks of the data: the raw files against a manifest, the bucket and a provider copy; a copy of the store against a rebuild and against the raw rows; the fusion, the replay at a time and the fires against second implementations of the written rules | It reads the sources only and gets no file. It writes no file but one candidate manifest, and it opens a store for a read only. Only the command line imports it. Its folder `independent/` imports no CHISPA code. |
+    | `trust/` | The checks of the data: the raw files against a manifest, the bucket and a provider copy; a copy of the store against a rebuild and against the raw rows; the fusion, the replay at a time and the fires against second implementations of the written rules; the models and their scores against an approved protocol | It reads the sources only and gets no file. It writes no file but one candidate manifest, and it opens a store for a read only. Only the command line imports it. Its folder `independent/` imports no CHISPA code. |
 
     New code has three places, and all other code is fixed: a new source is a module of `sources/`, a new input
     is a column of the row, and a new part is a module of `parts/`.
@@ -3282,6 +3283,97 @@ the fit and a live look call it.
 - This is one comparison, on 1190 fronts of 3 pixels or more at 12 hours. We did not measure how much a
   difference of 0.001 changes by chance. The two years were test years of the forecast before.
 - The test has satellite sources only.
+
+### 11.47 The check of the models
+
+`chispa model-check` ([contributing.md](contributing.md) 14.6) does a check of each model of an alert, of its
+predictions and of its scores, against a protocol that the owner approves. A new part gets the same check with no
+change of the check. This section has the rules. The first use on the models of 2026-12-01 has its own record
+(`PLAN.md`).
+
+The contract. Each model gives these items. `chispa scores --evidence DIR` writes them into a new folder, from the
+names that each part has (section 7.4, rule 14). It changes no table and no model file.
+
+- Identity: the part, its kind, the mark of its question, and the SHA-256 and the mark of its model file.
+- Data and cutoff: the SHA-256 of each pool file, the years of each fit, the configuration hash, the SHA-256 of the
+  code, the commit and the library versions.
+- Inputs and outcome: the question of the part.
+- Populations: for each fold, the years and the SHA-256 of the keys of the rows that the part read: one line
+  `year,alert,moment` for each row, in key sequence. For each model fit in the fold, the SHA-256 of what it read: the
+  shape, the inputs and the outcomes. A fold is one fit of the cross-validation: the model of the other fit years and
+  the year that it scores. The writer replaces `fit.logistic` and `fit.trees` for the length of one fit to record
+  this, thus no part changes.
+- The fit: for each fold, the mean, the spread, the start and the weights, or the settings of the trees.
+- The predictions: for each scored row, its key, its role, the value of the model and of each baseline, and its
+  outcome. A value that a part calculates in time sequence (the percentage of the confidence) has its place, not a key.
+
+The evidence is not its own proof. The protocol is a JSON file with its SHA-256. It comes from the question of a
+task, not from a model: a candidate model gets the same protocol. For each model it gives the rows that the model
+learns from, the rows that it scores, the outcome, the values of the table `scores` and the rule of the kind of an
+answer, as conditions on pool columns. It also gives the years (each in one group only), the decimals, the
+tolerances, the penalty and the stop rule of a logistic regression, the controls and the checks that do not apply.
+The check gets the expected rows and the outcomes from the pool and the protocol. It gets the values of a pool column
+from the pool, and the values of a model again from its parameters and from the model file.
+
+| Check | What it compares | A failure |
+|---|---|---|
+| M1 Provenance | Each pool file with the approved data. The model file with the approved file, or, for a candidate, with the file of its evidence. The marks of the question. | Another file or mark |
+| M2 Inputs and outcome | Each input of each fold, of each fitted baseline and of the model file is a pool column, not an outcome, and a finite number. | An outcome as an input; a value that is not finite |
+| M3 Separation | The rows of each fit with the rows of the other fit years. What each model fit read with the rows, inputs and outcomes of the protocol. The rows of each value with the protocol. Each outcome with the pool. | A fit that read another row; a row that is absent, two times there or not expected; another outcome |
+| M4 Preprocessing and selection | The base rate, the mean and the spread of each fit with those of its training rows. The kind of each answer in the model file with M6. | Another value |
+| M5 The model file | The values of the comparison years from the model file with the evidence. | A difference above the tolerance; a value that is not finite |
+| M6 Scores | Each cell of the tables `scores` with a second calculation of section 11.21. | A difference that the protocol does not permit; a row two times in the tables; a level that cannot be established |
+| M7 Second fit | Each logistic regression of each fold, fitted again by a second implementation. | A value outside the tolerance, or not finite |
+| M8 References and control | Each baseline has its scores, and trees get a reference logistic regression. In a control run: the AUC of each model in each fit year against the exact null of that year. | No score of a baseline; in a control, a p-value below alpha divided by the number of tests |
+
+- The outcomes are PASS, FAIL, NOT CHECKED and NOT APPLICABLE. An agreement is EXACT, or NUMERICAL: in a tolerance of
+  the protocol, with each difference in the report. A missing item of the evidence makes each check of its task NOT
+  CHECKED. A failure gives the exit code 4. NOT CHECKED, a diagnostic and a registered model with no protocol give 3.
+- M2 gives the AUC of each input alone. A value outside the limits of the protocol is a diagnostic for a person. It
+  is not proof of a leak, and a value in the limits is not proof of no leak.
+- The negative control. `chispa scores --evidence DIR --control SEED` first gives the outcome columns of the pool a
+  seeded random sequence in each year and moment. The check makes the same sequence again from the seed of the
+  protocol. The outcomes of a year are then independent of the values of that year, which come from the other years.
+  Thus the null of one year (the AUC of the same values against the outcomes of the year in a seeded random sequence)
+  is exact for its number of units. Each model in each fit year is one test. The null of the mean of the years is not
+  exact, because each fold reads the outcomes of the other years: the check does not use it. If the random sequences
+  of the protocol cannot give a p-value below alpha divided by the number of tests, the control is NOT CHECKED. A fit
+  that reads the year that it scores has a signal (`tests/test_model_check_controls.py`).
+- A pickle file can run code when it is opened. The check opens a model file of pickle form only if its SHA-256 is
+  that of the approved model, or the SHA-256 that a person gives with `--candidate-sha256`. Else M1 and M5 are NOT
+  CHECKED. A JSON file is data only.
+- The three baselines, each approved by the owner: the data (the pool files), the protocol, and the performance (an
+  approved JSON report of `model-check` with the SHA-256 of each model file and the second scores). An approved model
+  must have the approved SHA-256. A candidate must have the SHA-256 that its evidence names, and the approved data
+  and protocol. The comparison with the approved performance is a separate part of the report and changes no outcome.
+  No command approves a baseline.
+- The rows of a test year need `--test-run` with a frozen hypothesis, and the report gives its SHA-256. This is a
+  procedure, not a control of access: a person can read the pool. The control of access is for the final engineering
+  phase. This version gives no check of the scores of a test year: their rows give a review.
+- The evidence gives the provenance of its own run. It does not say how an older model file was made. M1 gives only
+  the history that the model file records: on 2026-12-01 only the file of the forecast has a mark of its fit.
+- Three levels. Routine: `model-check` on the files in use, against the approved baselines. Full reproduction: the
+  record script makes the pool, the scores, the fit and the tables again in a scratch copy, two times, then runs
+  `model-check`. Retraining: a candidate gets a new fit and then the routine level. It approves nothing.
+
+Readings and findings of the design (rule findings: the owner decides):
+
+1. The method gives no scale and no penalty of the logistic regression (sections 11.39 to 11.41). The second fit uses
+   the frozen reading of the protocol: the mean 0 and the spread 1 of the training rows, and the penalty times the sum
+   of the squares of the weights, with no penalty on the start value. The protocol also gives its largest number of
+   Newton steps and its stop rule (`second_fit`).
+2. The method does not say if the level of the years together comes from the full values of each year or from the
+   printed values (section 11.21). The code adds the printed expected number of each year. The protocol freezes one
+   reading (`together_from`), and a run with the other reading measures the difference. On the synthetic years of the
+   tests, the full values moved observed to expected from 0.9979 to 0.9975.
+3. Two fits that agree in the tolerance can put near values in another sequence: their AUC can then differ in the
+   last decimal. M7 gives such an AUC as a fact, not as a failure. M6 compares the published AUC with the values of
+   the code.
+
+Limits. The evidence comes from the code that the check tests. The check compares it with the pool, the protocol, the
+model file and a second fit. Trees get no second fit: their check is the model file, the second scores and the
+control. The second implementations use our reading of the method: an error in that reading passes the check. A
+check of the scores does not show that a model is useful for a brigade.
 
 ## 12. Agent and MCP rules
 
