@@ -39,6 +39,7 @@ CHECKS = (
     "raw_bucket",
     "raw_candidate",
     "raw_coverage",
+    "raw_scope",
 )
 # What a module of the check must not call: a write, a removal, a change of a file, or a fetch.
 WRITES = {"write_text", "write_bytes", "unlink", "rename", "replace", "rmdir", "mkdir", "makedirs"}

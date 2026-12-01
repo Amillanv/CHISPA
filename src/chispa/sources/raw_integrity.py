@@ -148,7 +148,8 @@ def _growing(
     if again:  # The anchored scans are the same: a repeat after them is for a person.
         text = f"anchored scans again after the anchored scans (duplicated): {again}"
         found.append(Finding("integrity", name, REVIEW, text))
-    if changes or other:
+    # The verdict is the anchored start of the file. The kinds of the change help the person.
+    if now[: len(old)] != old or other:
         text = f"the anchored scans changed: {json.dumps(changes, sort_keys=True)}"
         text += f"; arrays with another type or shape, or absent: {other}" if other else ""
         return "rewritten", found + [Finding("integrity", name, FAIL, text)]

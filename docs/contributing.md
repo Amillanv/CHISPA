@@ -270,12 +270,16 @@ A second copy from the providers tests that an acquisition repeats. Make it in t
 2. Make an empty working folder outside the repository. Run the existing commands there: `chispa fetch` and
    `chispa poll --since`. The paths of `config.py` are relative, thus the files go to that folder.
 3. Run them under a guard of the operating system that stops each write into the repository, also from a child
-   process. On macOS: `sandbox-exec` with a profile that has `(deny file-write* (subpath "REPOSITORY"))`.
+   process. On macOS: `sandbox-exec` with a profile that has `(deny file-write* (subpath "REPOSITORY"))`. Record
+   the start and the end of each command in a log during the acquisition.
 4. Before the final comparison, freeze the protocol in one file: the selection, `protocol` (the rules of
-   `raw_copy.protocol()`: the keys, the fields not compared, the levels of the outcomes), `expected` (the
-   expected files of each unit, from the calendar and the catalogues of the providers, not from a copy) and
-   `explained` (the register of evidence). The command stops if the rules are not those of the code, or if a
-   selected unit has no explicit expected inventory. It also stops if the copy is the raw folder or is in it.
+   `raw_scope.protocol()`: the keys, the fields not compared, the levels of the outcomes), `expected` (the
+   expected files of each unit, from the calendar and the catalogues of the providers, not from a copy),
+   `acquisitions` (the source, the year and the start time of each command, from the log of step 3, not from the
+   file times) and `explained` (the register of evidence). The name of an expected unit is `source/year` or
+   `source/all`, with a label if necessary. The command stops if the rules are not those of the code, if a selected
+   unit has no expected inventory or no acquisition record, or if a register entry has an empty text. It also stops
+   if the copy is the raw folder or is in it.
 5. Compare the copy with `data/raw`. Keep each output, also of a failed or wrong run. Record a correction in a
    separate file, and do not change the earlier evidence.
 
@@ -293,13 +297,14 @@ venv/bin/chispa verify --manifest PATH/raw-UTC.json --sha256 SHA256 --copy COPY/
     Another difference in the same file, or the same difference in another file, stays unexplained.
   - UNEXPLAINED DIFFERENCE: the content differs, and the register has no entry for it.
   - INCOMPLETE: the copy has no file, or the content cannot be compared.
-  - NOT CHECKED: out of the scope, a file that changes on purpose, a day that was open at the retrieval, or a
-    file that only the copy has.
+  - NOT CHECKED: out of the scope, a file that changes on purpose, a day that was open at the start of its
+    acquisition, or a file that only the copy has.
 - The comparison reads the rows with their number, the fields of the rows with the same key, the missing values,
-  and the value and the place of each pixel. It does not compare the time of our read (`first_seen_at`, `seen`)
-  or the time of a provider answer (`timeStamp`, `feed/updated`).
-- The report gives each expected file that is absent in `data/raw`, in the copy or in the two, and each mask
-  file with fewer scans than expected.
+  and the value and the place of each pixel. It compares each occurrence of a repeated scan, and a JSON boolean is
+  not a number. It does not compare the time of our read (`first_seen_at`, `seen`) or the time of a provider
+  answer (`timeStamp`, `feed/updated`).
+- The report gives each expected file that is absent in `data/raw`, in the copy or in the two, each mask file with
+  fewer scans than expected, and each mask file whose scans it cannot read.
 - A later time of change at the provider is not evidence of a revision. The command does not use it.
 - The exit code is 4 for an unexplained difference, and 3 for each other outcome that is not a pass.
 - A second acquisition through the same code does not show that the code reads the provider data correctly.

@@ -15,7 +15,7 @@ import numpy as np
 import pytest
 
 from chispa import cli, config
-from chispa.sources import raw_check, raw_copy
+from chispa.sources import raw_check, raw_scope
 from tests.test_raw_files import COLS as MASK_COLS
 from tests.test_raw_files import DAY, T0, T1, T2, make_manifest, make_raw, write
 from tests.test_raw_files import ROWS as MASK_ROWS
@@ -41,7 +41,13 @@ EXPECTED = [
     {"unit": "inpe/2024", "files": []},
     {"unit": "border/all", "files": []},
 ]
-RETRIEVED = 1_796_083_200  # 2026-12-01 00:00 UTC: the copy was made after each day of the files.
+# The record of the acquisition of each unit: its start, not the time of a file of the copy.
+STARTED = "2026-12-01T00:00:00+00:00"  # After each day of the files.
+ACQUISITIONS = [
+    {"source": source, "year": year, "started_at": STARTED}
+    for source, year in (("firms", 2024), ("poll", None), ("weather", 2026), ("inpe", 2024))
+]
+ACQUISITIONS += [{"source": "border", "year": None, "started_at": STARTED}]
 
 
 @pytest.fixture
@@ -55,16 +61,14 @@ def make_pair(tmp_path) -> tuple:
     for folder in (root, copy):
         write(folder, FIRMS, HEADER + "\n".join(ROWS))
     manifest, fingerprint = make_manifest(root, tmp_path / "trust")
-    frozen = {"made_at": "x", "seed": 7, "units": SCOPE, "protocol": raw_copy.protocol()}
-    frozen["expected"] = EXPECTED
+    frozen = {"made_at": "x", "seed": 7, "units": SCOPE, "protocol": raw_scope.protocol()}
+    frozen |= {"expected": EXPECTED, "acquisitions": ACQUISITIONS}
     scope = write(tmp_path, "scope.json", json.dumps(frozen))
     return root, copy, manifest, fingerprint, scope
 
 
 def compare(pair) -> dict:
     root, copy, manifest, fingerprint, scope = pair
-    for path in copy.rglob("*"):
-        os.utime(path, (RETRIEVED, RETRIEVED), follow_symlinks=False)
     found = raw_check.run(root, manifest, fingerprint, False, (copy, scope))
     assert isinstance(found, dict), found
     return found
@@ -84,7 +88,6 @@ def test_the_same_files_are_an_exact_match_and_each_file_has_an_outcome(pair):
         outcome(found, MASK)["records"] == 2 + 2 * MASK_ROWS * MASK_COLS + 2 + 2
     )  # times, mask, seen, published
     assert found["copy"]["units"]["firms/2024"] == {"EXACT MATCH": 1}
-    assert outcome(found, MASK)["copy"]["retrieved_at"] == "2026-12-01T00:00:00+00:00"
     reasons = {row["why"] for row in found["copy"]["files"] if row["outcome"] == "NOT CHECKED"}
     assert reasons == {"it changes on purpose"}  # The weather parts. Out of scope: a count.
     assert found["copy"]["units"]["weather/2026"]["NOT CHECKED"] == 2  # The parts change.
@@ -162,7 +165,9 @@ def test_a_pixel_that_differs_gives_its_place_and_a_scan_only_in_the_copy_is_lis
     write(pair[1], MASK, npz(**more))
     row = outcome(compare(pair), MASK)
     assert row["outcome"] == "UNEXPLAINED DIFFERENCE"
-    assert row["content"]["scans_only_copy"] == [T2] and row["content"]["arrays"] == {}
+    [only] = row["content"]["scans_only_copy"]  # With its occurrence and its content.
+    assert (only["time"], only["occurrence"], len(only["sha256"])) == (T2, 0, 64)
+    assert row["content"]["arrays"] == {}
     assert row["content"]["not_compared"] == ["seen"]
     older = masks([T0, T1])
     del older["published"]  # The first form of the live mask file had no publication time.
@@ -185,7 +190,10 @@ def test_an_absent_copy_an_open_day_and_a_bad_file_cannot_establish_agreement(pa
     absent = outcome(found, FIRMS)
     assert absent["outcome"] == "INCOMPLETE" and absent["why"] == "the copy has no file"
     assert outcome(found, MASK)["outcome"] == "INCOMPLETE"
-    assert outcome(found, "live/goes/2026-12-01.csv")["why"] == "the day was open at the retrieval"
+    assert (
+        outcome(found, "live/goes/2026-12-01.csv")["why"]
+        == "the day was open at the start of the acquisition"
+    )
     only = outcome(found, "firms/VIIRS_SNPP_SP/2024-01-06_5d.csv")
     assert only["outcome"] == "NOT CHECKED" and only["why"] == "only in the copy"
     assert outcome(found, f"live/goes_mask/{DAY}.csv")["outcome"] == "UNEXPLAINED DIFFERENCE"
@@ -234,7 +242,7 @@ def test_a_scope_that_is_absent_or_bad_stops_the_check(pair, tmp_path):
     no_protocol = {"made_at": "x", "seed": 1, "units": SCOPE}
     scope.write_text(json.dumps(no_protocol))
     assert "no frozen protocol" in raw_check.run(root, manifest, fingerprint, False, (copy, scope))
-    other = no_protocol | {"protocol": raw_copy.protocol() | {"keys": []}}
+    other = no_protocol | {"protocol": raw_scope.protocol() | {"keys": []}}
     scope.write_text(json.dumps(other))
     assert "no frozen protocol" in raw_check.run(root, manifest, fingerprint, False, (copy, scope))
     scope.write_text(json.dumps({"units": [{"source": "firms", "years": ["2024"]}]}))

@@ -21,7 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa.sources import openmeteo, raw_bucket, raw_copy, raw_files, raw_integrity
+from chispa.sources import openmeteo, raw_bucket, raw_copy, raw_files, raw_integrity, raw_scope
 from chispa.sources import raw_manifest as files
 from chispa.sources.raw_manifest import FAIL, INFO, REVIEW, Check, Finding
 
@@ -61,7 +61,7 @@ def run(
     copied = None
     if copy is not None:
         try:
-            found, copied = raw_copy.compare(check, copy[0], raw_copy.read_scope(copy[1]))
+            found, copied = raw_copy.compare(check, copy[0], raw_scope.read_scope(copy[1]))
         except files.ManifestError as error:
             return f"{NOT_DONE} {error}"
         findings += found

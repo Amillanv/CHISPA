@@ -157,8 +157,7 @@ def row_changes(anchored: list[str], now: list[str]) -> dict:
         "missing_or_modified": sum((before - after).values()),
         "duplicated": sum(max(0, after[row] - before[row]) for row in before),
     }
-    kept = [row for row in now if row in before]
-    found["reordered"] = not found["missing_or_modified"] and _order(kept) != _order(anchored)
+    found["reordered"] = _reordered(anchored, now)
     last = max((n for n, row in enumerate(now) if row in before), default=-1)
     found["inserted"] = sum(1 for row in now[: last + 1] if row not in before)
     return {key: value for key, value in found.items() if value}
@@ -176,7 +175,7 @@ def scan_changes(anchored: list[dict], now: list[dict]) -> dict:
         "missing": [time for time in before if time not in after],
         "modified": [t for t, old in before.items() if t in after and after[t][: len(old)] != old],
         "duplicated": [t for t, old in before.items() if len(after.get(t, [])) > len(old)],
-        "reordered": [t for t in before if t in after] != [t for t in after if t in before],
+        "reordered": _reordered([s["time"] for s in anchored], [s["time"] for s in now]),
     }
     # A new scan before or among the anchored scans: the anchored scans are not the first scans.
     last = max((n for n, scan in enumerate(now) if scan["time"] in before), default=-1)
@@ -192,6 +191,17 @@ def _by_time(scans: list[dict]) -> dict[str, list[dict]]:
     return found
 
 
-def _order(items: list[str]) -> list[str]:
-    """Return the items in the sequence of their first place, each one time."""
-    return list(dict.fromkeys(items))
+def _reordered(anchored: list[str], now: list[str]) -> bool:
+    """Return True if the anchored items that stay are in another sequence. An item that was
+    anchored two times counts two times: A, B, A to A, A, B is a new sequence."""
+    stay = Counter(anchored) & Counter(now)
+
+    def kept(items: list[str]) -> list[str]:
+        left, found = Counter(stay), []
+        for item in items:
+            if left[item] > 0:
+                left[item] -= 1
+                found.append(item)
+        return found
+
+    return kept(anchored) != kept(now)

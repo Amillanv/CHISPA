@@ -69,6 +69,10 @@ def run_manifest(chosen: argparse.Namespace, raw_dir: Path) -> None:
         found = raw_candidate.build(raw_dir, chosen.parent, chosen.sha256, evidence, made)
     except ManifestError as error:
         raise SystemExit(str(error)) from None
-    out.write_text(json.dumps(found, indent=1, sort_keys=True) + "\n")
+    try:  # The build is long: a second writer can make the file after the test above.
+        with out.open("x") as file:
+            file.write(json.dumps(found, indent=1, sort_keys=True) + "\n")
+    except FileExistsError:
+        raise SystemExit(f"{out} exists now: a second writer made it. Give a new file.") from None
     sha256 = hashlib.sha256(out.read_bytes()).hexdigest()
     print(f"Candidate {out}: SHA-256 {sha256}. It is not installed and not approved.")

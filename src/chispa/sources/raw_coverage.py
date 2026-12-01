@@ -2,8 +2,8 @@
 
 A person writes the expected files of each unit before the run, from the calendar, the grid and
 the catalogue of the provider, not from the files of a copy. The comparison then reports each
-expected file that is absent in `data/raw`, in the copy or in the two, and each mask file with
-fewer scans than expected. It reads files only.
+expected file that is absent in `data/raw`, in the copy or in the two, each mask file with fewer
+scans than expected, and each mask file whose scans it cannot read. It reads files only.
 """
 
 from collections import Counter
@@ -21,35 +21,9 @@ PLACES = {
 }
 
 
-def valid(expected: object) -> bool:
-    """Return True for a list of units, each with its expected files and its scans for each file."""
-    return isinstance(expected, list) and all(
-        isinstance(item, dict)
-        and isinstance(item.get("unit"), str)
-        and isinstance(item.get("files"), list)
-        and all(isinstance(name, str) for name in item["files"])
-        and (item.get("scans_per_file") is None or type(item["scans_per_file"]) is int)
-        for item in expected
-    )
-
-
-def absent_units(units: list[dict], expected: object) -> list[str]:
-    """Return each selected unit with no explicit expected inventory. An absent or a bad inventory
-    gives each unit: a file in neither folder must not pass with no finding."""
-    if not valid(expected):
-        return [unit["source"] for unit in units]
-    names = [item["unit"] for item in expected]
-    wanted = [
-        f"{unit['source']}/{year}" if year is not None else f"{unit['source']}/"
-        for unit in units
-        for year in (unit.get("years") or [None])
-    ]
-    return [want for want in wanted if not any(name.startswith(want) for name in names)]
-
-
 def coverage(check: Check, side) -> tuple[list[Finding], dict]:
     """Return the findings and the numbers of the expected files and scans of the scope."""
-    findings, absent, fewer, total = [], Counter(), 0, 0
+    findings, absent, scans, total = [], Counter(), Counter(), 0
     for item in side.scope.get("expected", []):
         for name in item["files"]:
             total += 1
@@ -58,17 +32,32 @@ def coverage(check: Check, side) -> tuple[list[Finding], dict]:
                 absent[PLACES[here]] += 1
                 text = f"an expected file of {item['unit']} is absent in {PLACES[here]}"
                 findings.append(Finding("copy", name, REVIEW, text))
-            want = item.get("scans_per_file")
-            for place, root, tree in (
-                ("data/raw", check.root, check.tree),
-                ("the copy", side.root, side.tree),
-            ):
-                got = _scans(root, tree, name) if want and name in tree.files else None
-                if got is not None and got < want:
-                    fewer += 1
-                    text = f"{got} of {want} expected scans in {place}"  # Distinct scan times.
-                    findings.append(Finding("copy", name, REVIEW, text))
-    return findings, {"expected_files": total, "absent": dict(absent), "fewer_scans": fewer}
+            if item.get("scans_per_file"):
+                findings += _scan_findings(check, side, name, item["scans_per_file"], scans)
+    numbers = {"expected_files": total, "absent": dict(absent), "fewer_scans": scans["fewer"]}
+    return findings, numbers | {"scans_not_read": scans["not read"]}
+
+
+def _scan_findings(check: Check, side, name: str, want: int, counts: Counter) -> list[Finding]:
+    """Return a finding for each side with fewer distinct scans than expected, and for each side
+    where the scans cannot be read: then the expected scans are not verified."""
+    found = []
+    for place, root, tree in (
+        ("data/raw", check.root, check.tree),
+        ("the copy", side.root, side.tree),
+    ):
+        if name not in tree.files:
+            continue
+        got = _scans(root, tree, name)
+        if got is None:
+            counts["not read"] += 1
+            text = f"the scans cannot be read in {place}: the expected scans are not verified"
+            found.append(Finding("copy", name, REVIEW, text))
+        elif got < want:
+            counts["fewer"] += 1
+            text = f"{got} of {want} expected scans in {place}"  # Distinct scan times.
+            found.append(Finding("copy", name, REVIEW, text))
+    return found
 
 
 def _scans(root, tree, name: str) -> int | None:

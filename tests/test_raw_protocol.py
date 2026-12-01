@@ -76,5 +76,6 @@ def test_expected_files_and_scans_come_from_the_scope_and_not_from_the_copy(pair
         "expected_files": 8,
         "absent": {"data/raw and the copy": 1},
         "fewer_scans": 2,
+        "scans_not_read": 0,
     }
     assert found["code"] == 3

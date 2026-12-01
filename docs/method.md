@@ -59,7 +59,7 @@ Use each term only with this meaning.
 | Provider copy | A second copy of raw files that the existing commands get again from the providers, in a folder outside the repository. |
 | Comparison outcome | The result for one file of a provider copy: EXACT MATCH, LOGICAL MATCH, PROVIDER REVISION, EXPLAINED LOCAL DIFFERENCE, UNEXPLAINED DIFFERENCE, INCOMPLETE or NOT CHECKED (`docs/contributing.md` section 14.5). |
 | Register of evidence | The list in a frozen protocol of the known differences of a provider copy: for each, the file, the SHA-256 of the exact difference, the cause, the evidence and the impact. |
-| Frozen protocol | The file that fixes the selection, the rules, the expected files and the register of a comparison before its final run. |
+| Frozen protocol | The file that fixes the selection, the rules, the expected files, the start of each acquisition and the register of a comparison before its final run. |
 | Candidate manifest | A manifest of schema 2 that `chispa manifest` writes for the owner to examine. It is not installed or approved. |
 
 ## 7. Stages and the event record

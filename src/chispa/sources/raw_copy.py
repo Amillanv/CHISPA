@@ -11,23 +11,25 @@ import json
 import os
 from collections import Counter
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from pathlib import Path
 
-from chispa.sources import raw_compare, raw_coverage, raw_files, raw_structures
+from chispa.sources import raw_compare, raw_coverage, raw_files, raw_scope
 from chispa.sources import raw_manifest as files
-from chispa.sources.raw_files import CHECK_ERRORS, GROWING, IGNORED, LOG, MUTABLE, TEMPORARY
-from chispa.sources.raw_manifest import FAIL, REVIEW, Check, Finding
+from chispa.sources.raw_files import CHECK_ERRORS, GROWING, LOG
+from chispa.sources.raw_manifest import Check, Finding
+from chispa.sources.raw_scope import (
+    EXACT,
+    EXPLAINED,
+    INCOMPLETE,
+    LEVELS,
+    LOGICAL,
+    NOT_CHECKED,
+    NOT_COMPARED,
+    OUTCOMES,
+    REVISION,
+    UNEXPLAINED,
+)
 
-EXACT, LOGICAL, REVISION = "EXACT MATCH", "LOGICAL MATCH", "PROVIDER REVISION"
-UNEXPLAINED, INCOMPLETE, NOT_CHECKED = "UNEXPLAINED DIFFERENCE", "INCOMPLETE", "NOT CHECKED"
-EXPLAINED = "EXPLAINED LOCAL DIFFERENCE"
-OUTCOMES = (EXACT, LOGICAL, REVISION, EXPLAINED, UNEXPLAINED, INCOMPLETE, NOT_CHECKED)
-# The outcomes that are not a pass. A person reviews an explained local difference.
-LEVELS = {REVISION: REVIEW, EXPLAINED: REVIEW, UNEXPLAINED: FAIL, INCOMPLETE: REVIEW}
-EXPLAINED_KEYS = {"path", "difference_sha256", "kind", "cause", "evidence", "impact"}
-REVISION_RULE = "a new product version on each side, and a provider entry for the exact difference"
-EXPLAINED_RULE = "a local entry for the path and the exact difference; a new one stays unexplained"
 # The families that one command writes, where they are not the folder of the command.
 COMMANDS = {
     "poll": ("live_goes", "live_goes_mask", "live_mask", "live_mask_grid", "live_inpe_file"),
@@ -35,7 +37,6 @@ COMMANDS = {
 }
 COMMAND_OF = {family: command for command, names in COMMANDS.items() for family in names}
 LIMIT = "a second acquisition through the same code does not test that the code reads correctly"
-NOT_COMPARED = {MUTABLE: "it changes on purpose", TEMPORARY: "a temporary file", IGNORED: "no data"}
 
 
 @dataclass(frozen=True)
@@ -56,67 +57,24 @@ class Side:
         return found[0] if found else None
 
 
-def protocol() -> dict:
-    """Return the rules of the comparison. The scope of a run must hold the same rules, frozen
-    before the run: then a report says which rules made it."""
-    return {
-        "keys": [list(key) for key in raw_compare.KEYS],
-        "not_compared": {
-            "fields": sorted(raw_structures.VOLATILE),
-            "answer_times": ["/".join(path) for path in raw_structures.ANSWER_TIMES],
-            "roles": NOT_COMPARED,
-            "open_day": "a log or a growing file of a day that was not over at the retrieval",
-        },
-        "levels": {outcome: LEVELS.get(outcome, "pass") for outcome in OUTCOMES},
-        "provider_revision": REVISION_RULE,
-        "explained": EXPLAINED_RULE,
-    }
-
-
-def read_scope(path: Path) -> dict:
-    """Read the frozen scope of a run: the units, the seed, the rules, the expected files and the
-    register of evidence. Raise `ManifestError` if a part is absent, not valid, or not frozen."""
-    try:
-        data = files.read_bytes(path)  # One read: the fingerprint is of the bytes that we parse.
-        body = json.loads(data)
-    except (OSError, ValueError) as error:
-        raise files.ManifestError(f"The scope {path} cannot be read: {error}") from error
-    units = body.get("units") if isinstance(body, dict) else None
-    good = isinstance(units, list) and all(
-        isinstance(unit, dict)
-        and isinstance(unit.get("source"), str)
-        and (unit.get("years") is None or all(type(y) is int for y in unit["years"]))
-        for unit in units
-    )
-    if not good or "seed" not in body or "made_at" not in body:
-        raise files.ManifestError(f"The scope {path} must have made_at, seed and units.")
-    if body.get("protocol") != protocol():
-        raise files.ManifestError(
-            f"The scope {path} has no frozen protocol, or not the rules of this code."
-        )
-    explained = body.get("explained", [])
-    if not all(
-        isinstance(e, dict) and set(e) == EXPLAINED_KEYS and e["kind"] in ("local", "provider")
-        for e in explained
-    ):
-        raise files.ManifestError(f"The register of evidence of {path} is not valid.")
-    absent = raw_coverage.absent_units(units, body.get("expected"))
-    if absent:
-        raise files.ManifestError(f"The scope {path} has no expected inventory for {absent}.")
-    return body | {"sha256": hashlib.sha256(data).hexdigest()}
+def selected(name: str, scope: dict) -> tuple[str, int | None] | None:
+    """Return the command and the year of a path if the scope selects it, or None."""
+    family, parts = raw_files.family_of(name)
+    command = COMMAND_OF.get(family.name if family else "", name.split("/", 1)[0])
+    text = parts.get("year") or parts.get("day", "")[:4]
+    year = int(text) if text else None
+    for unit in scope["units"]:
+        if unit["source"] == command and (
+            year is None or unit.get("years") is None or year in unit["years"]
+        ):
+            return command, year
+    return None
 
 
 def unit_of(name: str, scope: dict) -> str | None:
     """Return the unit of the scope that a path is in, as `command/year`, or None."""
-    family, parts = raw_files.family_of(name)
-    command = COMMAND_OF.get(family.name if family else "", name.split("/", 1)[0])
-    year = parts.get("year") or parts.get("day", "")[:4] or None
-    for unit in scope["units"]:
-        if unit["source"] == command and (
-            year is None or unit.get("years") is None or int(year) in unit["years"]
-        ):
-            return f"{command}/{year or 'all'}"
-    return None
+    found = selected(name, scope)
+    return None if found is None else f"{found[0]}/{found[1] or 'all'}"
 
 
 def compare(check: Check, copy_root: Path, scope: dict) -> tuple[list[Finding], dict]:
@@ -159,13 +117,18 @@ def _row(check: Check, side: Side, name: str) -> dict:
         why = NOT_COMPARED.get(family.role, "no family") if family else "no family"
         return row | {"outcome": NOT_CHECKED, "why": why}
     if name not in check.tree.files:
-        return row | {"outcome": NOT_CHECKED, "why": "only in the copy"} | _retrieved(side, name)
+        return row | {"outcome": NOT_CHECKED, "why": "only in the copy"} | _copy(side, name)
     row["ours"] = _fingerprint(check.root, check.tree, name)
     if name not in side.tree.files:
         return row | {"outcome": INCOMPLETE, "why": "the copy has no file"}
-    row |= _retrieved(side, name)
-    if family.role in (LOG, GROWING) and parts.get("day", "") >= row["copy"]["retrieved_at"][:10]:
-        return row | {"outcome": NOT_CHECKED, "why": "the day was open at the retrieval"}
+    row |= _copy(side, name)
+    # The recorded start of the acquisition, not a file time: a copy can change its file times.
+    begun = raw_scope.started(side.scope, *selected(name, side.scope))
+    if family.role in (LOG, GROWING) and parts.get("day", "") >= begun.date().isoformat():
+        return row | {
+            "outcome": NOT_CHECKED,
+            "why": "the day was open at the start of the acquisition",
+        }
     if row["ours"]["sha256"] == row["copy"]["sha256"]:
         return row | {
             "outcome": EXACT,
@@ -189,10 +152,8 @@ def _fingerprint(root: Path, tree: files.Tree, name: str) -> dict:
     return {"bytes": seen.st_size, "sha256": files.digest(root / name, seen).hex()}
 
 
-def _retrieved(side: Side, name: str) -> dict:
-    seen = side.tree.files[name]
-    retrieved = datetime.fromtimestamp(seen.st_mtime, UTC).isoformat(timespec="seconds")
-    return {"copy": _fingerprint(side.root, side.tree, name) | {"retrieved_at": retrieved}}
+def _copy(side: Side, name: str) -> dict:
+    return {"copy": _fingerprint(side.root, side.tree, name)}
 
 
 def _content(check: Check, side: Side, name: str, family) -> dict:
@@ -270,4 +231,5 @@ def to_text(found: dict) -> list[str]:
         f"Expected files: {coverage.get('expected_files', 0)}, absent: {coverage.get('absent', {})}"
     )
     lines.append(f"Files with fewer scans than expected: {coverage.get('fewer_scans', 0)}")
+    lines.append(f"Files with scans that cannot be read: {coverage.get('scans_not_read', 0)}")
     return [*lines, f"Limit: {found['limit']}."]

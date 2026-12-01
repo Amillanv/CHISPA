@@ -7,6 +7,7 @@ scans is compared scan by scan. A JSON value is compared path by path. It reads 
 import hashlib
 import io
 import json
+from collections import Counter
 
 import numpy as np
 
@@ -72,21 +73,21 @@ def _array(first: np.ndarray, second: np.ndarray) -> dict:
 
 
 def scans(mine: dict, theirs: dict) -> dict:
-    """Compare two files of scans: align the scans by their time, then compare each array."""
-    first, second = [str(time) for time in mine["times"]], [str(time) for time in theirs["times"]]
-    where = {time: n for n, time in reversed(list(enumerate(second)))}
-    both = [(n, where[time]) for n, time in enumerate(first) if time in where]
-    seen_first = {}
-    for n, time in enumerate(first):
-        seen_first.setdefault(time, n)
-    pairs = [(n, m) for n, m in both if seen_first[first[n]] == n]
+    """Compare two files of scans. The n-th scan of a time on one side goes with the n-th scan of
+    that time on the other side, thus each scan of a repeated time is compared. A scan with no
+    partner is listed with its time, its occurrence and the SHA-256 of its arrays."""
+    first, second = _places(mine["times"]), _places(theirs["times"])
+    pairs = [(n, second[key]) for key, n in first.items() if key in second]
     changed = {}
     for name in sorted(set(mine) - {"times"}):
         part = _array(mine[name][[n for n, _ in pairs]], theirs[name][[m for _, m in pairs]])
         if part:
             changed[name] = part
-    only_ours, only_copy = sorted(set(first) - set(second)), sorted(set(second) - set(first))
-    repeated = {"ours": len(first) - len(set(first)), "copy": len(second) - len(set(second))}
+    only_ours, only_copy = _unpaired(mine, first, second), _unpaired(theirs, second, first)
+    repeated = {
+        "ours": len(first) - len({time for time, _ in first}),
+        "copy": len(second) - len({time for time, _ in second}),
+    }
     found = {"scans": len(first), "copy_scans": len(second), "scans_compared": len(pairs)}
     found |= {
         "scans_only_ours": only_ours,
@@ -96,6 +97,31 @@ def scans(mine: dict, theirs: dict) -> dict:
     same = not changed and not only_ours and not only_copy and repeated == {"ours": 0, "copy": 0}
     records = sum(int(mine[name].size) for name in mine)
     return found | {"same": same, "records": records, "arrays": changed}
+
+
+def _places(times: np.ndarray) -> dict[tuple[str, int], int]:
+    """Return the place of each scan by its time and its occurrence: 0 for the first."""
+    seen: Counter = Counter()
+    found = {}
+    for n, time in enumerate(str(time) for time in times):
+        found[(time, seen[time])] = n
+        seen[time] += 1
+    return found
+
+
+def _unpaired(arrays: dict, places: dict, other: dict) -> list[dict]:
+    """Return each scan of one side with no partner on the other side, with its content."""
+    names = sorted(set(arrays) - {"times"})
+    found = []
+    for (time, occurrence), n in sorted(places.items()):
+        if (time, occurrence) in other:
+            continue
+        digest = hashlib.sha256()
+        for name in names:
+            value = np.ascontiguousarray(arrays[name][n])
+            digest.update(f"{name}|{value.dtype.str}|{value.shape}|".encode() + value.tobytes())
+        found.append({"time": time, "occurrence": occurrence, "sha256": digest.hexdigest()})
+    return found
 
 
 def json_content(ours: object, copy: object) -> dict:
@@ -126,7 +152,7 @@ def _drop(value: object, path: tuple[str, ...]) -> int:
 
 def _changes(first: object, second: object, where: str, found: list[str]) -> None:
     """Add the path of each value that differs, to MOST_PATHS paths."""
-    if len(found) >= MOST_PATHS or first == second:
+    if len(found) >= MOST_PATHS or _same(first, second):
         return
     if isinstance(first, dict) and isinstance(second, dict):
         for key in sorted(set(first) | set(second), key=str):
@@ -148,6 +174,17 @@ def _changes(first: object, second: object, where: str, found: list[str]) -> Non
             _changes(one, other, f"{where}/{n}", found)
     else:
         found.append(f"{where or '/'}: {_short(first)} to {_short(second)}")
+
+
+def _same(first: object, second: object) -> bool:
+    """Return True for two equal JSON values. A boolean is not a number: Python has True == 1."""
+    if isinstance(first, bool) or isinstance(second, bool):
+        return type(first) is type(second) and first == second
+    if isinstance(first, dict) and isinstance(second, dict):
+        return first.keys() == second.keys() and all(_same(first[k], second[k]) for k in first)
+    if isinstance(first, list) and isinstance(second, list):
+        return len(first) == len(second) and all(map(_same, first, second))
+    return first == second
 
 
 def _short(value: object) -> str:
