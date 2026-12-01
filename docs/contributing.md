@@ -241,37 +241,66 @@ venv/bin/chispa verify --manifest PATH/raw-UTC.json --sha256 SHA256-OF-THE-APPRO
   - 4: a failure.
   - 1: the check cannot run, for example a manifest with a different SHA-256.
 - A new baseline is a new manifest file with a new name, beside the older files. Do not replace or delete an
-  older manifest. Schema 2 adds `parent_sha256`, `approved_changes` with the evidence of each change, and the
-  digests of the scans of each live mask file. With schema 1, a changed live mask file cannot pass.
+  older manifest. A manifest of schema 1 has no scans: with it, a changed live mask file cannot pass.
 - On 2026-12-01 the check of 10299 files (4.6 GB) took 4.9 seconds on the laptop, and 10.0 seconds with
   `--bucket` (5003 objects).
 
-A second copy from the providers tests that an acquisition repeats. Make it in this sequence:
-
-1. Write the scope in a file before the download: `made_at`, `seed` and `units`. A unit has a `source` (a
-   source of `chispa fetch`, or `poll`) and its `years` (`null`: each year). Do not change it after a result.
-2. Make an empty working folder outside the repository. Run the existing commands there: `chispa fetch` and
-   `chispa poll --since`. The paths of `config.py` are relative, thus the files go to that folder.
-3. Run them under a guard of the operating system that stops each write into the repository. On macOS:
-   `sandbox-exec` with a profile that has `(deny file-write* (subpath "REPOSITORY"))`.
-4. Compare the copy with `data/raw`:
+A manifest of schema 2 keeps the role of each file: immutable, append-only, growing, mutable or operational
+(our own poll log and text log). An append-only file keeps a digest of each row, and a growing mask file keeps
+each scan: its times, the digest of its mask, and the type and shape of its arrays. Then the check gives the
+kind of a change of anchored content: missing, modified, reordered or duplicated.
 
 ```
-venv/bin/chispa verify --manifest PATH/raw-UTC.json --sha256 SHA256 --copy COPY/data/raw --scope SCOPE.json --json
+venv/bin/chispa manifest --parent PATH/raw-UTC.json --sha256 SHA256 --out NEW-FILE --evidence EVIDENCE.json
+```
+
+- The command writes a candidate only if the check of the parent has no failure. It writes one new file outside
+  the repository and the trust folder. It does not install or approve the candidate.
+- The candidate keeps `parent_sha256`. `since: parent` marks content that the parent anchored, and `since:
+  candidate` the rest: a candidate does not say that earlier content was correct.
+- `approved_changes` is always empty. Only the owner adds an approved change, with its evidence.
+- The evidence file gives `unresolved` (each known historical difference: path, kind, detail, cause, evidence,
+  impact) and `provenance` (a text for each path, for example the outcome of a provider copy).
+- The owner examines the candidate, installs it with `sudo` beside the older manifests, and records its SHA-256.
+
+A second copy from the providers tests that an acquisition repeats. Make it in this sequence:
+
+1. Write the selection in a file before the download: `made_at`, `seed` and `units`. A unit has a `source`
+   (a source of `chispa fetch`, or `poll`) and its `years` (`null` or absent: each year).
+2. Make an empty working folder outside the repository. Run the existing commands there: `chispa fetch` and
+   `chispa poll --since`. The paths of `config.py` are relative, thus the files go to that folder.
+3. Run them under a guard of the operating system that stops each write into the repository, also from a child
+   process. On macOS: `sandbox-exec` with a profile that has `(deny file-write* (subpath "REPOSITORY"))`.
+4. Before the final comparison, freeze the protocol in one file: the selection, `protocol` (the rules of
+   `raw_copy.protocol()`: the keys, the fields not compared, the levels of the outcomes), `expected` (the
+   expected files of each unit, from the calendar and the catalogues of the providers, not from a copy) and
+   `explained` (the register of evidence). The command stops if the rules are not those of the code.
+5. Compare the copy with `data/raw`. Keep each output, also of a failed or wrong run. Record a correction in a
+   separate file, and do not change the earlier evidence.
+
+```
+venv/bin/chispa verify --manifest PATH/raw-UTC.json --sha256 SHA256 --copy COPY/data/raw --scope PROTOCOL.json --json
 ```
 
 - Each file of the scope gets one outcome:
   - EXACT MATCH: the same bytes.
   - LOGICAL MATCH: the same content, other bytes, for example another line end, row sequence or compression.
-  - PROVIDER REVISION: each row that differs has a product version, and no version is on the two sides.
-  - UNEXPLAINED DIFFERENCE: the content differs, and the command has no evidence of a cause.
+  - PROVIDER REVISION: the rows that differ have a new product version, and the register has a provider entry
+    for that exact difference. A version change alone is not sufficient.
+  - EXPLAINED LOCAL DIFFERENCE: the register has a local entry for the file and the SHA-256 of its exact
+    difference, with the cause, the evidence and the scientific impact. A person must review it: it is not a pass.
+    Another difference in the same file, or the same difference in another file, stays unexplained.
+  - UNEXPLAINED DIFFERENCE: the content differs, and the register has no entry for it.
   - INCOMPLETE: the copy has no file, or the content cannot be compared.
   - NOT CHECKED: out of the scope, a file that changes on purpose, a day that was open at the retrieval, or a
     file that only the copy has.
 - The comparison reads the rows with their number, the fields of the rows with the same key, the missing values,
-  and the value and the place of each pixel. It does not compare the time of our read (`first_seen_at`, `seen`).
+  and the value and the place of each pixel. It does not compare the time of our read (`first_seen_at`, `seen`)
+  or the time of a provider answer (`timeStamp`, `feed/updated`).
+- The report gives each expected file that is absent in `data/raw`, in the copy or in the two, and each mask
+  file with fewer scans than expected.
 - A later time of change at the provider is not evidence of a revision. The command does not use it.
-- The exit code is 4 for an unexplained difference, and 3 for a provider revision or an incomplete file.
+- The exit code is 4 for an unexplained difference, and 3 for each other outcome that is not a pass.
 - A second acquisition through the same code does not show that the code reads the provider data correctly.
   That needs a direct comparison with a reader that does not use the CHISPA code ([sources.md](sources.md) section 8.24).
 

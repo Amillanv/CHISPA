@@ -209,20 +209,6 @@ def test_a_gzip_file_that_is_cut_is_a_problem():
     assert problems("live_inpe_file", data[:-4])
 
 
-def test_the_scan_digests_keep_the_old_scans_of_a_growing_mask_file():
-    def digests(arrays: dict) -> list[str]:
-        return raw_files.scan_digests(io.BytesIO(npz_bytes(**arrays)))
-
-    first = digests(mask_arrays([T0]))
-    both = digests(mask_arrays([T0, T1]))
-    assert both[:1] == first and len(both) == 2 and both[0] != both[1]
-    changed = mask_arrays([T0])
-    changed["mask"][0, 5, 5] = 30
-    assert digests(changed) != first
-    older = {"times": np.array([T0]), "mask": mask_arrays([T0])["mask"]}  # No poller times.
-    assert digests(older) != first
-
-
 def test_the_days_of_a_weather_part_and_a_wind_part():
     assert (
         raw_files.days_of(

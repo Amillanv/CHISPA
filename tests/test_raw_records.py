@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 import requests
 
-from chispa.sources import raw_check, raw_integrity
+from chispa.sources import raw_bucket, raw_check
 from tests.test_raw_check import FIRMS, MASK, at, check
 from tests.test_raw_files import DAY, T0, T1, T2, make_manifest, make_raw, write
 from tests.test_raw_files import mask_arrays as masks
@@ -106,7 +106,7 @@ def listing(root, *names: str) -> dict[str, dict]:
 
 
 def with_bucket(raw, monkeypatch, objects: dict) -> dict:
-    monkeypatch.setattr(raw_integrity.bucket, "list_objects", lambda: objects)
+    monkeypatch.setattr(raw_bucket.bucket, "list_objects", lambda: objects)
     return check(raw, bucket=True)
 
 
@@ -165,7 +165,7 @@ def test_a_listing_that_does_not_come_makes_the_check_of_the_bucket_incomplete(r
     def no_listing():
         raise requests.ConnectionError("no network")
 
-    monkeypatch.setattr(raw_integrity.bucket, "list_objects", no_listing)
+    monkeypatch.setattr(raw_bucket.bucket, "list_objects", no_listing)
     found = check(raw, bucket=True)
     assert found["code"] == 3 and found["areas"]["bucket"] == "review"
     assert found["bucket"] == {"objects": None}
@@ -174,7 +174,7 @@ def test_a_listing_that_does_not_come_makes_the_check_of_the_bucket_incomplete(r
 
 def test_with_no_bucket_option_the_check_does_not_ask_the_bucket(raw, monkeypatch):
     asked = []
-    monkeypatch.setattr(raw_integrity.bucket, "list_objects", lambda: asked.append(1) or {})
+    monkeypatch.setattr(raw_bucket.bucket, "list_objects", lambda: asked.append(1) or {})
     found = check(raw)
     assert not asked and found["bucket"] is None
     assert found["areas"]["bucket"] == "not done: add --bucket"

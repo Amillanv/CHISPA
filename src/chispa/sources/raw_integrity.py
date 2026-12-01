@@ -6,14 +6,12 @@ manifest is unanchored: the check gives its family and its structure problems, a
 say that the file is correct. Each entry of the manifest gets one status in the report.
 """
 
-import base64
-import hashlib
 import json
 from collections import Counter
 from datetime import UTC, date, timedelta
 
 from chispa import config
-from chispa.sources import bucket, raw_files, weather
+from chispa.sources import raw_files, raw_schema2, weather
 from chispa.sources.raw_files import (
     CHECK_ERRORS,
     GROWING,
@@ -32,7 +30,6 @@ from chispa.sources.raw_manifest import (
     Finding,
     digest,
     opened,
-    safe_name,
 )
 
 # A live log of a day gets rows for some days after that day: FIRMS asks for the day of a pass and
@@ -67,6 +64,9 @@ def _entry(check: Check, name: str, entry: dict) -> tuple[str, list[Finding]]:
     if role in (TEMPORARY, MUTABLE):
         return unanchored(check, name)
     unknown = [] if family else [Finding("integrity", name, REVIEW, "no family has this name")]
+    if family and "role" in entry and entry["role"] != raw_schema2.role_of(family):
+        text = f"the entry has the role {entry['role']}, and its family {family.name} has another"
+        unknown.append(Finding("integrity", name, FAIL, text))
     if role == LOG:
         status, found = _log(check, name, entry, family, parts)
     elif role == GROWING:
@@ -100,11 +100,21 @@ def _log(check: Check, name: str, entry: dict, family, parts: dict) -> tuple[str
         return "cut", [Finding("integrity", name, FAIL, text)]
     if digest(check.root / name, seen, limit=size).hex() != entry["sha256"]:
         text = f"the first {size} bytes are not those of the manifest: an anchored row changed"
+        if "row_sha256" in entry:
+            with opened(check.root / name, seen, grows=True) as file:
+                kinds = raw_schema2.row_changes(entry["row_sha256"], raw_schema2.row_digests(file))
+            text += f" ({json.dumps(kinds, sort_keys=True)})"
         return "rewritten", [Finding("integrity", name, FAIL, text)]
     if seen.st_size == size:
         return "same", []
     text = f"{seen.st_size - size} bytes after the anchored start: unanchored"
     found = [Finding("integrity", name, INFO, text), *_late(check, parts, name, "got new rows")]
+    if "row_sha256" in entry:
+        with opened(check.root / name, seen, grows=True) as file:
+            again = raw_schema2.row_changes(entry["row_sha256"], raw_schema2.row_digests(file))
+        if again:  # The anchored rows are the same: a repeat after them is for a person.
+            text = f"anchored rows again after the anchored rows (duplicated): {again}"
+            found.append(Finding("integrity", name, REVIEW, text))
     return "start kept", found + structure(check, name, family)
 
 
@@ -122,12 +132,19 @@ def _growing(
         return "not provable", found + [Finding("integrity", name, REVIEW, text)]
     try:
         with opened(check.root / name, seen) as file:
-            now = raw_files.scan_digests(file)
+            arrays, now = raw_schema2.scan_records(file)
     except CHECK_ERRORS as error:
         text = f"the scans cannot be read: {type(error).__name__}"
         return "not read", found + [Finding("integrity", name, REVIEW, text)]
-    if now[: len(old)] != old:
-        text = "an anchored scan changed, moved or is absent"
+    changes = raw_schema2.scan_changes(old, now)
+    other = [n for n, a in entry["arrays"].items() if arrays.get(n, {}).get("dtype") != a["dtype"]]
+    again = changes.pop("duplicated_after", [])
+    if again:  # The anchored scans are the same: a repeat after them is for a person.
+        text = f"anchored scans again after the anchored scans (duplicated): {again}"
+        found.append(Finding("integrity", name, REVIEW, text))
+    if changes or other:
+        text = f"the anchored scans changed: {json.dumps(changes, sort_keys=True)}"
+        text += f"; arrays with another type or absent: {other}" if other else ""
         return "rewritten", found + [Finding("integrity", name, FAIL, text)]
     text = f"{len(now) - len(old)} scans after the anchored scans: unanchored"
     return "start kept", found + [Finding("integrity", name, INFO, text)]
@@ -227,60 +244,3 @@ def new_files(check: Check) -> tuple[list[Finding], Counter]:
             text += ": a write through a different name changes it"
             findings.append(Finding("integrity", name, REVIEW, text))
     return findings, counts
-
-
-def bucket_copy(check: Check) -> tuple[list[Finding], dict]:
-    """Compare each object of the bucket with its local file. It downloads no object."""
-    try:
-        objects = bucket.list_objects()
-    except (OSError, ValueError) as error:
-        text = f"the list of the bucket did not come ({type(error).__name__})"
-        text += ": the check of the bucket is not complete"
-        return [Finding("bucket", "", REVIEW, text)], {"objects": None}
-    findings, counts = [], Counter()
-    for name, item in sorted(objects.items()):
-        found = _object(check, name, item)
-        counts[found.level if found else "same"] += 1
-        findings += [found] if found else []
-    rows = [
-        [name, item.get("generation"), item.get("size"), item.get("md5Hash"), item.get("crc32c")]
-        for name, item in sorted(objects.items())
-    ]
-    inventory = hashlib.sha256(json.dumps(rows, separators=(",", ":")).encode()).hexdigest()
-    return findings, {
-        "objects": len(objects),
-        "results": dict(sorted(counts.items())),
-        "inventory_sha256": inventory,
-    }
-
-
-def _object(check: Check, name: str, item: dict) -> Finding | None:
-    """Return a finding for one bucket object, or None if it has the MD5 of its local file."""
-    if not safe_name(name):
-        return Finding("bucket", repr(name), FAIL, "the object name is not a safe relative path")
-    seen, generation = check.tree.files.get(name), item.get("generation", "not given")
-    if seen is None:
-        if name in check.manifest.files:
-            return Finding(
-                "bucket", name, FAIL, "the bucket has the file, but the local file is absent"
-            )
-        return Finding("bucket", name, INFO, "the file is only in the bucket")
-    if str(item.get("size")) != str(seen.st_size):
-        text = f"the bucket object has {item.get('size')} bytes, the local file {seen.st_size}"
-        return Finding("bucket", name, FAIL, text)
-    if "md5Hash" not in item:
-        text = "the object has no MD5, and the check has no CRC32C code"
-        text += ": the check of the object is not complete"
-        return Finding("bucket", name, REVIEW, text)
-    try:
-        local = digest(check.root / name, seen, algorithm="md5")
-    except Changed as error:
-        return Finding("bucket", name, REVIEW, f"{error}. Do the check again.")
-    if base64.b64decode(item["md5Hash"]) != local:
-        return Finding(
-            "bucket",
-            name,
-            FAIL,
-            f"the MD5 is not that of the bucket object (generation {generation})",
-        )
-    return None

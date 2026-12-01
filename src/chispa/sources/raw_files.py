@@ -7,7 +7,6 @@ The check of the raw files (`raw_check.py`) uses these rules. This module reads 
 
 import csv
 import gzip
-import hashlib
 import io
 import json
 import re
@@ -258,26 +257,3 @@ def days_of(family: Family, file: io.BufferedIOBase) -> int:
         name = "wind.npy" if family.fields == ("wind",) else f"{weather.MEASURES[0]}.npy"
         shape, _ = _array_header(archive, archive.getinfo(name))
     return shape[0] // (24 // weather.BLOCK_HOURS) if name == "wind.npy" else shape[0]
-
-
-def scan_digests(file: io.BufferedIOBase) -> list[str]:
-    """Return one SHA-256 for each scan of a live mask file, in the sequence of the file.
-
-    A digest covers the scan time, the two times of the poller, and the mask. A manifest of
-    schema 2 holds these digests: then a check can show that the old scans did not change.
-    The text before the mask is JSON: [time, seen or null, published or null, shape, type].
-    """
-    saved = np.load(file, allow_pickle=False)
-    times, masks = saved["times"], saved["mask"]
-    seen = saved["seen"] if "seen" in saved.files else [None] * len(times)
-    published = saved["published"] if "published" in saved.files else [None] * len(times)
-    digests = []
-    for time, first, made, mask in zip(times, seen, published, masks, strict=True):
-        head = [str(time), _text(first), _text(made), list(mask.shape), mask.dtype.str]
-        data = json.dumps(head, separators=(",", ":")).encode() + b"\n"
-        digests.append(hashlib.sha256(data + np.ascontiguousarray(mask).tobytes()).hexdigest())
-    return digests
-
-
-def _text(value: object) -> str | None:
-    return None if value is None else str(value)

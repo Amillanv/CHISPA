@@ -114,6 +114,7 @@ def csv_content(ours, copy) -> dict:
         sum(only_ours.values()),
         sum(only_copy.values()),
     )
+    found["rows_sha256"] = _exact(only_ours, only_copy)  # The exact rows that differ.
     found["rows_with_another_number"] = len(
         set(only_ours) & set(theirs) | set(only_copy) & set(mine)
     )
@@ -121,6 +122,16 @@ def csv_content(ours, copy) -> dict:
         kept = [name for name in header if name.strip() not in VOLATILE]
         found |= _fields(kept, _chosen(ours, set(only_ours)), _chosen(copy, set(only_copy)))
     return found
+
+
+def _exact(only_ours: Counter, only_copy: Counter) -> str:
+    """Return one SHA-256 of the rows of each side that the other side does not have."""
+    text = [
+        f"{side}:{row.hex()}:{n}"
+        for side, rows in (("o", only_ours), ("c", only_copy))
+        for row, n in rows.items()
+    ]
+    return hashlib.sha256("\n".join(sorted(text)).encode()).hexdigest()
 
 
 def _chosen(open_text, digests: set[bytes]) -> list[list[str]]:

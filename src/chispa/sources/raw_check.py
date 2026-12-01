@@ -21,7 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa.sources import openmeteo, raw_copy, raw_files, raw_integrity
+from chispa.sources import openmeteo, raw_bucket, raw_copy, raw_files, raw_integrity
 from chispa.sources import raw_manifest as files
 from chispa.sources.raw_manifest import FAIL, INFO, REVIEW, Check, Finding
 
@@ -50,19 +50,13 @@ def run(
 
     `copy` is the raw folder of a second copy from the providers and the file of its scope.
     """
-    try:
-        check = Check(root, files.read_manifest(manifest_path), files.walk(root))
-    except files.ManifestError as error:
-        return f"{NOT_DONE} {error}"
-    if approved is not None and approved.strip().lower() != check.manifest.sha256:
-        text = f"{NOT_DONE} The SHA-256 of the manifest is {check.manifest.sha256}, and the"
-        return f"{text} approval record gives {approved}. Do not use this manifest."
-    findings, baseline = raw_integrity.anchored(check)
-    more, new = raw_integrity.new_files(check)
-    findings += more + consistency(check) + _record(check, approved)
+    found = checked(root, manifest_path, approved)
+    if isinstance(found, str):
+        return found
+    check, findings, baseline, new = found
     stock = None
     if bucket_too:
-        found, stock = raw_integrity.bucket_copy(check)
+        found, stock = raw_bucket.bucket_copy(check)
         findings += found
     copied = None
     if copy is not None:
@@ -72,6 +66,21 @@ def run(
             return f"{NOT_DONE} {error}"
         findings += found
     return report(check, {"baseline": baseline, "new": new}, findings, stock, copied)
+
+
+def checked(root: Path, manifest_path: Path, approved: str | None) -> tuple | str:
+    """Do the integrity, structure and consistency checks. Return the check, its findings and the
+    counts of the files of the manifest and of the new files, or the text of why it cannot run."""
+    try:
+        check = Check(root, files.read_manifest(manifest_path), files.walk(root))
+    except files.ManifestError as error:
+        return f"{NOT_DONE} {error}"
+    if approved is not None and approved.strip().lower() != check.manifest.sha256:
+        text = f"{NOT_DONE} The SHA-256 of the manifest is {check.manifest.sha256}, and the"
+        return f"{text} approval record gives {approved}. Do not use this manifest."
+    findings, baseline = raw_integrity.anchored(check)
+    more, new = raw_integrity.new_files(check)
+    return check, findings + more + consistency(check) + _record(check, approved), baseline, new
 
 
 def _record(check: Check, approved: str | None) -> list[Finding]:
@@ -85,6 +94,9 @@ def _record(check: Check, approved: str | None) -> list[Finding]:
     if check.manifest.schema == 2 and files.find_parent(check.manifest) is None:
         text = "the parent manifest is not in the folder of the manifest"
         found.append(Finding("integrity", "", REVIEW, text))
+    for item in check.manifest.unresolved:
+        text = f"unresolved historical difference ({item['kind']}): {item['detail']} Not approved."
+        found.append(Finding("integrity", item["path"], INFO, text))
     for change in check.manifest.changes:
         text = f"approved change: {change['reason']} Evidence: {change['evidence']}"
         found.append(Finding("integrity", change["path"], INFO, text))

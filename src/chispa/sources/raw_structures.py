@@ -4,7 +4,9 @@
 scans is compared scan by scan. A JSON value is compared path by path. It reads files only.
 """
 
+import hashlib
 import io
+import json
 
 import numpy as np
 
@@ -57,7 +59,9 @@ def _array(first: np.ndarray, second: np.ndarray) -> dict:
     if not other.any():
         return {}
     places = np.argwhere(other)
+    exact = hashlib.sha256(first[other].tobytes() + b"|" + second[other].tobytes()).hexdigest()
     return {
+        "values_sha256": exact,  # The exact values that differ, on the two sides.
         "values_changed": int(other.sum()),
         "values": int(other.size),
         "first_places": places[:5].tolist(),
@@ -99,11 +103,16 @@ def json_content(ours: object, copy: object) -> dict:
     found: dict = {"records": count(ours), "not_compared": ["/".join(path) for path in dropped]}
     changes: list[str] = []
     _changes(ours, copy, "", changes)
-    return found | {
-        "same": not changes,
-        "changed": changes[:MOST_PATHS],
-        "changed_more": len(changes) >= MOST_PATHS,
-    }
+    exact = hashlib.sha256(json.dumps([ours, copy], sort_keys=True).encode()).hexdigest()
+    return (
+        found
+        | {
+            "sha256": exact,  # The exact two values.
+            "same": not changes,
+            "changed": changes[:MOST_PATHS],
+            "changed_more": len(changes) >= MOST_PATHS,
+        }
+    )
 
 
 def _drop(value: object, path: tuple[str, ...]) -> int:

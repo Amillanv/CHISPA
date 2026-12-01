@@ -17,13 +17,20 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+from chispa.sources import raw_schema2
+
 HEX = re.compile(r"[0-9a-f]{64}")
 # The keys of a manifest of each schema. Schema 1 is the form of the first manifest.
 TOP_KEYS = {"schema_version", "created_at", "repository", "commit", "dataset_path", "algorithm",
             "file_count", "total_bytes", "files"}  # fmt: skip
-KEYS = {1: TOP_KEYS, 2: TOP_KEYS | {"parent_sha256", "approved_changes"}}
-FILE_KEYS = {1: {"path", "bytes", "sha256"}, 2: {"path", "bytes", "sha256", "scans"}}
-CHANGE_KEYS = {"path", "old_sha256", "new_sha256", "reason", "evidence"}
+KEYS = {
+    1: TOP_KEYS,
+    2: TOP_KEYS | {"parent_sha256", "approved_changes", "unresolved", "not_anchored"},
+}
+FILE_KEYS = {
+    1: {"path", "bytes", "sha256"},
+    2: raw_schema2.COMMON.union(*raw_schema2.KEYS.values()),
+}
 # Read only. Do not follow a symlink. Do not wait on a special file that took the place of a file.
 READ = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | getattr(os, "O_CLOEXEC", 0)
 FOLDER = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0)
@@ -62,6 +69,7 @@ class Manifest:
     parent: str | None
     changes: list[dict]
     dataset_path: str | None
+    unresolved: list[dict] = field(default_factory=list)  # Known differences: not approved.
 
 
 @dataclass
@@ -105,21 +113,38 @@ def read_manifest(path: Path) -> Manifest:
     )
     _need(body.get("algorithm") == "sha256", "The algorithm of the manifest is not sha256.")
     files = _files(body, schema)
-    changes = _changes(body, files) if schema == 2 else []
+    wrong = raw_schema2.top_problems(body, files) if schema == 2 else []
+    _need(not wrong, f"The manifest of schema 2 is not valid: {'; '.join(wrong)}.")
+    changes, unresolved = body.get("approved_changes", []), body.get("unresolved", [])
+    _need(all(safe_name(c["path"]) for c in changes), "An approved change has no safe path.")
     parent = body.get("parent_sha256")
     _need(
         schema == 1 or (isinstance(parent, str) and bool(HEX.fullmatch(parent))),
         "No parent_sha256.",
     )
+    created = _created(body)
+    fingerprint = hashlib.sha256(data).hexdigest()
+    return Manifest(
+        path,
+        fingerprint,
+        schema,
+        created,
+        files,
+        parent,
+        changes,
+        body.get("dataset_path"),
+        unresolved,
+    )
+
+
+def _created(body: dict) -> datetime:
+    """Return the time of a manifest. It must have a time zone."""
     try:
         created = datetime.fromisoformat(body["created_at"])
     except (KeyError, TypeError, ValueError):
         raise ManifestError("The manifest has no valid created_at.") from None
     _need(created.utcoffset() is not None, "The created_at of the manifest has no time zone.")
-    fingerprint = hashlib.sha256(data).hexdigest()
-    return Manifest(
-        path, fingerprint, schema, created, files, parent, changes, body.get("dataset_path")
-    )
+    return created
 
 
 def _need(condition: bool, message: str) -> None:
@@ -145,11 +170,8 @@ def _files(body: dict, schema: int) -> dict[str, dict]:
             isinstance(digest, str) and bool(HEX.fullmatch(digest)),
             f"{name}: the SHA-256 is not valid.",
         )
-        scans = entry.get("scans", [])
-        valid = isinstance(scans, list) and all(
-            isinstance(one, str) and HEX.fullmatch(one) for one in scans
-        )
-        _need(valid, f"{name}: the scan digests are not valid.")
+        wrong = raw_schema2.problems(entry) if schema == 2 else []
+        _need(not wrong, f"{name}: {'; '.join(wrong)}.")
         _need(
             name not in files and name.casefold() not in folded,
             f"The path {name} is two times in the manifest.",
@@ -162,39 +184,6 @@ def _files(body: dict, schema: int) -> dict[str, dict]:
         "The total_bytes is not the sum.",
     )
     return files
-
-
-def _changes(body: dict, files: dict[str, dict]) -> list[dict]:
-    """Return the approved changes of a manifest of schema 2, after a check against its files."""
-    changes = body.get("approved_changes")
-    _need(isinstance(changes, list), "A manifest of schema 2 must have a list approved_changes.")
-    for change in changes:
-        _need(
-            isinstance(change, dict) and set(change) == CHANGE_KEYS,
-            "An approved change is not complete.",
-        )
-        _need(
-            safe_name(change["path"]),
-            f"The approved change of {change['path']!r} has no safe path.",
-        )
-        for key in ("old_sha256", "new_sha256"):
-            value = change[key]
-            _need(
-                value is None or (isinstance(value, str) and bool(HEX.fullmatch(value))),
-                f"{key} is not valid.",
-            )
-        for key in ("reason", "evidence"):
-            _need(
-                isinstance(change[key], str) and bool(change[key].strip()),
-                f"An approved change has no {key}.",
-            )
-        entry = files.get(change["path"])
-        now = entry["sha256"] if entry else None
-        _need(
-            change["new_sha256"] == now,
-            f"The approved change of {change['path']} disagrees with its file entry.",
-        )
-    return changes
 
 
 def find_parent(manifest: Manifest) -> str | None:

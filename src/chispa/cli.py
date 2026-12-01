@@ -7,7 +7,6 @@ import argparse
 import os
 from datetime import UTC, datetime
 from functools import partial
-from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -21,7 +20,7 @@ from chispa.fusion.build import build_store
 from chispa.fusion.store import open_store
 from chispa.service import watch
 from chispa.service.web import server
-from chispa.sources import bucket, fetch, firms, live, raw_check, scars
+from chispa.sources import bucket, fetch, firms, live, raw_commands, scars
 
 # The commands that make results. A test year needs `--test-run` for them.
 RESULTS = ("evaluate", "burn", "candidates", "curve", "pixels", "advance", "images")
@@ -72,13 +71,7 @@ def add_record_commands(commands: argparse._SubParsersAction) -> None:
     get.add_argument("--push", action="store_true", help="Also copy new files to the bucket.")
     build = commands.add_parser("build", help="Make the store from the raw files.")
     build.add_argument("--offline", action="store_true", help="Do not get files from the bucket.")
-    trust = commands.add_parser("verify", help="Do a check of the raw files against a manifest.")
-    trust.add_argument("--manifest", type=Path, required=True, help="The manifest file to use.")
-    trust.add_argument("--sha256", help="The SHA-256 of the manifest from its approval record.")
-    trust.add_argument("--bucket", action="store_true", help="Also compare the bucket objects.")
-    trust.add_argument("--json", action="store_true", help="Give the report as JSON.")
-    trust.add_argument("--copy", type=Path, help="The raw folder of a copy from the providers.")
-    trust.add_argument("--scope", type=Path, help="The scope of the copy, written before it.")
+    raw_commands.add_commands(commands)
     fusion = commands.add_parser("fuse", help="Replay one year of detections into events.")
     fusion.add_argument("--year", type=int, required=True)
     poll = commands.add_parser("poll", help="Do one pass of the live poller: record the new rows.")
@@ -125,8 +118,8 @@ def run(chosen: argparse.Namespace) -> None:
         run_fetch(chosen.source, chosen.year, chosen.push)
     elif command == "build":
         run_build(chosen.offline)
-    elif command == "verify":
-        run_verify(chosen)
+    elif command in ("verify", "manifest"):
+        raw_commands.run(chosen, config.RAW_DIR)
     elif command == "fuse":
         print(engine.fuse_year(open_store(config.STORE_PATH), chosen.year))
     elif command == "evaluate":
@@ -224,23 +217,6 @@ def run_build(offline: bool) -> None:
         config.RAW_DIR, config.STORE_PATH
     ).items():
         print(f"{source}: {files} files, {detections} records, {rejected} rows rejected.")
-
-
-def run_verify(chosen: argparse.Namespace) -> None:
-    """Do the check of the raw files, give the report, and stop with its exit code.
-
-    The code is 0 for a pass, 3 for a check that is not complete or a finding to examine, 4 for
-    a failure, and 1 if the check cannot run. The check changes no file. With `--copy`, an
-    unexplained difference is a failure, and a provider revision or an incomplete file is 3.
-    """
-    if (chosen.copy is None) != (chosen.scope is None):
-        raise SystemExit("Give --copy and --scope together.")
-    copy = None if chosen.copy is None else (chosen.copy, chosen.scope)
-    found = raw_check.run(config.RAW_DIR, chosen.manifest, chosen.sha256, chosen.bucket, copy)
-    if isinstance(found, str):
-        raise SystemExit(found)
-    print(raw_check.to_json(found) if chosen.json else raw_check.to_text(found))
-    raise SystemExit(found["code"])
 
 
 def run_evaluate(year: int) -> None:

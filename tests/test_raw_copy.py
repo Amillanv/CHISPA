@@ -15,7 +15,7 @@ import numpy as np
 import pytest
 
 from chispa import cli, config
-from chispa.sources import raw_check
+from chispa.sources import raw_check, raw_copy
 from tests.test_raw_files import COLS as MASK_COLS
 from tests.test_raw_files import DAY, T0, T1, T2, make_manifest, make_raw, write
 from tests.test_raw_files import ROWS as MASK_ROWS
@@ -37,11 +37,17 @@ RETRIEVED = 1_796_083_200  # 2026-12-01 00:00 UTC: the copy was made after each 
 
 @pytest.fixture
 def pair(tmp_path):
+    return make_pair(tmp_path)
+
+
+def make_pair(tmp_path) -> tuple:
+    """Make a raw folder, a copy of it, a manifest and a frozen scope in the folder of a test."""
     root, copy = make_raw(tmp_path / "raw"), make_raw(tmp_path / "copy")
     for folder in (root, copy):
         write(folder, FIRMS, HEADER + "\n".join(ROWS))
     manifest, fingerprint = make_manifest(root, tmp_path / "trust")
-    scope = write(tmp_path, "scope.json", json.dumps({"made_at": "x", "seed": 7, "units": SCOPE}))
+    frozen = {"made_at": "x", "seed": 7, "units": SCOPE, "protocol": raw_copy.protocol()}
+    scope = write(tmp_path, "scope.json", json.dumps(frozen))
     return root, copy, manifest, fingerprint, scope
 
 
@@ -120,8 +126,15 @@ def test_a_record_that_differs_is_an_unexplained_difference_with_its_fields(pair
     assert row["content"]["key"] == ["satellite", "acq_date", "acq_time", "latitude", "longitude"]
 
 
-def test_a_new_product_version_in_the_rows_is_a_provider_revision(pair):
+def test_a_new_product_version_needs_provenance_to_be_a_provider_revision(pair):
     write(pair[1], FIRMS, HEADER + "\n".join(row.replace(",2.0", ",2.1") for row in ROWS))
+    row = outcome(found := compare(pair), FIRMS)
+    assert row["outcome"] == "UNEXPLAINED DIFFERENCE" and found["code"] == 4
+    assert row["why"].endswith("a version change with no provenance in the register")
+    entry = {"path": FIRMS, "difference_sha256": row["difference_sha256"], "kind": "provider"}
+    entry |= {"cause": "reprocessing", "evidence": "a notice of the provider", "impact": "none"}
+    frozen = json.loads(pair[4].read_text()) | {"explained": [entry]}
+    pair[4].write_text(json.dumps(frozen))
     row = outcome(found := compare(pair), FIRMS)
     assert row["outcome"] == "PROVIDER REVISION" and found["code"] == 3
     assert row["why"] == "the product version changed: ['2.0'] to ['2.1']"
@@ -208,6 +221,12 @@ def test_a_scope_that_is_absent_or_bad_stops_the_check(pair, tmp_path):
     assert raw_check.run(
         root, manifest, fingerprint, False, (copy, tmp_path / "no.json")
     ).startswith("The check cannot run.")
+    no_protocol = {"made_at": "x", "seed": 1, "units": SCOPE}
+    scope.write_text(json.dumps(no_protocol))
+    assert "no frozen protocol" in raw_check.run(root, manifest, fingerprint, False, (copy, scope))
+    other = no_protocol | {"protocol": raw_copy.protocol() | {"keys": []}}
+    scope.write_text(json.dumps(other))
+    assert "no frozen protocol" in raw_check.run(root, manifest, fingerprint, False, (copy, scope))
     scope.write_text(json.dumps({"units": [{"source": "firms", "years": ["2024"]}]}))
     assert "must have made_at, seed and units" in raw_check.run(
         root, manifest, fingerprint, False, (copy, scope)
