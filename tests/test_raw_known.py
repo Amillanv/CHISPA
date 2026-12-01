@@ -105,6 +105,7 @@ GOOD = {"area": "structure", "path": "p", "level": "review", "text": "t", "evide
         {"known": [{key: GOOD[key] for key in raw_known.KEYS}]},  # No evidence.
         {"known": [GOOD | {"evidence": " "}]},
         {"known": [GOOD | {"level": "info"}]},  # A note is not a finding to act on.
+        {"known": [GOOD | {"area": "structures"}]},  # An area that the report does not have.
         {"known": [GOOD | {"more": "x"}]},
         {"known": [GOOD, GOOD]},
     ],
@@ -128,6 +129,8 @@ def test_the_command_marks_the_known_findings_and_keeps_its_exit_code(tmp_path, 
         cli.main([*command, "--known", str(known)])
     assert stop.value.code == 3
     assert "1 of 1 found, 0 absent; unexpected findings: 0" in capsys.readouterr().out
-    with pytest.raises(SystemExit) as stop:
-        cli.main([*command, "--known", str(tmp_path / "absent.json")])
-    assert "The check cannot run" in str(stop.value.code)
+    mistyped = write(tmp_path, "mistyped.json", json.dumps({"known": [entry(review, area="x")]}))
+    for path in (tmp_path / "absent.json", mistyped):
+        with pytest.raises(SystemExit) as stop:
+            cli.main([*command, "--known", str(path)])
+        assert "The check cannot run" in str(stop.value.code)

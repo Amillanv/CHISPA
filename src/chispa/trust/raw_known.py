@@ -4,7 +4,8 @@ A frozen file lists each known finding with its exact area, path, level and text
 evidence. A finding of the report is known only if it has that exact identity. The report keeps
 each original finding and marks each finding to act on as known or unexpected. The exit code does
 not change: a known failure is still a failure, and a known review still needs a person. A listed
-finding that the check did not find is a review: the files changed. It reads one file only.
+finding that the check did not find in this run is a review; the module gives no cause for it. It
+reads one file only.
 """
 
 import hashlib
@@ -15,7 +16,7 @@ from chispa.trust import raw_manifest as files
 from chispa.trust.raw_manifest import FAIL, REVIEW, ManifestError
 
 KEYS = ("area", "path", "level", "text")
-ABSENT = "a known finding is absent, thus the files changed"
+ABSENT = "a known finding was not found in this run"
 
 
 def read_known(path) -> dict:
@@ -29,7 +30,8 @@ def read_known(path) -> dict:
     if not isinstance(items, list) or not all(_valid(item) for item in items):
         raise ManifestError(
             f"The file of known findings {path} must have 'known': a list of entries with"
-            f" {[*KEYS, 'evidence']}, the level review or fail, and a text of evidence."
+            f" {[*KEYS, 'evidence']}, an area of {list(raw_check.AREAS)}, the level review or fail,"
+            " and a text of evidence."
         )
     identities = [_identity(item) for item in items]
     if len(set(identities)) != len(identities):
@@ -43,6 +45,7 @@ def _valid(item: object) -> bool:
         and set(item) == {*KEYS, "evidence"}
         and all(isinstance(value, str) for value in item.values())
         and item["level"] in (REVIEW, FAIL)
+        and item["area"] in raw_check.AREAS
         and all(item[key].strip() for key in ("area", "text", "evidence"))
     )
 
@@ -73,7 +76,8 @@ def mark(found: dict, known: dict) -> dict:
             one["known"] = listed.get(_identity(one))
     areas = dict(found["areas"])
     for one in absent:
-        areas[one["area"]] = REVIEW if areas.get(one["area"]) == "pass" else areas[one["area"]]
+        if areas[one["area"]] == "pass":
+            areas[one["area"]] = REVIEW
     code = max(found["code"], raw_check.CODES[REVIEW] if absent else 0)
     summary = {"path": known["path"], "sha256": known["sha256"], "listed": len(listed)}
     summary |= {"found": len(listed) - len(absent), "absent": len(absent)}

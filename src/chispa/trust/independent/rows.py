@@ -11,6 +11,7 @@ import csv
 import io
 import sqlite3
 import zipfile
+from collections.abc import Iterator
 from pathlib import Path
 
 # The satellite codes of FIRMS and their platform names in the store.
@@ -45,15 +46,25 @@ QUERY = "SELECT platform, frp_mw, source_confidence FROM detections"
 QUERY += " WHERE source = ? AND observed_at = ? AND lat = ? AND lon = ?"
 
 
-def read_rows(path: Path) -> list[dict]:
-    """Return the rows of one raw CSV file, or of the one CSV member of a ZIP file."""
+def iter_rows(path: Path) -> Iterator[dict]:
+    """Give the rows of one raw CSV file, or of the one CSV member of a ZIP file, one at a time.
+    A monthly INPE file can have 389 MB: the reader does not keep the file in memory."""
     if path.suffix == ".zip":
         with zipfile.ZipFile(path) as archive:
             [member] = archive.namelist()
-            data = archive.read(member)
+            with archive.open(member) as raw:
+                yield from _rows_of(raw)
     else:
-        data = path.read_bytes()
-    return list(csv.DictReader(io.StringIO(data.decode("utf-8", "surrogateescape"), newline="")))
+        with path.open("rb") as raw:
+            yield from _rows_of(raw)
+
+
+def _rows_of(raw: io.BufferedIOBase) -> Iterator[dict]:
+    text = io.TextIOWrapper(raw, encoding="utf-8", errors="surrogateescape", newline="")
+    try:
+        yield from csv.DictReader(text)
+    finally:
+        text.detach()  # The caller closes the file.
 
 
 def firms_in_store(row: dict, store: sqlite3.Connection, box: tuple) -> dict:
@@ -96,9 +107,8 @@ def _outcome(store, key: tuple, box: tuple, platform: str | None, frp: str | Non
         return {"outcome": "not in the store", "key": list(key)}
     fields = [] if chosen[0][0] == platform else ["platform"]
     value, stored = (frp or "").strip(), chosen[0][1]
-    same_frp = (
-        stored is None if not value else stored is not None and abs(float(value) - stored) < 1e-9
-    )
+    # The store keeps float() of the same text: an equal value is the same float, with no tolerance.
+    same_frp = stored is None if not value else stored is not None and float(value) == stored
     fields += [] if same_frp else ["frp_mw"]
     return {
         "outcome": "differs" if fields else "agrees",
