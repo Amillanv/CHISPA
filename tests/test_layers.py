@@ -23,7 +23,15 @@ ABOVE = ("parts", "answers", "service", "evaluation", "engine", "cli")
 SHARED, STEPS = ("earthengine", "polls", "arrival"), ("fetch", "live", "weather_fetch")
 # The check of the raw files (`chispa verify`) reads the names and the forms of each source and
 # lists the bucket. It must write no file and get no file: a test below does a check of that.
-CHECKS = ("raw_files", "raw_manifest", "raw_integrity", "raw_check")
+CHECKS = (
+    "raw_files",
+    "raw_manifest",
+    "raw_integrity",
+    "raw_check",
+    "raw_compare",
+    "raw_structures",
+    "raw_copy",
+)
 # What a module of the check must not call: a write, a removal, a change of a file, or a fetch.
 WRITES = {"write_text", "write_bytes", "unlink", "rename", "replace", "rmdir", "mkdir", "makedirs"}
 WRITES |= {"remove", "removedirs", "rmtree", "truncate", "chmod", "chown", "utime", "symlink"}

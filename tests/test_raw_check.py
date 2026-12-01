@@ -43,7 +43,11 @@ def at(found: dict, level: str) -> dict[str, str]:
 
 def test_the_same_files_pass_and_each_entry_of_the_manifest_is_accounted_for(raw):
     found = check(raw)
-    assert found["code"] == 0 and set(found["areas"].values()) == {"pass", "not done: add --bucket"}
+    assert found["code"] == 0 and found["areas"]["copy"] == "not done: add --copy and --scope"
+    assert set(found["areas"].values()) - {found["areas"]["copy"]} == {
+        "pass",
+        "not done: add --bucket",
+    }
     assert found["baseline"] == {"entries": 11, "accounted": {"ignored": 1, "same": 10}}
     assert found["not_in_manifest"] == {"operational": 2}
     assert "unanchored" in at(found, "info")["weather/2026/11.npz.part"]

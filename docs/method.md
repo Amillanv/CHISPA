@@ -56,6 +56,8 @@ Use each term only with this meaning.
 | Anchored file | A raw file of the approved manifest. It must keep its SHA-256. A log must keep its anchored start. |
 | Unanchored file | A raw file that is not in the manifest. A check of its form is possible, but not a proof that it is correct. |
 | File family | The raw files of one name pattern, with one role: `sources/raw_files.py` and `docs/sources.md` section 8.7. |
+| Provider copy | A second copy of raw files that the existing commands get again from the providers, in a folder outside the repository. |
+| Comparison outcome | The result for one file of a provider copy: EXACT MATCH, LOGICAL MATCH, PROVIDER REVISION, UNEXPLAINED DIFFERENCE, INCOMPLETE or NOT CHECKED (`docs/contributing.md` section 14.5). |
 
 ## 7. Stages and the event record
 

@@ -246,6 +246,35 @@ venv/bin/chispa verify --manifest PATH/raw-UTC.json --sha256 SHA256-OF-THE-APPRO
 - On 2026-12-01 the check of 10299 files (4.6 GB) took 4.9 seconds on the laptop, and 10.0 seconds with
   `--bucket` (5003 objects).
 
+A second copy from the providers tests that an acquisition repeats. Make it in this sequence:
+
+1. Write the scope in a file before the download: `made_at`, `seed` and `units`. A unit has a `source` (a
+   source of `chispa fetch`, or `poll`) and its `years` (`null`: each year). Do not change it after a result.
+2. Make an empty working folder outside the repository. Run the existing commands there: `chispa fetch` and
+   `chispa poll --since`. The paths of `config.py` are relative, thus the files go to that folder.
+3. Run them under a guard of the operating system that stops each write into the repository. On macOS:
+   `sandbox-exec` with a profile that has `(deny file-write* (subpath "REPOSITORY"))`.
+4. Compare the copy with `data/raw`:
+
+```
+venv/bin/chispa verify --manifest PATH/raw-UTC.json --sha256 SHA256 --copy COPY/data/raw --scope SCOPE.json --json
+```
+
+- Each file of the scope gets one outcome:
+  - EXACT MATCH: the same bytes.
+  - LOGICAL MATCH: the same content, other bytes, for example another line end, row sequence or compression.
+  - PROVIDER REVISION: each row that differs has a product version, and no version is on the two sides.
+  - UNEXPLAINED DIFFERENCE: the content differs, and the command has no evidence of a cause.
+  - INCOMPLETE: the copy has no file, or the content cannot be compared.
+  - NOT CHECKED: out of the scope, a file that changes on purpose, a day that was open at the retrieval, or a
+    file that only the copy has.
+- The comparison reads the rows with their number, the fields of the rows with the same key, the missing values,
+  and the value and the place of each pixel. It does not compare the time of our read (`first_seen_at`, `seen`).
+- A later time of change at the provider is not evidence of a revision. The command does not use it.
+- The exit code is 4 for an unexplained difference, and 3 for a provider revision or an incomplete file.
+- A second acquisition through the same code does not show that the code reads the provider data correctly.
+  That needs a direct comparison with a reader that does not use the CHISPA code ([sources.md](sources.md) section 8.24).
+
 ### 14.6 Live operation
 
 A small server runs `chispa poll` each 5 minutes: the files `chispa-poll` in `deploy/` are its systemd service and its timer. It needs only the FIRMS key. `chispa watch` sends a text to the owner each morning, and an alarm when the poller is late: the files `chispa-watch` start it, and it needs a Textbelt key and a telephone number in `.env`. A second computer copies the folder `data/raw/live/` from the server, then runs `venv/bin/chispa update`: one pass of the engine. The files `chispa-update` start a pass each 5 minutes on a computer with the store, the layers, the pool and the saved parts. There `chispa watch` also sends an alarm when the engine makes no pass, when a step fails in each of its newest passes, or when a part has no saved model. [docs/sources.md](docs/sources.md) section 8.10 gives the rules of the poller.

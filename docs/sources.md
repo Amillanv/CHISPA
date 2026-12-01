@@ -892,3 +892,64 @@ OpenStreetMap, through the Overpass API:
   lodges 487 and 431, airstrips 378 and 377. A line marks each cell that it goes through, also at a corner. The first
   form put points along a line and marked 73 629, 269 229 and 20 396 cells: it missed corners (review of pull request 52).
 - `UNVERIFIED`: how complete the map is in the Pantanal. A farm with no tag is not in the files.
+
+### 8.24 The check against the providers
+
+Run of 2026-12-01, 03:27 to 04:38 UTC. The record is outside the repository: `~/CHISPA-verification/20261201-provider/`
+(the selection, the guard profile, the logs, the copy, the scripts and the results of the direct comparisons).
+
+- The selection came before each download and each comparison: the development year 2023, the evaluation years 2024
+  and 2025, 2026 to the newest file, and the training year 2020 that the seed 20261201 chose from 2019 to 2022.
+- The existing commands made the copy in a folder outside the repository. A guard of the operating system stopped
+  each write into the repository: a test showed it for `data/`, `results/` and `src/`, also from a child process.
+- A repeat acquisition shows that the provider gives the same data now and that the code repeats. It does not show
+  that the code reads the data correctly: the direct comparisons below use readers with no CHISPA code.
+
+The repeat acquisition, `chispa verify --copy` (60 seconds for 5711 files of 3.7 GB):
+
+| Source | Units | Outcome | Rows or values read |
+|---|---|---|---|
+| FIRMS archive and GOES | 2020, 2023 to 2026 | 2329 of 2330 files EXACT MATCH; 1 LOGICAL MATCH: the same 5433 rows in another sequence | 5 565 756 rows |
+| INPE files of a month or a year | 2020, 2023 to 2026 | 47 of 47 EXACT MATCH | 24 437 157 rows |
+| GOES gap files from NOAA | 2024 | 50 of 50 EXACT MATCH | 150 680 rows |
+| GOES masks of each hour from NOAA | 2020, 2023 to 2026 | 1792 day files and the grid EXACT MATCH. 4 newer days only in the copy | 4.35 × 10⁹ values |
+| MapBiomas scars | 2020, 2023 to 2025 | 520 of 520 EXACT MATCH | 1.93 × 10⁹ values |
+| MapBiomas burned share and land cover | 2020, 2023 to 2025 | 4 of 4 and 3 of 3 EXACT MATCH | 33.8 × 10⁶ values |
+| MCD64A1 burn day | 2020, 2023 to 2026 | 57 of 57 EXACT MATCH | 249 × 10⁶ values |
+| Monitor do Fogo | folders 2025-12 and 2026-10 | 262 of 262 EXACT MATCH | 964 × 10⁶ values |
+| ERA5-Land weather and wind | 2020, 2023 to 2026 | 116 of 116 complete months EXACT MATCH. The parts of November are not compared | 102 × 10⁶ values |
+| WDPA, GHSL, buildings | the files | 4 of 4 EXACT MATCH | 19.3 × 10⁶ values |
+| IBGE border, CMR pass lists | the files | 10 LOGICAL MATCH: only the answer time differs; the features and the 13 257 granule entries are the same | |
+| OSM from Overpass | the 7 files | INCOMPLETE: three requests failed at Overpass ("out of memory" for `main_roads`) | |
+| Live GOES files of the poller | 2026-11-20 to 11-30 | 26 match. 7 UNEXPLAINED DIFFERENCE: each is a defect of section 8.10, and each compared pixel is the same | 155 × 10⁶ values |
+| Live INPE files | 2026-11-21 to 11-30 | 451 LOGICAL MATCH (other gzip bytes). 727 INCOMPLETE: INPE serves the files from 2026-11-28 only | |
+
+- The check found no provider revision, and no difference with an unknown cause.
+- The 7 live GOES differences: the files of 2026-11-20 to 11-23 have no publication times. The copy has the 24 and the
+  30 scans that our files do not have. Our log of 11-23 has the repeated rows, and our file of 11-24 has the 132
+  estimated publication times.
+- Each of the 47 INPE files changed at INPE (`Last-Modified`) before our download.
+
+The direct comparisons, with seeded random selections (`direct-selection.json`, seeds `20261201-*`):
+
+| Source | Comparison | Result |
+|---|---|---|
+| FIRMS archive | 100 rows of 2023 and 2024 against the store: position, time, FRP, platform, confidence | 69 of 69 rows of a used satellite agree. 31 rows are G16FRP and Met10, which the store does not use |
+| FIRMS archive | the country request for 4 files | INCOMPLETE: FIRMS answered "Invalid API call" |
+| FIRMS GOES | the GOES-19 rows of FIRMS on 3 days against our NOAA pixel log | 927 of 927 rows: the same scan, class and FRP; the position within 0.000108 degree |
+| INPE | 100 rows in the box of 2023 against the store | 99 of 99 rows of a used satellite agree. 1 row is MSG-03, which the store does not use |
+| INPE | the files of one day for 3 days | INCOMPLETE: INPE keeps the files of a day from 2026-10-31 only. The added day 2026-10-31: 6 of 6 rows agree |
+| NOAA GOES | 9 scans with our own reader: the class meanings of the file, the formula of the GOES-R user guide | 3 gap scans: 28 of 28 fire pixels. 3 hourly and 3 live masks: 101 460 of 101 460 pixels each. 3 live log rows: the same counts |
+| NOAA GOES | the 54 scans with no saved mask (section 8.10) | Each has one file. For each of the 30 with a log row, the file has the counts of the log. The 24 of 11-21 have no fire pixel |
+| MapBiomas, Monitor | 160 cells with `reduceRegions`, not the reader of CHISPA | scars 80 of 80, burned share 30 of 30, land cover 30 of 30, Monitor 30 of 30 |
+| MCD64A1 | 60 cells of 2 months | 60 of 60. A first run used a wrong pixel size in our script: the record keeps it |
+| ERA5-Land | the four day measures of 4 cells from their 24 hours (the Tetens formula of FAO-56) | each value within 2 × 10⁻⁶ |
+
+- The record has the FIRMS field `version` of each row, and the change time of each Earth Engine asset. MapBiomas
+  Fogo 5.1 changed on 2026-08-27 and the land cover on 2025-07-12, before our downloads.
+- Not checked: 2019, 2021 and 2022; the live FIRMS logs; Open-Meteo. Incomplete: OSM, the live INPE files of 2026-11-21
+  to 11-27, two FIRMS and INPE direct comparisons.
+- Limits: the copy shows the provider data of 2026-12-01. A provider change before our download cannot be found.
+  The Earth Engine comparisons use Earth Engine on the two sides. Our GOES reader uses the same netCDF library.
+- Volume: 3.7 GB kept in the copy. NOAA files read: approximately 115 GB, an estimate from 51 814 scans and the mean size
+  of the 63 NOAA files of the direct comparison. Time: 12 parallel lanes, 29 354 seconds of command time.
