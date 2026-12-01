@@ -922,6 +922,26 @@ Each record keeps each output, also of a failed or wrong run, and a file of corr
 - A repeat acquisition shows that the provider gives the same data now and that the code repeats. It does not show
   that the code reads the data correctly: the direct comparisons below use readers with no CHISPA code.
 
+The record and the command for each result. `R1` is `~/CHISPA-verification/20261201-provider/records`, `R2` is
+`~/CHISPA-verification/20261201-provider-2/records`. Each script says its use in its first lines. The records exist on
+the laptop only; they stay outside the repository and are not changed.
+
+| Result | Command | Output |
+|---|---|---|
+| The repeat acquisition | `R2/review-2/run_d.sh NAME COPY PROTOCOL` with `review-2/protocol-run1-e.json` and `protocol-run2-d.json` | `review-2/e-run1.json`, `d-run2.json` |
+| The selections and the expected files | `R1/selection.json`, `R2/selection.json`; `R2/expected_2.py` | `R2/final/expected-run1-v2.json`, `-run2-v2.json` |
+| The direct comparisons | `R1/direct_selection.py`, then `direct_goes.py`, `direct_ee.py`, `direct_firms_inpe.py` | `R1/direct-*.json` |
+| The live INPE files against the log | `R1/inpe_live_local.py RAW_DIR` | `R1/inpe_live_local.json` |
+| The Open-Meteo repeats | `R2/openmeteo_repeat_3.py RAW_DIR COPY_DIR OUT` | `R2/openmeteo-repeat-3.json` |
+| The times of section 8.10 | `R2/temporal.py`, `temporal_rows.py`, `temporal_alerts.py` | `R2/temporal*.json` |
+| The check of the installed candidate | `R2/final2/verify_candidate.py` | `R2/final2/verify-candidate.json` |
+
+- `run_d.sh` runs `chispa verify --copy` with the code of the repository. On 2026-12-01 it made run 1 again after the
+  move of the checks to `trust/`: each file had the same outcome and the same difference digest.
+- The scripts that import CHISPA need the code of their time: `R2/final/protocol_2.py` the commit `db59afe`, and
+  `R2/review-2/protocol_d*.py` the commit `08ec8b4`. The move to `trust/` changed the path of their import. The
+  direct readers import no CHISPA code.
+
 The repeat acquisition, `chispa verify --copy` (run 1: 63 seconds for 5711 copy files of 3.7 GB; run 2: 31 seconds for
 3028 files of 0.7 GB):
 
