@@ -6,8 +6,8 @@ the sources only, and the fusion rules read detections only. `inputs/`: its modu
 model, and they get no file from a source. `parts/`: a part reads rows only. `answers/` and
 the event record: the live paths do not import the evaluation. `evaluation/`: its fixed
 modules import no check and no table of the forecast. `service/`: only the command line
-imports it. `trust/`: it reads the sources only, writes no file and gets no file, and only the
-command line imports it."""
+imports it. `trust/`: it reads the sources only and gets no file. It writes no file, except the
+one candidate manifest of `chispa manifest`. Only the command line imports it."""
 
 import ast
 import subprocess
@@ -23,13 +23,14 @@ ABOVE = ("parts", "answers", "service", "evaluation", "engine", "cli")
 # and the estimate of an arrival, which the sources share, and the steps that start the sources.
 SHARED, STEPS = (("earthengine", "polls", "arrival"), ("fetch", "live", "weather_fetch"))
 # The checks of the data (`chispa verify`) read the names and the forms of each source and list
-# the bucket. They must write no file and get no file: a test below does a check of that. A new
-# module of `trust/` gets this rule. Only `raw_commands` writes: one candidate manifest.
-CHECKS = sorted(
-    path.stem
-    for path in (SRC / "trust").glob("*.py")
-    if path.stem not in ("__init__", "raw_commands")
-)
+# the bucket. Each module of `trust/`, also in a folder below it, must write no file and get no
+# file. The one exception: `chispa manifest` creates one new candidate file, exclusively.
+TRUST = SRC / "trust"
+TRUST_MODULES = sorted(TRUST.rglob("*.py"))
+TRUST_WRITES = {("raw_commands.py", "run_manifest"): {"open for a write (x)"}}
+# The modules whose `open` takes the path first and the mode second: `os.open(path, flags)`.
+PATH_FIRST = {"os", "io", "gzip", "bz2", "lzma", "codecs", "tarfile"}
+FETCHES = {"requests", "ee", "urllib.request"}
 # What a module of the check must not call: a write, a removal, a change of a file, or a fetch.
 WRITES = {"write_text", "write_bytes", "unlink", "rename", "replace", "rmdir", "mkdir", "makedirs"}
 WRITES |= {"remove", "removedirs", "rmtree", "truncate", "chmod", "chown", "utime", "symlink"}
@@ -153,19 +154,47 @@ def test_a_source_imports_no_different_source_and_no_layer_above():
 def writes_of(text: str) -> set[str]:
     """Return what a file does that can change a file or get data: the calls of a writer or a
     download, a flag that opens a file for a write, an open mode for a write, and a request."""
+    return set().union(*writes_by_part(text).values())
+
+
+def writes_by_part(text: str) -> dict[str, set[str]]:
+    """Return the writes of each top-level function or class of a module, by its name, and of the
+    rest of the module under "". The import of a request is in the rest."""
+    found = {"": imports_of_text(text) & FETCHES}
+    for node in ast.parse(text).body:
+        part = node.name if isinstance(node, ast.FunctionDef | ast.ClassDef) else ""
+        found[part] = found.get(part, set()) | writes_in(node)
+    return found
+
+
+def writes_in(tree: ast.AST) -> set[str]:
+    """Return the writes, the downloads and the write flags in one part of a module."""
     found = set()
-    for node in ast.walk(ast.parse(text)):
+    for node in ast.walk(tree):
         if isinstance(node, ast.Call):
             name = getattr(node.func, "attr", getattr(node.func, "id", ""))
             if name in WRITES or name.startswith("download"):
                 found.add(name)
-            modes = [*node.args[1:2], *(word.value for word in node.keywords if word.arg == "mode")]
-            texts = [mode.value for mode in modes if isinstance(mode, ast.Constant)]
-            if name in ("open", "fdopen") and any(set(str(mode)) & set("wax+") for mode in texts):
-                found.add(f"{name} for a write")
+            if name in ("open", "fdopen"):
+                found |= {
+                    f"{name} for a write ({m})" for m in modes_of(node) if set(m) & set("wax+")
+                }
         if isinstance(node, ast.Attribute) and node.attr in WRITE_FLAGS:
             found.add(node.attr)
-    return found | (imports_of_text(text) & {"requests", "ee", "urllib.request"})
+    return found
+
+
+def modes_of(call: ast.Call) -> list[str]:
+    """Return the constant modes of a call of open: the second argument of `open(path, mode)` and
+    of `gzip.open(path, mode)`, the first argument of `path.open(mode)`, and `mode=`."""
+    owner = getattr(call.func, "value", None)
+    module = isinstance(owner, ast.Name) and owner.id in PATH_FIRST
+    place = 0 if isinstance(call.func, ast.Attribute) and not module else 1
+    modes = [
+        *call.args[place : place + 1],
+        *(word.value for word in call.keywords if word.arg == "mode"),
+    ]
+    return [str(mode.value) for mode in modes if isinstance(mode, ast.Constant)]
 
 
 def imports_of_text(text: str) -> set[str]:
@@ -182,27 +211,44 @@ def imports_of_text(text: str) -> set[str]:
 def test_the_checks_of_the_data_write_no_file_and_get_no_file():
     # The check finds a write and a request, and not a read.
     assert writes_of("open(path, 'rb')\nos.open(path, os.O_RDONLY)\nfile.read()") == set()
+    assert writes_of("path.open('rb')\nos.open('x.txt', os.O_RDONLY)\ngzip.open(p)") == set()
     sample = "import requests\npath.write_text('x')\nos.open(p, os.O_WRONLY)\nopen(p, mode='a')"
-    assert writes_of(sample) == {"requests", "write_text", "O_WRONLY", "open for a write"}
+    assert writes_of(sample) == {"requests", "write_text", "O_WRONLY", "open for a write (a)"}
+    assert writes_of("path.open('w')\ngzip.open(p, 'wt')") == {
+        "open for a write (w)",
+        "open for a write (wt)",
+    }
     assert writes_of("bucket.push(raw, files)\nweather.download_year(2026, p, raw)") == {
         "push",
         "download_year",
     }
-    assert len(CHECKS) >= 12
-    for name in CHECKS:
-        path = SRC / "trust" / f"{name}.py"
-        assert not writes_of(path.read_text()), (path.name, sorted(writes_of(path.read_text())))
+    assert TRUST_MODULES
+    for path in TRUST_MODULES:
+        name = path.relative_to(TRUST).as_posix()
+        for part, found in writes_by_part(path.read_text()).items():
+            permitted = TRUST_WRITES.get((name, part), set())
+            assert found <= permitted, (name, part, sorted(found - permitted))
+    # The test sees the one permitted write: thus it can see a write of `path.open`.
+    commands = writes_by_part((TRUST / "raw_commands.py").read_text())
+    assert commands["run_manifest"] == {"open for a write (x)"}
+
+
+def may_import_the_trust(path: Path) -> bool:
+    """Return True for the command line and for a module of `trust/`, by the full path."""
+    return path == SRC / "cli.py" or path.is_relative_to(TRUST)
 
 
 def test_the_trust_reads_the_sources_only_and_only_the_command_line_imports_it():
-    modules = sorted((SRC / "trust").glob("*.py"))
-    assert len(modules) >= 14
-    for path in modules:
+    assert may_import_the_trust(SRC / "cli.py") and may_import_the_trust(TRUST / "x" / "y.py")
+    for other in (SRC / "service" / "cli.py", SRC / "fusion" / "trust" / "y.py"):
+        assert not may_import_the_trust(other), other
+    assert TRUST_MODULES
+    for path in TRUST_MODULES:
         used = {name.split(".")[1] for name in imports_of(path) if name.startswith("chispa.")}
-        assert used <= {"trust", "sources", "config"}, (path.name, sorted(used))
+        assert used <= {"trust", "sources", "config"}, (path.relative_to(SRC), sorted(used))
     for path in sorted(SRC.rglob("*.py")):
         used = {name for name in imports_of(path) if name.startswith("chispa.trust")}
-        assert not used or "trust" in path.parts or path.name == "cli.py", (path.name, sorted(used))
+        assert not used or may_import_the_trust(path), (path.relative_to(SRC), sorted(used))
 
 
 def test_the_fusion_reads_detections_only_and_no_layer_above():
