@@ -911,8 +911,9 @@ Each record keeps each output, also of a failed or wrong run, and a file of corr
   2019, 2021 and 2022 (run 2, the years of the owner). Each source has the years that `data/raw` has.
 - The existing commands made the copies in folders outside the repository, under a guard of the operating system. A
   test showed that it stops a write into the repository from the process, a child, a grandchild and a forked child.
-- The final comparisons ran under frozen protocols (`final-protocol-run1-b.json`, `final-protocol-run2-b.json`): the
-  rules of the code, the expected files from the calendar and the catalogues of the providers, and the register.
+- The final comparisons ran under frozen protocols: the rules of the code, the expected files from the calendar and the
+  catalogues of the providers, and the register. After the independent review they ran again with the corrected code
+  (`revalidation/final-protocol-run1-c.json`, `-run2-c.json`); the table gives these results.
 - A repeat acquisition shows that the provider gives the same data now and that the code repeats. It does not show
   that the code reads the data correctly: the direct comparisons below use readers with no CHISPA code.
 
@@ -934,11 +935,16 @@ The repeat acquisition, `chispa verify --copy` (run 1: 67 seconds for 5711 copy 
 | IBGE border, CMR pass lists | the files | 10 LOGICAL MATCH: only the answer time differs | |
 | OSM from Overpass | the 7 files | INCOMPLETE: six requests in two runs failed at Overpass ("out of memory" for `main_roads`) | |
 | Live GOES files of the poller | 2026-11-20 to 11-30 | 26 match. 7 EXPLAINED LOCAL DIFFERENCE: each a defect of section 8.10, each compared pixel the same | |
-| Live INPE files | 2026-11-21 to 12-01 | 451 LOGICAL MATCH (other gzip bytes). 735 INCOMPLETE: 727 that INPE no longer serves, 8 newer than the copy | |
+| Live INPE files | 2026-11-21 to 12-01 | 451 LOGICAL MATCH (other gzip bytes). 741 INCOMPLETE: 727 that INPE no longer serves, 14 newer than the copy | |
 
-- Values read: run 1 7.83 × 10⁹, run 2 4.37 × 10⁹. Per unit: `records_compared` of `final-run1-b.json` and `final-run2-b.json`.
-- The check found no provider revision and no unexplained difference. An explained local difference is not a pass:
-  the exit code of each final run is 3.
+- Values read: run 1 7.83 × 10⁹, run 2 4.37 × 10⁹. Per unit: `records_compared` of `final-run1-c.json` and `final-run2-c.json`.
+- The revalidation after the review (`revalidation/record.json`) used the retained copies, with no new download. With the
+  original protocols and the corrected code, two outcomes changed. The explained difference of
+  `live/goes_mask/2026/2026-11-24.npz` became unexplained: its digest now holds the place of each changed value, and
+  the difference itself is the same. 6 INPE files that a later sync put into `data/raw` became INCOMPLETE. With the same
+  selections, rules and expected lists, and the new digest of that one register entry, the outcomes are those above.
+- The repeat acquisition found no provider revision and no unexplained difference. One Open-Meteo answer stays
+  unexplained (below). An explained local difference is not a pass: the exit code of each final run is 3.
 - The expected files (run 1: 6829, run 2: 3037), from the calendar and the catalogues, not from the copies:
   - In neither folder: 425 INPE files of 10 minutes of 2026-11-20 to 11-24, which no pass kept (144, 20, 9, 144 and 108).
   - Fewer than 24 scans in a day in our file and in the copy: 6, 6, 17, 7 and 11 days of 2020, 2023 to 2026, and 6, 7 and 8
@@ -967,14 +973,24 @@ The direct comparisons, with seeded random selections (`direct-selection.json`, 
 | INPE | the files of one day for 3 days | INCOMPLETE: INPE keeps the files of a day from 2026-10-31 only. The added day 2026-10-31: 6 of 6 rows agree |
 | NOAA GOES | 9 scans with our own reader: the class meanings of the file, the formula of the GOES-R user guide | 3 gap scans: 28 of 28 fire pixels. 3 hourly and 3 live masks: 101 460 of 101 460 pixels each. 3 live log rows: the same counts |
 | NOAA GOES | the 54 scans with no saved mask (section 8.10) | Each has one file. For each of the 30 with a log row, the file has the counts of the log. The 24 of 11-21 have no fire pixel |
-| MapBiomas, Monitor | 160 cells with `reduceRegions`, not the reader of CHISPA | scars 80 of 80, burned share 30 of 30, land cover 30 of 30, Monitor 30 of 30 |
+| MapBiomas, Monitor | 170 cells with `reduceRegions`, not the reader of CHISPA; each cell is compared one time | scars 80 of 80 (40 cells in one tile for each year, 2023 and 2024), burned share 30 of 30, land cover 30 of 30, Monitor 30 of 30 |
 | MCD64A1 | 60 cells of 2 months | 60 of 60. A first run used a wrong pixel size in our script: the record keeps it |
 | ERA5-Land | the four day measures of 4 cells from their 24 hours (the Tetens formula of FAO-56) | each value within 2 × 10⁻⁶ |
 
 - The record has the FIRMS field `version` of each row, and the change time of each Earth Engine asset. MapBiomas
   Fogo 5.1 changed on 2026-08-27 and the land cover on 2025-07-12, before our downloads.
-- Not checked: the live FIRMS logs (the archive does not have these days yet). Incomplete: OSM, the live INPE files of
-  2026-11-21 to 11-27, two FIRMS and INPE direct comparisons.
+- The investigation of the providers is closed (2026-12-01): no more acquisition for this phase. These limits stay,
+  and none of them is verified:
+  - OSM: incomplete. Overpass failed 6 bounded requests ("out of memory" for `main_roads`).
+  - Live INPE files that INPE no longer serves: 727 of 2026-11-21 to 11-27, not compared.
+  - Historical INPE acquisition gaps: 425 expected files of 10 minutes of 2026-11-20 to 11-24 in neither folder, and
+    814 log rows with no kept file (section 8.10).
+  - Short NOAA mask days: 68 days of 2019 to 2026 with fewer than 24 scans of each hour, in our files and in the copies.
+  - Explained local GOES differences: 7 live files (section 8.10). Explained is not verified.
+  - One unexplained Open-Meteo answer: the request of 2026-11-30 10:09 UTC.
+  - 32 Open-Meteo answers with no recorded request: not checked.
+  - The live FIRMS logs: not checked until the FIRMS archive has the days from 2026-11-20.
+  - Two direct comparisons: incomplete (the FIRMS country request, the old INPE files of one day).
 - Limits: the copies show the provider data of 2026-12-01. A provider change before our download cannot be found.
   The Earth Engine comparisons use Earth Engine on the two sides. Our GOES reader uses the same netCDF library.
 - Volume: the copies keep 4.4 GB. NOAA files read: approximately 115 GB for run 1 and 62 GB for run 2, estimates from
