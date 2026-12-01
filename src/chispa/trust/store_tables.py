@@ -137,6 +137,12 @@ def objects(store: sqlite3.Connection) -> dict[str, tuple[str, str]]:
     return {name: (kind, table) for name, kind, table in rows}
 
 
+def usable(store: sqlite3.Connection) -> set[str]:
+    """Return the tables of the store that have the columns that the checks know. A check reads
+    only these: a table that is absent or has other columns gives a finding, not an error."""
+    return {table for table, spec in TABLES.items() if columns(store, table) == spec["columns"]}
+
+
 def columns(store: sqlite3.Connection, table: str) -> tuple[str, ...]:
     """Return the columns of a table in their sequence."""
     return tuple(row[1] for row in store.execute(f"PRAGMA table_info({quoted(table)})"))

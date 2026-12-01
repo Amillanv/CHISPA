@@ -127,6 +127,26 @@ def test_each_difference_of_a_store_from_its_raw_rows_is_found(folder):
     assert example["raw"]["available_at"] == "2024-10-01T12:30:00+00:00"
 
 
+def test_a_repeated_key_with_another_value_is_reported_and_the_store_keeps_the_first(tmp_path):
+    # Owner decision of 2026-12-01 (docs/sources.md 8.7, rule 16): keep the first row of a key, and
+    # keep the report of a later row with another value.
+    raw = make_raw(tmp_path / "raw")
+    path = raw / "firms/MODIS_SP/2023-02-01_5d.csv"
+    header, first = path.read_text().splitlines()[:2]
+    again = first.split(",")
+    again[header.split(",").index("frp")] = "999.5"
+    path.write_text(path.read_text().rstrip("\n") + "\n" + ",".join(again) + "\n")
+    store = make_store(raw, tmp_path / "store" / "chispa.sqlite")
+    found, report = checked((raw, store))
+    assert report["families"]["FIRMS archive"]["counts"]["repeated key, differs: frp_mw"] == 1
+    assert found == {("FIRMS archive", "review", "1 rows: repeated key, differs: frp_mw")}
+    with sqlite3.connect(store) as connection:
+        assert (
+            connection.execute("SELECT COUNT(*) FROM detections WHERE frp_mw = 999.5").fetchone()[0]
+            == 0
+        )
+
+
 def test_a_live_log_with_rows_after_the_read_is_a_review_and_a_cut_log_a_failure(folder):
     raw = folder[0]
     with (raw / f"live/goes/{DAY}.csv").open("a") as log:
@@ -199,6 +219,6 @@ def test_the_fires_of_the_store_agree_with_the_raw_maps_and_a_change_is_found(
     found, _ = store_fires.check(connect(path), path.parent / "fires", raw)
     assert {one.text for one in found} == {
         "1: fire pixels that are not burned",
-        "2: areas that differ by more than 1e-9 of the area",
+        "2: areas that differ by more than 1e-09 of the area",
         "1: first burn days that differ",
     }

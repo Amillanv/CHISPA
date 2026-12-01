@@ -20,7 +20,6 @@ from chispa.trust.raw_manifest import FAIL, REVIEW, Finding
 
 AREA = "sources"
 SEED, SAMPLE = 20261201, 2000  # Fixed before the first run.
-RELATIVE = 1e-9  # A sum of pixel areas in another sequence changes the last bits.
 TABLE = "SELECT number, area_ha, month, first_burn_day, last_burn_day FROM fires WHERE year = ?"
 NO_FILE = "months with no burn day file"
 
@@ -42,17 +41,33 @@ def grids() -> tuple[tuple, tuple]:
 
 
 def check(store: sqlite3.Connection, fire_grids: Path, raw: Path) -> tuple[list[Finding], dict]:
-    """Return the findings and the account of each year of the table `fires`."""
-    years = [row[0] for row in store.execute("SELECT DISTINCT year FROM fires ORDER BY year")]
+    """Return the findings and the account of each year of the table, of the fire grids and of the
+    scar tiles. A year must be in the three before the check of its content."""
+    have = {
+        "fires in the table": {row[0] for row in store.execute("SELECT DISTINCT year FROM fires")},
+        "a fire grid": _years(fire_grids.glob("*.npz"), "stem"),
+        "scar tiles": _years((raw / "scars").glob("*"), "name"),
+    }
+    years = sorted(set().union(*have.values()))
     rings = fires.read_border(raw / "border" / "pantanal.geojson") if years else []
     found, report = [], {}
     for year in years:
-        table = store.execute(TABLE, (year,)).fetchall()
-        report[year] = _year(year, table, fire_grids / f"{year}.npz", raw, rings)
+        absent = [name for name, chosen in have.items() if year not in chosen]
+        if absent:
+            present = " and ".join(name for name in have if name not in absent)
+            report[year] = {"problems": {f"no {', '.join(absent)}: the year has {present}": 1}}
+        else:
+            table = store.execute(TABLE, (year,)).fetchall()
+            report[year] = _year(year, table, fire_grids / f"{year}.npz", raw, rings)
         for kind, count in report[year]["problems"].items():
             level = REVIEW if kind == NO_FILE else FAIL
             found += [Finding(AREA, f"fires {year}", level, f"{count}: {kind}")] if count else []
     return found, report
+
+
+def _years(paths, part: str) -> set[int]:
+    """Return the years in the names of some files or folders: `2024.npz`, `scars/2024`."""
+    return {int(getattr(path, part)) for path in paths if getattr(path, part).isdigit()}
 
 
 def _year(year: int, table: list[tuple], path: Path, raw: Path, rings: list) -> dict:
@@ -65,7 +80,8 @@ def _year(year: int, table: list[tuple], path: Path, raw: Path, rings: list) -> 
     months, uncovered = fires.scar_months(raw / "scars" / str(year), numbers.shape)
     days, absent = fires.burn_days(raw / "burnday" / str(year), (coarse[4], coarse[3]))
     found = fires.measures(numbers, months, days, (fine, coarse, config.EVAL_MONTHS_BEFORE))
-    problems = {"scar pixels that no tile or two tiles cover": uncovered, NO_FILE: len(absent)}
+    problems = {"scar pixels that no tile or two tiles cover, or past the edge": uncovered}
+    problems[NO_FILE] = len(absent)
     compared, facts = _against_table(found, table)
     sample = _border(numbers, months, rings, fine)
     problems |= compared | {
@@ -87,13 +103,14 @@ def _against_table(found: dict, table: list[tuple]) -> tuple[dict, dict]:
     dated = np.array([row[3] is not None for row in rows], bool)
     month, first, last = (np.array([row[k] or 0 for row in rows], np.int64) for k in (2, 3, 4))
     measured, low = found["area_ha"][number], found["month_low"][number]
+    relative = config.STORE_CHECK_AREA_RELATIVE
     one_month = (low == found["month_high"][number]) & (low == month)
     problems = {
         "fire pixels that are not burned": int(found["not_burned"].sum()),
         "numbers of the grid that the table does not have": len(in_grid - listed),
         "numbers of the table that the grid does not have": len(listed - in_grid),
-        "areas that differ by more than 1e-9 of the area": _count(
-            np.abs(measured - area) > RELATIVE * area
+        f"areas that differ by more than {relative} of the area": _count(
+            np.abs(measured - area) > relative * area
         ),
         "fires with burn days in one and none in the other": _count(
             dated != (found["last_day"][number] > 0)

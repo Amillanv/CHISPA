@@ -11,12 +11,15 @@ import sqlite3
 from collections import defaultdict
 from itertools import pairwise
 
+from chispa import config
 from chispa.trust.raw_manifest import FAIL, REVIEW, Finding
 from chispa.trust.store_tables import LEVELS
 
 AREA = "database"
-MARGIN_DEG = 1e-9  # The mean of the positions: a different sum sequence changes the last bits.
+MARGIN_DEG = config.STORE_CHECK_MARGIN_DEG  # The mean of the positions: the last bits.
 IN_EVENTS = "SELECT id FROM events"
+# The tables that the checks of the links read.
+NEEDED = {"detections", "events", "alerts", "memberships", "merges", "stale_years"}
 # (table, finding, the rows that break the link).
 LINKS = [
     (
@@ -123,22 +126,34 @@ def _unfused(store: sqlite3.Connection) -> tuple[dict, list[Finding]]:
 
 
 def _merges(store: sqlite3.Connection) -> dict[str, int]:
-    """Follow each merge to the event that continues at the end: it must be an event."""
+    """Follow each merge to the event that continues at the end: it must be an event. Each joined
+    event that stopped in a merge must end at the event of its detection."""
     into = dict(store.execute("SELECT absorbed_id, into_id FROM merges"))
     events = {row[0] for row in store.execute("SELECT id FROM events")}
-    lost = 0
-    for start in into.values():
-        end, steps = start, 0
-        while end in into and steps <= len(into):  # `into` is lower each step: no loop.
-            end, steps = into[end], steps + 1
-        lost += end not in events
+    lost = sum(_end(into, start) not in events for start in into.values())
+    joined = store.execute(
+        "SELECT issued_id, event_id, COUNT(*) FROM memberships GROUP BY issued_id, event_id"
+    )
+    wrong = sum(n for issued, event, n in joined if issued in into and _end(into, issued) != event)
     repeated = store.execute(
         "SELECT COUNT(*) - COUNT(DISTINCT absorbed_id) FROM merges"
     ).fetchone()[0]
     return {
         "a merge into an event that is not an event at the end": lost,
+        "a joined event that stopped, and its merges end at another event": wrong,
         "an event that stopped in two merges": repeated,
     }
+
+
+def _end(into: dict[int, int], start: int) -> int:
+    """Return the event at the end of the merges from an event. Each step goes to a lower id:
+    the count of steps stops a loop that a defect could make."""
+    end = start
+    for _ in range(len(into) + 1):
+        if end not in into:
+            break
+        end = into[end]
+    return end
 
 
 def _alerts(store: sqlite3.Connection) -> dict[str, int]:

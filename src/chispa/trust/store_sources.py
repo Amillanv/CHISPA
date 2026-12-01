@@ -36,6 +36,10 @@ FIELDS += ("source_confidence", "available_estimated")
 STORE = f"SELECT observed_at, lat, lon, {', '.join(FIELDS)}, id FROM detections WHERE source = ?"
 GOES_PLATFORMS = {"goes": "GOES16", "live_goes": "GOES19"}  # docs/sources.md 8.2 and 8.10
 ABSENT = "kept, and not in the store"
+# The times that a row of each live log must have: the file family gives the rule of the time of
+# availability, not the fields that a row has (docs/sources.md 8.10).
+LIVE_TIMES = {"live_firms": ("first_seen_at",), "live_goes": ("first_seen_at", "published_at")}
+LIVE_TIMES["live_inpe"] = ("first_seen_at", "published_at")
 
 
 def rules() -> dict:
@@ -101,7 +105,9 @@ def _read(row: dict, path: Path, family: str, values: dict, passes: times.Passes
     detection = found.get("detection")
     if found["outcome"] not in (rows.KEPT, rows.OUTSIDE) or detection is None:
         return found
-    if detection["first_seen_at"] is None:
+    if absent := [name for name in LIVE_TIMES.get(family, ()) if not detection[name]]:
+        return {"outcome": rows.NOT_VALID, "why": f"a live row with no {', '.join(absent)}"}
+    if family not in LIVE_TIMES:
         when = times.archive(detection["observed_at"], detection["sensor_family"], values)
     elif family == "live_firms":
         when = times.firms_live(detection, path.parent.name, passes, values)
@@ -220,3 +226,19 @@ def _log_sizes(store: sqlite3.Connection, raw: Path, paths: dict) -> tuple[list[
             text = f"live log: {kind} (the store read {have} bytes, the file has {size})"
             found.append(Finding(AREA, name, level, text))
     return found, dict(counts)
+
+
+def to_text(found: dict) -> list[str]:
+    """Return the lines of the raw rows and of the fires for a person."""
+    sizes = ", ".join(f"{n} {kind}" for kind, n in found["live_logs"].items())
+    lines = [f"Raw rows against the store (live logs: {sizes}):"]
+    for name, family in found["families"].items():
+        counts = ", ".join(f"{n} {kind}" for kind, n in family["counts"].items())
+        lines.append(f"  {name} ({family['files']} files): {counts}")
+    for source, one in found["sources"].items():
+        given = f"{one['given by a raw row']} of {one['store rows']}"
+        lines.append(f"  {source}: {given} detections have a raw row")
+    for year, one in found["fires"].items():
+        problems = sum(one["problems"].values())
+        lines.append(f"  fires {year}: {one.get('fires', 0)} fires, {problems} problems")
+    return lines

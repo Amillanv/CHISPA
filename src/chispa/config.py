@@ -754,3 +754,12 @@ DASHBOARD_REPLAYS = (
     datetime(2024, 8, 22, 0, 0, tzinfo=UTC),
     datetime(2023, 11, 15, 18, 0, tzinfo=UTC),
 )
+
+# --- The check of the store (`chispa store-check`, docs/contributing.md 14.6) ---
+
+# The largest relative difference of the area of a fire, a sum of pixel areas, that still agrees:
+# a sum in another sequence changes the last bits. Fixed before the first run of 2026-12-01.
+STORE_CHECK_AREA_RELATIVE = 1e-9
+# The largest distance, in degrees (0.1 mm), of the centre of an event from its box and from the
+# mean of its members, for the same reason.
+STORE_CHECK_MARGIN_DEG = 1e-9

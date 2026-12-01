@@ -13,15 +13,14 @@ import sqlite3
 from chispa import config
 from chispa.trust import store_relations
 from chispa.trust.raw_manifest import FAIL, INFO, REVIEW, Finding
-from chispa.trust.store_tables import INDEXES, LEVELS, TABLES, columns, objects, quoted
+from chispa.trust.store_tables import INDEXES, LEVELS, TABLES, columns, objects, quoted, usable
 
 AREA = "database"
 TIME = "'[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]+00:00'"
 IN_LEVELS = "(" + ", ".join(f"'{level}'" for level in LEVELS) + ")"
 YEAR_OF = f"/ {config.EVENT_IDS_OF_A_YEAR}"  # An event id is its year, then a number.
 WEST, SOUTH, EAST, NORTH = config.PANTANAL_BOX
-# A mean of floats can be outside the range of the values by a rounding: this margin is 0.1 mm.
-MARGIN_DEG = 1e-9
+MARGIN_DEG = config.STORE_CHECK_MARGIN_DEG  # A mean of floats: the last bits.
 FAMILIES = ("abi", "avhrr", "modis", "viirs")  # The sensor families of the satellite sources.
 SENSORS = "(" + ", ".join(f"'{family}'" for family in FAMILIES) + ")"
 MARKS = "('low', 'nominal', 'high')"
@@ -120,12 +119,17 @@ def inspect(store: sqlite3.Connection) -> tuple[list[Finding], dict]:
     found, schema = schema_check(store)
     physical, problems = physical_check(store)
     found += problems
-    tables = {}
-    for table in sorted(set(TABLES) & set(schema["tables"])):
+    tables, present = {}, usable(store)
+    for table in sorted(present):
         tables[table], problems = profile(store, table)
         found += problems
-    found += _families(store)
-    relations, problems = store_relations.relations(store)
+    found += _families(store, present)
+    relations, problems = {}, []
+    if missing := sorted(store_relations.NEEDED - present):
+        text = f"NOT CHECKED: the links need the tables {', '.join(missing)}"
+        problems = [Finding(AREA, "relations", FAIL, text)]
+    else:
+        relations, problems = store_relations.relations(store)
     found += problems
     inventory = {"physical": physical, "schema": schema, "tables": tables, "relations": relations}
     return found, inventory
@@ -199,10 +203,10 @@ def profile(store: sqlite3.Connection, table: str) -> tuple[dict, list[Finding]]
     return facts, found
 
 
-def _families(store: sqlite3.Connection) -> list[Finding]:
+def _families(store: sqlite3.Connection, present: set[str]) -> list[Finding]:
     """Each families text is the sorted names of known sensor families, joined with "+"."""
     found = []
-    for table in ("events", "alerts"):
+    for table in sorted({"events", "alerts"} & present):
         for (text,) in store.execute(f"SELECT DISTINCT families FROM {table}"):
             names = str(text).split("+")
             if names != sorted(set(names)) or not set(names) <= set(FAMILIES):

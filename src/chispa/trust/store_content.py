@@ -43,15 +43,7 @@ def tables(stores: tuple, names: tuple, present: set[str]) -> dict[str, dict]:
     for table, (sql, width, fields) in PLAIN.items():
         if table in present:
             found[table] = _keyed([list(store.execute(sql)) for store in stores], width, fields)
-    for table, result in found.items():
-        result["rows"] = dict(
-            zip(result["rows"], (_count(store, table) for store in stores), strict=True)
-        )
     return found
-
-
-def _count(store: sqlite3.Connection, table: str) -> int:
-    return store.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
 
 
 def _keyed(sides: list[list[tuple]], width: int, fields: tuple[str, ...]) -> dict:
@@ -60,7 +52,7 @@ def _keyed(sides: list[list[tuple]], width: int, fields: tuple[str, ...]) -> dic
     tally = Tally()
     for key, *rows in merged(*sides, width):
         pair(tally, key, tuple(rows), fields)
-    return tally.result((0, 0))
+    return tally.result((len(sides[0]), len(sides[1])))
 
 
 def _name(names: dict[int, str], number: int) -> str:
@@ -104,18 +96,22 @@ def schemas(stores: tuple) -> tuple[dict, list[Finding]]:
     return result, [Finding(AREA, "schema", REVIEW, f"{UNEXPLAINED}: {counts}")]
 
 
-def fire_grids(existing: Path, rebuilt: Path) -> dict[str, dict]:
-    """Compare the fire grid of each year, value by value: the array `numbers` of `<year>.npz`."""
-    years = sorted({path.stem for folder in (existing, rebuilt) for path in folder.glob("*.npz")})
-    return {year: _grid(existing / f"{year}.npz", rebuilt / f"{year}.npz") for year in years}
+def fire_grids(existing: Path, rebuilt: Path, years: set[int]) -> dict[str, dict]:
+    """Compare the fire grid of each year, value by value: the array `numbers` of `<year>.npz`.
+    The years are those of the grids and those of the fires of the two tables (`years`): a grid
+    that is absent on the two sides is a finding."""
+    names = {path.stem for folder in (existing, rebuilt) for path in folder.glob("*.npz")}
+    names |= {str(year) for year in years}
+    return {
+        name: _grid(existing / f"{name}.npz", rebuilt / f"{name}.npz") for name in sorted(names)
+    }
 
 
 def _grid(existing: Path, rebuilt: Path) -> dict:
-    absent = [
-        side for side, path in (("in use", existing), ("rebuilt", rebuilt)) if not path.is_file()
-    ]
-    if absent:
-        return {"outcome": UNEXPLAINED, "text": f"the grid is absent in the store {absent[0]}"}
+    sides = (("in use", existing), ("rebuilt", rebuilt))
+    if absent := [side for side, path in sides if not path.is_file()]:
+        text = f"the grid is absent in the store {', '.join(absent)}"
+        return {"outcome": UNEXPLAINED, "text": text}
     members = [sorted(zipfile.ZipFile(path).namelist()) for path in (existing, rebuilt)]
     if members[0] != members[1]:
         return {"outcome": UNEXPLAINED, "text": f"the arrays are {members[0]} and {members[1]}"}

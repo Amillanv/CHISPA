@@ -26,6 +26,7 @@ from chispa.trust.store_tables import (
     TABLES,
     connect,
     objects,
+    usable,
 )
 from chispa.trust.store_tally import ONLY, Tally, merged, pair
 
@@ -40,19 +41,23 @@ DETECTIONS += f" LEFT JOIN memberships m ON m.detection_id = d.id ORDER BY {KEY}
 MEMBERSHIP_FIELDS = ("event", "level after it", "joined event")
 ORPHANS = "SELECT COUNT(*) FROM memberships m LEFT JOIN detections d ON d.id = m.detection_id"
 ORPHANS += " WHERE d.id IS NULL"
+YEARS = "SELECT DISTINCT year FROM fires"
 FIELDS = len(DETECTION_FIELDS)
 
 
 def compare(existing: Path, rebuilt: Path) -> tuple[list[Finding], dict]:
     """Compare two stores and the fire grids in the folder `fires` beside each store."""
     stores = (connect(existing), connect(rebuilt))
-    both = set.intersection(*(_tables(store) for store in stores)) & set(TABLES)
+    both = usable(stores[0]) & usable(stores[1])
     names, tables = ({}, {}), {}
     if {"detections", "memberships"} <= both:  # An absent table is INCOMPLETE (`_coverage`).
         names = tuple(event_names(store) for store in stores)
         tables = dict(zip(("detections", "memberships"), detections(stores, names), strict=True))
     tables |= store_content.tables(stores, names, both)
-    grids = store_content.fire_grids(existing.parent / "fires", rebuilt.parent / "fires")
+    years = (
+        {row[0] for store in stores for row in store.execute(YEARS)} if "fires" in both else set()
+    )
+    grids = store_content.fire_grids(existing.parent / "fires", rebuilt.parent / "fires", years)
     found = [
         Finding(AREA, table, REVIEW if TABLES[table]["role"] == STATE else FAIL, _text(result))
         for table, result in sorted(tables.items())
@@ -85,6 +90,9 @@ def _coverage(stores: tuple) -> list[Finding]:
             found.append(Finding(AREA, table, FAIL, text))
         for table in sorted(set(TABLES) - tables):
             text = f"INCOMPLETE: the table is absent in the store {side}"
+            found.append(Finding(AREA, table, FAIL, text))
+        for table in sorted(set(TABLES) & tables - usable(store)):
+            text = f"INCOMPLETE: the table has other columns in the store {side}"
             found.append(Finding(AREA, table, FAIL, text))
     return found
 

@@ -23,18 +23,20 @@ NO_DAY = 999  # Above each day of a year: the first day of a fire with no burn d
 
 def scar_months(folder: Path, shape: tuple[int, int]) -> tuple[np.ndarray, int]:
     """Join the scar tiles of a year into one grid of map months (0 for no burn). Return it and
-    the count of pixels that no tile or two tiles cover."""
-    months, cover = np.zeros(shape, np.uint8), np.zeros(shape, np.uint8)
+    the count of pixels that no tile or two tiles cover, with each pixel of a tile that goes past
+    the edge of the grid: such a tile is not used."""
+    months, cover, outside = np.zeros(shape, np.uint8), np.zeros(shape, np.uint8), 0
     for path in sorted(folder.glob("r*_c*.npz")):
         row, col = (int(text) for text in TILE.fullmatch(path.name).groups())
         with np.load(path, allow_pickle=False) as tile:
             month = tile["month"]
         height, width = month.shape
+        if row + height > shape[0] or col + width > shape[1]:
+            outside += month.size
+            continue
         months[row : row + height, col : col + width] = month
         cover[row : row + height, col : col + width] += 1
-        if row + height > shape[0] or col + width > shape[1]:
-            cover[0, 0] = 2  # A tile past the edge of the grid: the count shows it.
-    return months, int(np.count_nonzero(cover != 1))
+    return months, int(np.count_nonzero(cover != 1)) + outside
 
 
 def burn_days(folder: Path, shape: tuple[int, int]) -> tuple[np.ndarray, list[int]]:
