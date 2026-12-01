@@ -1,0 +1,163 @@
+"""The approved protocol of the check of the models, and the approved files that a check reads.
+
+A protocol is a JSON file that the owner approves before a run (`docs/method.md` 11.47). It comes
+from the question of each task, not from a model: a candidate model gets the protocol of its task.
+For each model of a task it gives the rows that the model learns from, the rows that it scores,
+the outcome, the values of the table of scores and the rule of the kind of an answer. It also
+gives the years, the decimals, the tolerances, the controls and the checks that do not apply.
+
+A rule of rows is a list of conditions on one pool column each, and each must be true:
+`{"column": c, "equals": x}`, `"at_least"`, `"at_most"`, or `{"column": c, "present": true}`.
+An outcome is one such condition: 1 if it is true. This module reads files only. A file that is
+absent, that is not the approved file, or that is not valid stops the check.
+"""
+
+import hashlib
+import json
+from pathlib import Path
+
+import numpy as np
+
+from chispa.trust.raw_manifest import read_bytes
+
+PASS, FAIL = "PASS", "FAIL"
+NOT_CHECKED, NOT_APPLICABLE = "NOT CHECKED", "NOT APPLICABLE"
+EXACT, NUMERICAL = "EXACT", "NUMERICAL"  # Two values agree: equal, or in a frozen tolerance.
+CHECKS = ("M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8")
+KINDS = {
+    "protocol": "chispa evaluation protocol",
+    "data": "chispa data baseline",
+    "approved": "chispa model-check report",
+}
+OPERATORS = ("equals", "at_least", "at_most", "present")
+SOURCES = ("model", "column", "logistic", "positional")  # Where the values of a row come from.
+LEVELLED = ("model", "positional")  # The values that are probabilities: they get a level.
+TOP = ("key", "years", "roles", "decimals", "percentage", "tolerances", "penalty")
+TOP += ("outcome_columns", "control", "exposure", "diagnostic", "tasks")
+
+
+class ProtocolError(ValueError):
+    """An approved file is absent, changed or not valid: the check cannot use it."""
+
+
+def read_fixed(path: Path, sha256: str, kind: str) -> dict:
+    """Return an approved JSON file of one kind. Its SHA-256 must be the approved SHA-256: the
+    digest is of the bytes that this function parses."""
+    try:
+        data = read_bytes(path)
+        body = json.loads(data)
+    except (OSError, ValueError) as error:
+        raise ProtocolError(f"The file {path} cannot be read: {error}") from None
+    found = hashlib.sha256(data).hexdigest()
+    if found != sha256:
+        raise ProtocolError(f"{path} has the SHA-256 {found}, not the approved {sha256}.")
+    if not isinstance(body, dict) or body.get("kind") != KINDS[kind]:
+        raise ProtocolError(f"{path} is not a file of the kind '{KINDS[kind]}'.")
+    return body | {"path": str(path), "sha256": found}
+
+
+def read_protocol(path: Path, sha256: str) -> dict:
+    """Return the approved protocol after a check of its form."""
+    found = read_fixed(path, sha256, "protocol")
+    _need(found.get("version") == 1, "The protocol must have the version 1.")
+    _need(all(name in found for name in TOP), f"The protocol must have each of {TOP}.")
+    _need(set(found["years"]) == {"fit", "comparison", "test"}, "years: fit, comparison, test.")
+    _need(len(found["years"]["fit"]) >= 2, "The protocol needs two or more fit years.")
+    _need(
+        set(found["roles"]) == {"fit", "comparison", "together"},
+        "roles: fit, comparison, together.",
+    )
+    _need(set(found["percentage"].get("texts", {})) == {"yes", "no"}, "percentage: give the texts.")
+    readings = ("printed", "full")
+    _need(
+        found["percentage"].get("together_from") in readings, f"together_from: one of {readings}."
+    )
+    for name in ("parameter", "probability", "printed"):
+        _need(name in found["tolerances"], f"tolerances: give {name}.")
+    for name in ("seed", "null_seed", "permutations", "alpha", "columns"):
+        _need(name in found["control"], f"control: give {name}.")
+    for name, task in found["tasks"].items():
+        _task(name, task)
+    return found
+
+
+def _task(name: str, task: dict) -> None:
+    _need(task.get("kind") in ("logistic", "trees"), f"{name}: the kind is logistic or trees.")
+    _need(isinstance(task.get("artifact"), str), f"{name}: give the file name of the model.")
+    for check in task.get("not_applicable", {}):
+        _need(check in CHECKS, f"{name}: {check} is not a check.")
+    _need(bool(task.get("models")), f"{name}: give one or more models.")
+    for label, model in task["models"].items():
+        where = f"{name}, {label}"
+        _need(isinstance(model.get("name"), str), f"{where}: give the name of the model.")
+        for rules in (model.get("learn"), model.get("scored"), *model.get("counts", {}).values()):
+            _rules(rules, where)
+        _rules([model.get("outcome")], where)
+        _need("model" in model.get("values", {}), f"{where}: the values need 'model'.")
+        for value in model["values"].values():
+            _value(value, where)
+        _kind(model.get("kind"), model["values"], where)
+
+
+def _rules(rules: object, where: str) -> None:
+    _need(isinstance(rules, list), f"{where}: a rule of rows is a list.")
+    for one in rules:
+        known = [name for name in OPERATORS if name in one]
+        ok = isinstance(one, dict) and isinstance(one.get("column"), str) and len(known) == 1
+        _need(ok and len(one) == 2, f"{where}: a condition has a column and one of {OPERATORS}.")
+
+
+def _value(value: dict, where: str) -> None:
+    source = value.get("source")
+    _need(source in SOURCES, f"{where}: the source of a value is one of {SOURCES}.")
+    if source == "column":
+        _need(isinstance(value.get("column"), str), f"{where}: give the column of the value.")
+        _need(value.get("sign") in (1, -1), f"{where}: the sign of a column is 1 or -1.")
+    if source == "logistic":
+        _need(isinstance(value.get("inputs"), list), f"{where}: give the inputs of the baseline.")
+        _need(isinstance(value.get("fit"), str), f"{where}: give the name of its fit.")
+    if source == "positional":
+        _rules(value.get("population"), where)
+
+
+def _kind(kind: dict | None, values: dict, where: str) -> None:
+    if kind is None:
+        return
+    if kind.get("rule") == "level":
+        _need(kind.get("value") in values, f"{where}: the kind reads a value of the model.")
+        return
+    _need(kind.get("rule") == "rank", f"{where}: the rule of the kind is level or rank.")
+    _need(kind.get("baseline") in values, f"{where}: the rank rule reads a baseline.")
+    for name in ("min_yes", "min_years"):
+        _need(isinstance(kind.get(name), int), f"{where}: give {name} of the rank rule.")
+    _need(set(kind.get("texts", {})) == {"yes", "few", "no"}, f"{where}: give the texts of a rank.")
+
+
+def _need(condition: bool, message: str) -> None:
+    if not condition:
+        raise ProtocolError(f"The protocol is not valid. {message}")
+
+
+def selected(rules: list[dict], pool: dict[str, np.ndarray]) -> np.ndarray:
+    """Return True for each pool row that each condition of a rule of rows selects. A row with
+    no value in a column fails each condition on that column, except `present: false`."""
+    found = np.ones(len(pool["year"]), dtype=bool)
+    for one in rules:
+        if one["column"] not in pool:
+            raise ProtocolError(f"The pool has no column {one['column']}.")
+        column = pool[one["column"]]
+        with np.errstate(invalid="ignore"):
+            if "present" in one:
+                found &= ~np.isnan(column) if one["present"] else np.isnan(column)
+            elif "equals" in one:
+                found &= column == one["equals"]
+            elif "at_least" in one:
+                found &= column >= one["at_least"]
+            else:
+                found &= column <= one["at_most"]
+    return found
+
+
+def outcome(rule: dict, pool: dict[str, np.ndarray]) -> np.ndarray:
+    """Return the outcome of each pool row: 1.0 if the one condition of the rule is true."""
+    return selected([rule], pool).astype(float)
