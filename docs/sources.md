@@ -489,6 +489,48 @@ Checked 2026-11-24 from 20:15 to 21:00 UTC with live requests.
 - The rules of the poller from 2026-11-24. A pass asks FIRMS for 5 days. It reads each GOES scan and each INPE file of the last 4 days that no pass read (`config.LIVE_LOOKBACK`). It keeps each INPE file in full in `live/inpe_files/`, with its publication time: the logs have only the rows in the Pantanal box. What a stop of the poller can lose is different for each source. GOES: a pass reads back to the newest scan that a pass read, and the bucket keeps each file. Thus a stop of each length gets its scans. The exception is a file that comes to the bucket out of sequence before a stop of more than 4 days. FIRMS: a live request has no start date, and it asks for the day of the request and the 4 days before it. Thus after a stop of 3 days or less, a request still asks for each day of the stop. We did not check that FIRMS then gives each row of those days. INPE: the oldest file was 3.8 days old, thus a stop of more than 3 days can lose files. The option `--since` of `chispa poll` changes the read-back of GOES and INPE, not the FIRMS request. A pass does not read back to before `config.LIVE_START`. The last row of a pass in the poll log says that the pass read each source: a pass with no such row stopped in the middle. The first pass with a last row started at 22:46 UTC on 2026-11-24. Each of the 10 passes from 22:06 to 22:45 UTC of that day, which wrote their rows one at a time with no last row, has its three FIRMS rows and ended. A pass reads FIRMS, then INPE, then GOES: INPE removes its files, and the bucket keeps each scan.
 - The memory of one pass, as `/usr/bin/time -l venv/bin/chispa poll` gives it (maximum resident set size): 0.1 GB for a pass that read 3 scans, with the fixed window of the box. With a search of the window in the full grid it was 3.4 GB.
 
+Checked 2026-12-01, read only, with the live logs, the poll logs and the git history: the acquisition defects of
+2026-11-21 to 2026-11-24. The poller code changed each day in that period. The logs keep each defect: do not
+correct the files. `chispa verify` reports each defect, and it reports a new defect of the same kind in the same way.
+
+| Defect | Cause | Observations |
+|---|---|---|
+| A mask-log row and no mask | Passes from 2026-11-23 01:25 to 03:01 UTC wrote the mask log (commit `e61e8fd`) but no mask file. The mask file came with commit `2b7e7f6`: its first mask is the scan of 03:00. The read-back of 2026-11-24 21:20 UTC does not read a scan with an "ok" poll row. | 30 scans, 2026-11-22 22:00 to 2026-11-23 02:50 UTC: 12 in the file of 11-22, 18 in that of 11-23 |
+| No mask and no mask-log row | The first passes, 2026-11-21 20:35 to 21:09 UTC, came before the mask log. Each poll row of these scans has 0 new rows. | 24 scans, 2026-11-21 17:00 to 20:50 UTC, with no fire pixel in the box |
+| One scan 4 times in the mask log | The code of commit `8d2318b` read the array `seen` from a mask file with no such array, and the pass stopped after the log row. A pass then wrote its poll rows only at its end. Thus each next pass read the scan again. Commit `150c83c` corrected the read. | The scan of 2026-11-23 03:10, first views 03:56:07, 04:01:12, 04:06:16 and 05:00:37 UTC |
+| One scan 2 times in the mask log and in the mask file | A pass stopped after its writes and before its poll rows. The cause of the stop is not known. A pass 21 seconds later read the scan again. The guard against a scan that is in the mask file came with commit `110af2c` (2026-11-24). | The scan of 2026-11-23 20:50, first views 21:10:56 and 21:11:17 UTC, two masks with the same bytes |
+| Estimated publication times in a mask file | The array `published` came with commit `a7dbf7a` (2026-11-24 22:12 UTC). For the scans that a file had before it, the writer used the scan start plus 10 minutes. The files of 2026-11-20 to 11-23 have no such array: the GOES view uses the same estimate. | 132 scans of 2026-11-24, 00:00 to 21:50 UTC. The NOAA time is later: a check of 2026-12-01 found it in each of the 132 |
+| INPE log rows with no kept file | Passes before the kept files (commit `cf47a07`, 2026-11-24). 2026-11-23 has no day list and no kept file. On 2026-11-24 the day list has no file from 17:10 to 21:10 UTC, but passes from 20:20 to 21:12 UTC wrote 251 rows. | 814 rows: 8 of 11-21, 22 of 11-22, 231 of 11-23, 553 of 11-24. The first count (583) missed the day with no list: correction of 2026-12-01 |
+| A first view at the start of the pass | Before commit `a7dbf7a` (2026-11-24 22:12 UTC), `first_seen_at` and `seen` were the start of the pass, not the time of the read. A file that the provider published during a pass then has a first view before its publication. | Each live row and scan before that time. The first view is before the provider publication for 5 mask scans of 2026-11-23 (2 to 16 seconds), 1 GOES pixel row and 7 INPE rows of 2026-11-23 and 11-24 (2 to 5 seconds) |
+
+- The store, the events, the inputs, the answers and the evaluation do not change. The store reads the fire-pixel
+  logs, not the masks and not the mask log. The 30 scans give 14 detections from `live/goes/`. The 2 repeated scans
+  have no fire pixel.
+- No input, part, answer or evaluation module reads the live masks. The forecast score reads them only for its
+  windows, from 2026-11-27.
+- The GOES view of the event record (`fusion/view.py`) has no look for 25 of the 30 scans. The recorded masks of each
+  hour give the other 5. A view of these times shows no look, not "no fire". A repeated scan counts one time.
+- The masks are not recovered into the files of the poller: the files keep what the poller had at that time. The 54
+  scans are cases for the check against the provider (section 8.24).
+- The GOES view uses the publication time only if the first view is more than 15 minutes after it (`sources/arrival.py`).
+  With the estimates, the availability of 444 scans of 2026-11-20 to 11-24 moves 5 to 124 seconds earlier than with the
+  NOAA time: 144, 120, 132, 11 and 37 scans of each day. None of them is then before the NOAA publication.
+- 16 store detections have an `available_at` before their publication: 1 GOES and 7 INPE detections from the start of
+  the pass, and 8 GOES detections of 2026-11-28 and 11-29 by 1 second. Our times and the NOAA times have a resolution of
+  1 second, thus a difference of 1 second is not a defect. None of the 16 sets the time of an alert, and no saved answer
+  or forecast is in those minutes. No result table and no number in a document uses these times.
+- Thus the defects change only the GOES view of the event record, in two different ways:
+  - The scans with no mask: a replay of each later as-of time has no look at them. This does not stop after some
+    seconds: the poller files keep the holes.
+  - The estimated publication times and the first views at the start of a pass: a replay of an as-of time in those
+    seconds (5 to 124) shows a scan too early.
+- A correction of the times, not made: the view takes the publication time of a scan from the mask log, which has the
+  NOAA time. No correction recovers a mask into the poller files.
+- Each of the 1550 saved live masks to 2026-12-01 has the counts of its mask-log row.
+- Each of the 1827 rows in the box of the 1178 kept INPE files agrees with the log: the same text, the same number.
+  INPE removed the files of the other 814 rows: a check of these rows against a source file is not possible.
+- Open: a stop between the mask-log row and the poll row still repeats a log row.
+
 ### 8.11 Sentinel-2 images
 
 Checked 2026-11-22 with live requests to Earth Engine.
@@ -863,3 +905,107 @@ OpenStreetMap, through the Overpass API:
   lodges 487 and 431, airstrips 378 and 377. A line marks each cell that it goes through, also at a corner. The first
   form put points along a line and marked 73 629, 269 229 and 20 396 cells: it missed corners (review of pull request 52).
 - `UNVERIFIED`: how complete the map is in the Pantanal. A farm with no tag is not in the files.
+
+### 8.24 The check against the providers
+
+Runs of 2026-12-01, 03:27 to 05:43 UTC. The records are outside the repository: `~/CHISPA-verification/20261201-provider/`
+(run 1) and `~/CHISPA-verification/20261201-provider-2/` (run 2: 2019, 2021, 2022, the final protocols and the candidate).
+Each record keeps each output, also of a failed or wrong run, and a file of corrections.
+
+- The selections came before each download: 2023, 2024, 2025, 2026 to the newest file and 2020 (run 1, seed 20261201);
+  2019, 2021 and 2022 (run 2, the years of the owner). Each source has the years that `data/raw` has.
+- The existing commands made the copies in folders outside the repository, under a guard of the operating system. A
+  test showed that it stops a write into the repository from the process, a child, a grandchild and a forked child.
+- The final comparisons ran under frozen protocols: the rules of the code, the expected files from the calendar and the
+  catalogues of the providers, and the register. After each of the two independent reviews they ran again with the
+  corrected code. The table gives the results of the second revalidation (`review-2/e-run1.json`, `d-run2.json`).
+- A repeat acquisition shows that the provider gives the same data now and that the code repeats. It does not show
+  that the code reads the data correctly: the direct comparisons below use readers with no CHISPA code.
+
+The repeat acquisition, `chispa verify --copy` (run 1: 63 seconds for 5711 copy files of 3.7 GB; run 2: 31 seconds for
+3028 files of 0.7 GB):
+
+| Source | Years | Outcome | Rows or values read |
+|---|---|---|---|
+| FIRMS archive and GOES | 2019 to 2026 | 3754 of 3755 files EXACT MATCH; 1 LOGICAL MATCH: the same 5433 rows in another sequence | |
+| INPE files of a month or a year | 2019 to 2026 | 50 of 50 EXACT MATCH | |
+| GOES gap files from NOAA | 2024 | 50 of 50 EXACT MATCH | |
+| GOES masks of each hour from NOAA | 2019 to 2026 | 2887 day files and the grid EXACT MATCH. 4 newer days only in the copy | |
+| MapBiomas scars | 2019 to 2025 | 910 of 910 EXACT MATCH | |
+| MapBiomas burned share and land cover | 2019 to 2025; 2019 to 2024 | 7 of 7 and 6 of 6 EXACT MATCH | |
+| MCD64A1 burn day | 2019 to 2026 | 93 of 93 EXACT MATCH | |
+| Monitor do Fogo | folders 2025-12 and 2026-10 | 262 of 262 EXACT MATCH | |
+| ERA5-Land weather and wind | 2019 to 2026 | 188 of 188 complete months EXACT MATCH. The parts of November are not compared | |
+| WDPA, GHSL, buildings | the files | 4 of 4 EXACT MATCH | |
+| IBGE border, CMR pass lists | the files | 10 LOGICAL MATCH: only the answer time differs | |
+| OSM from Overpass | the 7 files | INCOMPLETE: six requests in two runs failed at Overpass ("out of memory" for `main_roads`) | |
+| Live GOES files of the poller | 2026-11-20 to 11-30 | 26 match. 7 EXPLAINED LOCAL DIFFERENCE: each a defect of section 8.10, each compared pixel the same | |
+| Live INPE files | 2026-11-21 to 12-01 | 451 LOGICAL MATCH (other gzip bytes). 743 INCOMPLETE: 727 that INPE no longer serves, 16 newer than the copy | |
+
+- Values read: run 1 7.83 × 10⁹, run 2 4.37 × 10⁹ (`records_compared` of each output).
+- Limit: a reader cannot make these numbers again without the retained copies and the frozen protocols, which are not
+  published. With them, the command `review-2/run_d.sh NAME COPY PROTOCOL` makes each output again. `review-2/record.json`
+  (SHA-256 `60f7154bc292e200092060e2b6b0e4bb6ab77ba60fc2e622e97b2f97972913ea`) has the SHA-256 of each protocol, output
+  and script.
+- The first revalidation (`revalidation/record.json`): the digest of a pixel difference got its places. One register
+  entry got its new digest; the difference is the same.
+- The second revalidation (`review-2/record.json`) used the same copies and a fixed snapshot of `data/raw` (2026-12-01
+  06:09:53 UTC). The open day now comes from the lane log of each acquisition, not from a file time, thus new protocols
+  (d) hold these records, with the same selections and expected files. The digest of a scan file now holds each
+  occurrence of a scan and the content of each scan with no partner. Thus 3 register entries got new digests (version
+  3, the same texts): the scans only on one side, the repeated scan and the pixel results are the same. The 2 INPE files
+  that only the snapshot has are INCOMPLETE. No download.
+- The repeat acquisition found no provider revision and no unexplained difference. One Open-Meteo answer stays
+  unexplained (below). An explained local difference is not a pass: the exit code of each final run is 3.
+- The expected files (run 1: 6829, run 2: 3037), from the calendar and the catalogues, not from the copies:
+  - In neither folder: 425 INPE files of 10 minutes of 2026-11-20 to 11-24, which no pass kept (144, 20, 9, 144 and 108).
+  - Fewer than 24 scans in a day in our file and in the copy: 6, 6, 17, 7 and 11 days of 2020, 2023 to 2026, and 6, 7 and 8
+    days of 2019, 2021 and 2022. The listing of the NOAA bucket on 2026-12-01 had no scan for these hours.
+  - Fewer scans than the copy: the live mask files of 2026-11-21, 11-22 and 11-23 (section 8.10).
+  - Scans that cannot be read: the grid file `goes_mask/grid.npz`, which has no scans. The inventories gave it the scan
+    count of a day file: an error of the inventory, kept in the frozen protocols (`review-2/corrections.json`).
+- Each of the 50 INPE files changed at INPE (`Last-Modified`) before our download.
+
+Open-Meteo (`openmeteo-repeat-2.json`, `openmeteo-repeat-3.json`): the same 87 requests again.
+
+- 86 of 87 answers LOGICAL MATCH: 10 456 535 values of the settled days (7 days or more before the request) are the same.
+  Only the time of the server (`generationtime_ms`) differs. 3 answers came at the third request (HTTP 429).
+- 1 UNEXPLAINED DIFFERENCE: the request of 2026-11-30 10:09 UTC. 79 values of the hours from 2026-11-30 06:00 to 23:00
+  UTC differ, which were the newest forecast hours or still in the future at the request. Each other value is the same.
+- Limit: an answer for the newest hours is a forecast of that time. A later request gets later model data. No record of
+  the provider confirms the rule of these changes, thus the difference stays unexplained. The 32 answers with no request
+  file are not checked: no record says what they asked.
+
+The direct comparisons, with seeded random selections (`direct-selection.json`, seeds `20261201-*`):
+
+| Source | Comparison | Result |
+|---|---|---|
+| FIRMS archive | 100 rows of 2023 and 2024 against the store: position, time, FRP, platform, confidence | 69 of 69 rows of a used satellite agree. 31 rows are G16FRP and Met10, which the store does not use |
+| FIRMS archive | the country request for 4 files | INCOMPLETE: FIRMS answered "Invalid API call" |
+| FIRMS GOES | the GOES-19 rows of FIRMS on 3 days against our NOAA pixel log | 927 of 927 rows: the same scan, class and FRP; the position within 0.000108 degree |
+| INPE | 100 rows in the box of 2023 against the store | 99 of 99 rows of a used satellite agree. 1 row is MSG-03, which the store does not use |
+| INPE | the files of one day for 3 days | INCOMPLETE: INPE keeps the files of a day from 2026-10-31 only. The added day 2026-10-31: 6 of 6 rows agree |
+| NOAA GOES | 9 scans with our own reader: the class meanings of the file, the formula of the GOES-R user guide | 3 gap scans: 28 of 28 fire pixels. 3 hourly and 3 live masks: 101 460 of 101 460 pixels each. 3 live log rows: the same counts |
+| NOAA GOES | the 54 scans with no saved mask (section 8.10) | Each has one file. For each of the 30 with a log row, the file has the counts of the log. The 24 of 11-21 have no fire pixel |
+| MapBiomas, Monitor | 170 cells with `reduceRegions`, not the reader of CHISPA; each cell is compared one time | scars 80 of 80 (40 cells in one tile for each year, 2023 and 2024), burned share 30 of 30, land cover 30 of 30, Monitor 30 of 30 |
+| MCD64A1 | 60 cells of 2 months | 60 of 60. A first run used a wrong pixel size in our script: the record keeps it |
+| ERA5-Land | the four day measures of 4 cells from their 24 hours (the Tetens formula of FAO-56) | each value within 2 × 10⁻⁶ |
+
+- The record has the FIRMS field `version` of each row, and the change time of each Earth Engine asset. MapBiomas
+  Fogo 5.1 changed on 2026-08-27 and the land cover on 2025-07-12, before our downloads.
+- The investigation of the providers is closed (2026-12-01): no more acquisition for this phase. These limits stay,
+  and none of them is verified:
+  - OSM: incomplete. Overpass failed 6 bounded requests ("out of memory" for `main_roads`).
+  - Live INPE files that INPE no longer serves: 727 of 2026-11-21 to 11-27, not compared.
+  - Historical INPE acquisition gaps: 425 expected files of 10 minutes of 2026-11-20 to 11-24 in neither folder, and
+    814 log rows with no kept file (section 8.10).
+  - Short NOAA mask days: 68 days of 2019 to 2026 with fewer than 24 scans of each hour, in our files and in the copies.
+  - Explained local GOES differences: 7 live files (section 8.10). Explained is not verified.
+  - One unexplained Open-Meteo answer: the request of 2026-11-30 10:09 UTC.
+  - 32 Open-Meteo answers with no recorded request: not checked.
+  - The live FIRMS logs: not checked until the FIRMS archive has the days from 2026-11-20.
+  - Two direct comparisons: incomplete (the FIRMS country request, the old INPE files of one day).
+- Limits: the copies show the provider data of 2026-12-01. A provider change before our download cannot be found.
+  The Earth Engine comparisons use Earth Engine on the two sides. Our GOES reader uses the same netCDF library.
+- Volume: the copies keep 4.4 GB. NOAA files read: approximately 115 GB for run 1 and 62 GB for run 2, estimates from
+  the number of scans and the mean size of the 63 NOAA files of the direct comparison.

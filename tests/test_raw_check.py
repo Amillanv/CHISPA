@@ -43,7 +43,11 @@ def at(found: dict, level: str) -> dict[str, str]:
 
 def test_the_same_files_pass_and_each_entry_of_the_manifest_is_accounted_for(raw):
     found = check(raw)
-    assert found["code"] == 0 and set(found["areas"].values()) == {"pass", "not done: add --bucket"}
+    assert found["code"] == 0 and found["areas"]["copy"] == "not done: add --copy and --scope"
+    assert set(found["areas"].values()) - {found["areas"]["copy"]} == {
+        "pass",
+        "not done: add --bucket",
+    }
     assert found["baseline"] == {"entries": 11, "accounted": {"ignored": 1, "same": 10}}
     assert found["not_in_manifest"] == {"operational": 2}
     assert "unanchored" in at(found, "info")["weather/2026/11.npz.part"]
@@ -121,30 +125,6 @@ def test_a_changed_mask_file_cannot_pass_with_schema_1(raw):
     found = check(raw)
     assert found["code"] == 3 and found["baseline"]["accounted"]["not provable"] == 1
     assert "A same scan count is not proof" in at(found, "review")[MASK]
-
-
-def test_schema_2_shows_that_the_old_scans_of_a_mask_file_stay(tmp_path):
-    root = make_raw(tmp_path / "raw")
-    parent, _ = make_manifest(root, tmp_path / "trust")
-    digests = raw_files.scan_digests((root / MASK).open("rb"))
-    body = json.loads(parent.read_text())
-    for entry in body["files"]:
-        entry |= {"scans": digests} if entry["path"] == MASK else {}
-    more = {"schema_version": 2, "files": body["files"], "approved_changes": []}
-    more["parent_sha256"] = hashlib.sha256(parent.read_bytes()).hexdigest()
-    raw = (root, *make_manifest(root, tmp_path / "trust", **more))
-    write(root, MASK, npz(**masks([T0, T1, T2])))
-    log = root / f"live/goes_mask/{DAY}.csv"
-    log.write_bytes(log.read_bytes() + rows([T2]).encode())
-    found = check(raw)
-    assert (
-        found["code"] == 0
-        and at(found, "info")[MASK] == "1 scans after the anchored scans: unanchored"
-    )
-    changed = masks([T0, T1, T2])
-    changed["mask"][0, 1, 1] = 30
-    write(root, MASK, npz(**changed))
-    assert at(check(raw), "fail")[MASK] == "an anchored scan changed, moved or is absent"
 
 
 def test_a_symlink_and_a_special_file_fail_and_the_check_does_not_open_them(

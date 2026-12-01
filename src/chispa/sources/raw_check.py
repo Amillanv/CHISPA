@@ -6,9 +6,10 @@ The report has four areas, and each area has its own result:
 - Structure: the form of the files with no fingerprint and of the new rows of a log.
 - Consistency: two records of one fact agree, for example a mask file and its log.
 - Bucket: each object of the public bucket has the MD5 of its local file (`--bucket`).
+- Copy: each file of a scope agrees with a second copy from the providers (`--copy`, `raw_copy.py`).
 
-Authenticity is not checked: the check does not compare a file with its provider. It writes,
-deletes, downloads and uploads no file. It does not make or approve a manifest.
+With no copy, authenticity is not checked: the check does not compare a file with its provider.
+It writes, deletes, downloads and uploads no file. It does not make or approve a manifest.
 """
 
 import csv
@@ -20,22 +21,56 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa.sources import openmeteo, raw_files, raw_integrity
+from chispa.sources import openmeteo, raw_bucket, raw_copy, raw_files, raw_integrity, raw_scope
 from chispa.sources import raw_manifest as files
 from chispa.sources.raw_manifest import FAIL, INFO, REVIEW, Check, Finding
 
 CODES = {INFO: 0, REVIEW: 3, FAIL: 4}
-AREAS = ("integrity", "structure", "consistency", "bucket")
+AREAS = ("integrity", "structure", "consistency", "bucket", "copy")
 RESULTS = {
     0: "PASS: each anchored file agrees with the manifest, and each check that ran is complete.",
     3: "INCOMPLETE: no failure, but a check is not complete or a person must examine a finding.",
     4: "FAIL: a check found a failure.",
 }
 NOT_DONE = "The check cannot run."
+AUTHENTICITY = {
+    False: "not checked: this command does not compare the files with the providers",
+    True: "only for the scope of the copy: a second acquisition, see the area copy",
+}
 
 
-def run(root: Path, manifest_path: Path, approved: str | None, bucket_too: bool) -> dict | str:
-    """Do the check. Return the report, or the text of why the check cannot run."""
+def run(
+    root: Path,
+    manifest_path: Path,
+    approved: str | None,
+    bucket_too: bool,
+    copy: tuple[Path, Path] | None = None,
+) -> dict | str:
+    """Do the check. Return the report, or the text of why the check cannot run.
+
+    `copy` is the raw folder of a second copy from the providers and the file of its scope.
+    """
+    found = checked(root, manifest_path, approved)
+    if isinstance(found, str):
+        return found
+    check, findings, baseline, new = found
+    stock = None
+    if bucket_too:
+        found, stock = raw_bucket.bucket_copy(check)
+        findings += found
+    copied = None
+    if copy is not None:
+        try:
+            found, copied = raw_copy.compare(check, copy[0], raw_scope.read_scope(copy[1]))
+        except files.ManifestError as error:
+            return f"{NOT_DONE} {error}"
+        findings += found
+    return report(check, {"baseline": baseline, "new": new}, findings, stock, copied)
+
+
+def checked(root: Path, manifest_path: Path, approved: str | None) -> tuple | str:
+    """Do the integrity, structure and consistency checks. Return the check, its findings and the
+    counts of the files of the manifest and of the new files, or the text of why it cannot run."""
     try:
         check = Check(root, files.read_manifest(manifest_path), files.walk(root))
     except files.ManifestError as error:
@@ -45,12 +80,7 @@ def run(root: Path, manifest_path: Path, approved: str | None, bucket_too: bool)
         return f"{text} approval record gives {approved}. Do not use this manifest."
     findings, baseline = raw_integrity.anchored(check)
     more, new = raw_integrity.new_files(check)
-    findings += more + consistency(check) + _record(check, approved)
-    stock = None
-    if bucket_too:
-        found, stock = raw_integrity.bucket_copy(check)
-        findings += found
-    return report(check, {"baseline": baseline, "new": new}, findings, stock)
+    return check, findings + more + consistency(check) + _record(check, approved), baseline, new
 
 
 def _record(check: Check, approved: str | None) -> list[Finding]:
@@ -64,6 +94,9 @@ def _record(check: Check, approved: str | None) -> list[Finding]:
     if check.manifest.schema == 2 and files.find_parent(check.manifest) is None:
         text = "the parent manifest is not in the folder of the manifest"
         found.append(Finding("integrity", "", REVIEW, text))
+    for item in check.manifest.unresolved:
+        text = f"unresolved historical difference ({item['kind']}): {item['detail']} Not approved."
+        found.append(Finding("integrity", item["path"], INFO, text))
     for change in check.manifest.changes:
         text = f"approved change: {change['reason']} Evidence: {change['evidence']}"
         found.append(Finding("integrity", change["path"], INFO, text))
@@ -177,13 +210,19 @@ def _part_days(check: Check, by_family: dict) -> list[Finding]:
 
 
 def report(
-    check: Check, counts: dict[str, Counter], findings: list[Finding], stock: dict | None
+    check: Check,
+    counts: dict[str, Counter],
+    findings: list[Finding],
+    stock: dict | None,
+    copied: dict | None = None,
 ) -> dict:
     """Return the report as plain data. The same files give the same report."""
     findings = sorted(set(findings))
     areas = {area: _area(area, findings) for area in AREAS}
     if stock is None:
         areas["bucket"] = "not done: add --bucket"
+    if copied is None:
+        areas["copy"] = "not done: add --copy and --scope"
     code = max((CODES[finding.level] for finding in findings), default=0)
     manifest = check.manifest
     return {
@@ -201,8 +240,9 @@ def report(
         },
         "not_in_manifest": dict(sorted(counts["new"].items())),
         "areas": areas,
-        "authenticity": "not checked: this command does not compare the files with the providers",
+        "authenticity": AUTHENTICITY[copied is not None],
         "bucket": stock,
+        "copy": copied,
         "findings": [asdict(finding) for finding in findings],
         "code": code,
         "result": RESULTS[code],
@@ -243,8 +283,11 @@ def to_text(found: dict) -> str:
     lines += [f"{'Authenticity':13} {found['authenticity']}"]
     if found["bucket"]:
         lines.append(f"Bucket: {json.dumps(found['bucket'], sort_keys=True)}")
+    if found["copy"]:
+        lines += raw_copy.to_text(found["copy"])
     for title, levels in (("Findings", (FAIL, REVIEW)), ("Notes", (INFO,))):
-        chosen = [one for one in found["findings"] if one["level"] in levels]
+        # The copy area has its own lines above: one line for each file would be thousands.
+        chosen = [x for x in found["findings"] if x["level"] in levels and x["area"] != "copy"]
         lines += [f"\n{title} ({len(chosen)}):"] if chosen else []
         lines += [
             f"  {one['level'].upper():6} {one['area']:11} {one['path']}: {one['text']}"

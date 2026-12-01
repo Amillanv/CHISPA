@@ -20,10 +20,27 @@ LIVE = ("fusion/fronts", "service/record", "config_hash", "sources/weather_fetch
 ABOVE = ("parts", "answers", "service", "evaluation", "engine", "cli")
 # The modules of `sources/` that are not one source: the client of Earth Engine, the poll log
 # and the estimate of an arrival, which the sources share, and the steps that start the sources.
-SHARED, STEPS = ("earthengine", "polls", "arrival"), ("fetch", "live", "weather_fetch")
+# `raw_commands` starts the check of the raw files and writes a candidate manifest.
+SHARED, STEPS = (
+    ("earthengine", "polls", "arrival"),
+    ("fetch", "live", "weather_fetch", "raw_commands"),
+)
 # The check of the raw files (`chispa verify`) reads the names and the forms of each source and
 # lists the bucket. It must write no file and get no file: a test below does a check of that.
-CHECKS = ("raw_files", "raw_manifest", "raw_integrity", "raw_check")
+CHECKS = (
+    "raw_files",
+    "raw_manifest",
+    "raw_integrity",
+    "raw_check",
+    "raw_compare",
+    "raw_structures",
+    "raw_copy",
+    "raw_schema2",
+    "raw_bucket",
+    "raw_candidate",
+    "raw_coverage",
+    "raw_scope",
+)
 # What a module of the check must not call: a write, a removal, a change of a file, or a fetch.
 WRITES = {"write_text", "write_bytes", "unlink", "rename", "replace", "rmdir", "mkdir", "makedirs"}
 WRITES |= {"remove", "removedirs", "rmtree", "truncate", "chmod", "chown", "utime", "symlink"}
