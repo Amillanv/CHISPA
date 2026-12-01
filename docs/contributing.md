@@ -356,6 +356,32 @@ explains it in the record, with evidence, as EXPLAINED LOCAL DIFFERENCE, which i
 code is 4 for a failure, 3 for a review and 0 for no finding. The rebuilt store has no `live_logs` rows:
 `chispa build` reads each log in full and records no size.
 
+`chispa fusion-check` does a check of the fusion, of the replay at a time and of the fires of the same copy. It opens
+the store for a read only and writes no file. Its second implementations are `trust/independent/events.py` and
+`fire_groups.py`. They follow the written rules of [method.md](method.md) 10.2 to 10.4 and 11.3, and they use no code
+of `fusion/` or `sources/`. [method.md](method.md) section 10.5 has the readings and the results.
+
+7. Freeze the policy before the first run. It gives the reading of each rule with two readings, the replay sample
+   and its seed, and the variants. Record its SHA-256 and the tree hash of the code.
+8. Run `venv/bin/chispa fusion-check SCRATCH/snapshot/data/chispa.sqlite --raw SCRATCH/snapshot/data/raw --json`
+   two times. The two outputs must have the same bytes. The command runs in one process: on the copy of 2026-12-01 a
+   run took 1570 s and 10.4 GB at most.
+
+The report has five areas:
+
+- events: the reading of the code must give each membership, joined event, merge and alert of the store. It must
+  also give the families, passes and level of each event, and an event for each event row. A difference is a
+  failure. The frozen written reading can
+  differ where a rule has two readings: that difference is a rule finding for the owner, a review. It is not a pass.
+- replay: at each sample time, the joined events and the merges at or before the time must give the groups and the
+  levels of the second fusion. The sample has random times. It also has the second before, of and after some merges,
+  rises of an alert, discrepancies of time and starts of a year.
+- variants: each variant changes one reading or the sequence of equal times. It gives the detections in another
+  event, the events, the other levels and the other first alert times. These are measures, not tests.
+- fires: the pixels of each fire grid are grouped again, and the groups must be the fires of the grid. A tie of
+  rule 3 has no written fire: a rule finding.
+- times: the times of the GOES view against the NOAA times, the scans with no look, and the live rows to follow.
+
 ### 14.7 Live operation
 
 A small server runs `chispa poll` each 5 minutes: the files `chispa-poll` in `deploy/` are its systemd service and its timer. It needs only the FIRMS key. `chispa watch` sends a text to the owner each morning, and an alarm when the poller is late: the files `chispa-watch` start it, and it needs a Textbelt key and a telephone number in `.env`. A second computer copies the folder `data/raw/live/` from the server, then runs `venv/bin/chispa update`: one pass of the engine. The files `chispa-update` start a pass each 5 minutes on a computer with the store, the layers, the pool and the saved parts. There `chispa watch` also sends an alarm when the engine makes no pass, when a step fails in each of its newest passes, or when a part has no saved model. [docs/sources.md](docs/sources.md) section 8.10 gives the rules of the poller.

@@ -21,7 +21,7 @@ from chispa.fusion.store import open_store
 from chispa.service import watch
 from chispa.service.web import server
 from chispa.sources import bucket, fetch, firms, live, scars
-from chispa.trust import raw_commands, store_commands
+from chispa.trust import fusion_commands, raw_commands, store_commands
 
 # The commands that make results. A test year needs `--test-run` for them.
 RESULTS = ("evaluate", "burn", "candidates", "curve", "pixels", "advance", "images")
@@ -74,6 +74,7 @@ def add_record_commands(commands: argparse._SubParsersAction) -> None:
     build.add_argument("--offline", action="store_true", help="Do not get files from the bucket.")
     raw_commands.add_commands(commands)
     store_commands.add_command(commands)
+    fusion_commands.add_command(commands)
     fusion = commands.add_parser("fuse", help="Replay one year of detections into events.")
     fusion.add_argument("--year", type=int, required=True)
     poll = commands.add_parser("poll", help="Do one pass of the live poller: record the new rows.")
@@ -120,7 +121,7 @@ def run(chosen: argparse.Namespace) -> None:
         run_fetch(chosen.source, chosen.year, chosen.push)
     elif command == "build":
         run_build(chosen.offline)
-    elif command in ("verify", "manifest", "store-check"):
+    elif command in ("verify", "manifest", "store-check", "fusion-check"):
         run_trust(chosen)
     elif command == "fuse":
         print(engine.fuse_year(open_store(config.STORE_PATH), chosen.year))
@@ -156,6 +157,8 @@ def run_trust(chosen: argparse.Namespace) -> None:
     """Run a command of the checks of the data: the raw files, or a copy of the store."""
     if chosen.command == "store-check":
         store_commands.run(chosen)
+    elif chosen.command == "fusion-check":
+        fusion_commands.run(chosen)
     else:
         raw_commands.run(chosen, config.RAW_DIR)
 

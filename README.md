@@ -85,7 +85,7 @@ The commands, in groups. `venv/bin/chispa --help` gives each of them.
 
 | Group | Commands | What they do |
 |---|---|---|
-| Record | `fetch`, `build`, `verify`, `store-check`, `fuse`, `poll` | Get raw files, make the store, do a check of the raw files against a manifest, do a check of a copy of the store, make the events, record the live rows |
+| Record | `fetch`, `build`, `verify`, `store-check`, `fusion-check`, `fuse`, `poll` | Get raw files, make the store, do a check of the raw files against a manifest, do a check of a copy of the store and of its fusion, make the events, record the live rows |
 | Live | `update`, `watch`, `serve` | One pass of the engine, the texts to the owner, the dashboard on this computer |
 | Parts | `pool`, `scores`, `fit`, `score`, `forecast` | Make the rows, score each part, save each part, score the saved answers |
 | Checks | `evaluate`, `burn`, `images`, `visibility`, `growth`, `severity`, `reach`, `fronts` and more | Make the result tables of one year |

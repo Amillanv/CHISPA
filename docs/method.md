@@ -302,7 +302,7 @@ form: its section says which, and `PLAN.md` has the steps that bring each part t
     | `answers/` | The step that makes the rows of now and saves what each part says | It imports no module of the evaluation: it loads the saved parts. |
     | `evaluation/` | The outcomes, the table of scores, the scores of the saved answers, the checks of the stages | Its fixed modules import no check. The five folders above never import it. |
     | `service/` | The event record, the tools, the dashboard and the watch | Only the command line imports it. |
-    | `trust/` | The checks of the data: the raw files against a manifest, the bucket and a provider copy; a copy of the store against a rebuild and against the raw rows | It reads the sources only and gets no file. It writes no file but one candidate manifest, and it opens a store for a read only. Only the command line imports it. Its folder `independent/` imports no CHISPA code. |
+    | `trust/` | The checks of the data: the raw files against a manifest, the bucket and a provider copy; a copy of the store against a rebuild and against the raw rows; the fusion, the replay at a time and the fires against second implementations of the written rules | It reads the sources only and gets no file. It writes no file but one candidate manifest, and it opens a store for a read only. Only the command line imports it. Its folder `independent/` imports no CHISPA code. |
 
     New code has three places, and all other code is fixed: a new source is a module of `sources/`, a new input
     is a column of the row, and a new part is a module of `parts/`.
@@ -480,6 +480,60 @@ The `memberships` table lets the evaluation ask: "When did an alert of a given l
 The short alert text is not built. It must be plain ASCII and must fit in 160 characters.
 This lets the same text go through SMS and voice radio.
 
+### 10.5 The check of the fusion
+
+`chispa fusion-check` ([contributing.md](contributing.md) 14.6) compares the store with a second implementation of
+the written rules of 10.2 to 10.4 and 11.3 (`trust/independent/`). The check of 2026-12-01 used the copy of the store
+and of the raw files of 2026-12-01 14:53 UTC. Its record, its frozen policy and its report are in
+`~/CHISPA-verification/20261201-fusion/`. Two runs gave the same output bytes.
+
+Three results stay apart. The reading of the code tests the agreement with the current code. The written reading
+tests the conformance to the written rules. The variants measure the effect of an assumption: they do not test it.
+No result here says that a rule is scientifically correct: the match with the mapped fires does that (section 11).
+
+- The reading of the code gave the store. It gave each of the 7 839 006 memberships: the event, the joined event and
+  the level after the detection. It gave each of the 17 572 merges and each of the 230 418 alerts. It gave the
+  families, the passes and the level of each of the 143 184 events. Each event row of the store has an event of the
+  second fusion with its members. Thus, on this copy, these values agree with the rules that have one reading. The
+  check compares only these values. Phase 2 compared the count, the times, the box, the highest FRP, the centre and
+  the families of each event with its members ([sources.md](sources.md) 8.25). An agreement on one copy is not a
+  proof for other data.
+- The replay at a time. The check compared 4755 sample times. At each of them, the joined events and the merges at or
+  before the time gave the groups and the levels of the second fusion. No time had a difference. The sample (seed
+  20261202) has 4756 times: the second before 2019 has no unit. It has:
+  - 200 random seconds of each year;
+  - the second before, the second of and the second after each 100th merge, each 100th rise of an alert after the
+    first, each of the 16 detections with a time before their publication, and each start of a year.
+
+Three written rules have two readings (rule findings, the owner decides):
+
+1. The time of a cell (10.2, rule 2). The code keeps the newest observation time of all detections in a cell. The
+   literal reading keeps the time of the detection that occupied the cell last. With it, 114 172 of the 7 839 006
+   detections are in an event with other members, and there are 143 214 events, not 143 184. 478 detections have
+   another level after them. Each of the 143 155 events with the same members has the same first alert times. 297
+   joins need a difference of exactly 24 hours.
+2. One pass (10.3). The code keeps the first time of each pass: the count can change with the sequence of arrival
+   (`tests/test_fusion_check.py`, case X8). On the store, a chain of the times of each platform gave the same passes and
+   levels. One platform: the platform name alone also gave the same, because each platform has one sensor family.
+3. A tie of rule 3 of section 11.3 (two fires with the same count of dated pixels). Section 11.3 gives the counts.
+
+The measures of the assumptions, each against the 143 184 events of the store:
+
+| Assumption | Measure |
+|---|---|
+| Detections with equal `available_at` go in id sequence | In the reverse sequence no detection changes its event, and 2008 events have other alert rows (17 with the natural key). |
+| One fusion for each year | 17 detections became available in the year after their observation. One replay of all years gives 143 148 events: 29 events have detections of two years, and 7587 detections are in an event with other members. |
+| FIRMS and INPE rows of one pass are one item of evidence (13.2) | If each source counts its own passes, 37 674 events get another level and 59 437 another first alert time. |
+| GOES-16 and GOES-19 of 6 and 7 April 2025 are two platforms (known limit) | As one platform, 2 of the 10 157 events of 2025 have fewer passes, and their MEDIUM alert comes 10 and 50 minutes later. |
+| A late live row gets an estimate (9.2) | 2453 live rows have an estimated time. At their time, as the alert was issued, 97 of them started an event and 64 raised the level of an existing event. For these rows a replay uses the estimated time of availability after a stop. That is not the time when the live system had them, and not a measured time of a poller with no stop. |
+| The live times before a publication ([sources.md](sources.md) 8.10) | None of the 16 detections started an event or raised the level of an existing event. In the GOES view, 444 of the 1568 live mask scans are 5 to 124 seconds earlier than with the NOAA time (10 558 seconds in all), and none is later. 30 logged scans have no live mask. 5 of them have a recorded mask of the hour; the other 25 have no look, which is not a look with no fire. |
+
+Limits. The second implementation uses our reading of the method. Where the method gives no convention, it uses that
+of the code: the metres of one degree, the cell origin and whole seconds. A conformance is not a proof that a rule is
+correct for fires. The measures use the data of 2019 to 2026-12-01 only. The replay check makes the state at a time
+of the store and of the second fusion with one function. A test compares its groups with `fusion/issued.py`. No test
+compares the levels that it gives after a merge with the state of the second fusion at that time.
+
 ## 11. Evaluation rules
 
 ### 11.1 No look-ahead
@@ -563,6 +617,25 @@ Thus the unit of the evaluation is the fire, not the scar. The command `build` m
 - Count only fires of the minimum area in `config.py` or more. Report how many fires that is.
 - Report results by fire size class, by count and by area.
 - In 2023 the 66 349 scars make 29 210 fires. 969 fires have 10 hectares or more, and 382 of those have burn days.
+
+The check of 2026-12-01 (section 10.5) grouped each pixel of the fire grids of 2019 to 2025 again, with a second
+implementation of rules 2 to 4. It gave the fires of each grid, pixel by pixel. It gave the same count of fires of 10
+hectares or more: 4426, 7483, 3405, 1057, 969, 4246 and 589.
+
+- A tie is not in rule 3: two fires with the same count of dated pixels in a scar with pixels with no burn day. The code
+  gives these pixels to the fire with the higher number (a rule finding: the owner decides). The ties of 2019 to 2025
+  hold 2931 pixels and 246.67 hectares in 22 fires, 17 of them of 10 hectares or more.
+- The links of rule 2 chain. Thus a fire can hold cells with first burn days far apart:
+
+| Year | Fires with burn days | Of them, a span of first days above 7 | Hectares of those fires, of all fires with burn days | Largest span (days) |
+|---|---|---|---|---|
+| 2019 | 1608 | 327 | 1 084 704 of 1 252 407 | 48 |
+| 2020 | 2219 | 392 | 1 973 970 of 2 121 390 | 127 |
+| 2021 | 932 | 148 | 1 314 725 of 1 402 769 | 70 |
+| 2022 | 240 | 51 | 150 797 of 187 618 | 46 |
+| 2023 | 741 | 105 | 534 035 of 593 384 | 66 |
+| 2024 | 923 | 182 | 1 768 926 of 1 855 069 | 69 |
+| 2025 | 144 | 18 | 60 336 of 91 018 | 20 |
 
 ### 11.4 Match rule
 

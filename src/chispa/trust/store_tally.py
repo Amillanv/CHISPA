@@ -12,6 +12,8 @@ from collections import Counter
 from collections.abc import Iterable, Iterator
 from itertools import groupby
 
+import numpy as np
+
 from chispa.trust.raw_scope import EXACT, LOGICAL, UNEXPLAINED
 
 SIDES = ("in use", "rebuilt")
@@ -80,6 +82,17 @@ def merged(left: Iterable[tuple], right: Iterable[tuple], width: int) -> Iterato
 def _groups(rows: Iterable[tuple], width: int) -> Iterator[tuple[tuple, list[tuple]]]:
     for key, group in groupby(rows, key=lambda row: tuple(row[:width])):
         yield key, [tuple(row[width:]) for row in group]
+
+
+def same_groups(one: np.ndarray, two: np.ndarray) -> np.ndarray:
+    """Return True for each member whose group has the same members in the two labelings. A group
+    is the members with one label; the labels of the two sides need not be equal."""
+    _, one_at, one_size = np.unique(one, return_inverse=True, return_counts=True)
+    _, two_at, two_size = np.unique(two, return_inverse=True, return_counts=True)
+    both = one_at.astype(np.int64) * (int(two_at.max(initial=0)) + 1) + two_at
+    _, both_at, both_size = np.unique(both, return_inverse=True, return_counts=True)
+    size = both_size[both_at]
+    return (size == one_size[one_at]) & (size == two_size[two_at])
 
 
 def pair(tally: Tally, key: tuple, rows: tuple[list, list], fields: tuple[str, ...]) -> None:

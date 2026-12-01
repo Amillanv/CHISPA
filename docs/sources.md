@@ -537,7 +537,7 @@ correct the files. `chispa verify` reports each defect, and it reports a new def
 | One scan 2 times in the mask log and in the mask file | A pass stopped after its writes and before its poll rows. The cause of the stop is not known. A pass 21 seconds later read the scan again. The guard against a scan that is in the mask file came with commit `110af2c` (2026-11-24). | The scan of 2026-11-23 20:50, first views 21:10:56 and 21:11:17 UTC, two masks with the same bytes |
 | Estimated publication times in a mask file | The array `published` came with commit `a7dbf7a` (2026-11-24 22:12 UTC). For the scans that a file had before it, the writer used the scan start plus 10 minutes. The files of 2026-11-20 to 11-23 have no such array: the GOES view uses the same estimate. | 132 scans of 2026-11-24, 00:00 to 21:50 UTC. The NOAA time is later: a check of 2026-12-01 found it in each of the 132 |
 | INPE log rows with no kept file | Passes before the kept files (commit `cf47a07`, 2026-11-24). 2026-11-23 has no day list and no kept file. On 2026-11-24 the day list has no file from 17:10 to 21:10 UTC, but passes from 20:20 to 21:12 UTC wrote 251 rows. | 814 rows: 8 of 11-21, 22 of 11-22, 231 of 11-23, 553 of 11-24. The first count (583) missed the day with no list: correction of 2026-12-01 |
-| A first view at the start of the pass | Before commit `a7dbf7a` (2026-11-24 22:12 UTC), `first_seen_at` and `seen` were the start of the pass, not the time of the read. A file that the provider published during a pass then has a first view before its publication. | Each live row and scan before that time. The first view is before the provider publication for 5 mask scans of 2026-11-23 (2 to 16 seconds), 1 GOES pixel row and 7 INPE rows of 2026-11-23 and 11-24 (2 to 5 seconds) |
+| A first view at the start of the pass | Before commit `a7dbf7a` (2026-11-24 22:12 UTC), `first_seen_at` and `seen` were the start of the pass, not the time of the read. A file that the provider published during a pass then has a first view before its publication. | Each live row and scan before that time. The first view is before the provider publication for 5 mask scans of 2026-11-23 (1 to 16 seconds; the first count said 2: correction of 2026-12-01, Phase 3), 1 GOES pixel row and 7 INPE rows of 2026-11-23 and 11-24 (2 to 5 seconds) |
 
 - The store, the events, the inputs, the answers and the evaluation do not change. The store reads the fire-pixel
   logs, not the masks and not the mask log. The 30 scans give 14 detections from `live/goes/`. The 2 repeated scans
@@ -563,6 +563,11 @@ correct the files. `chispa verify` reports each defect, and it reports a new def
 - A correction of the times, not made: the view takes the publication time of a scan from the mask log, which has the
   NOAA time. No correction recovers a mask into the poller files.
 - Each of the 1550 saved live masks to 2026-12-01 has the counts of its mask-log row.
+- Checked 2026-12-01: `chispa fusion-check` (method 10.5) counts 15 live mask scans with a first view before the NOAA
+  time. The record script `goes_early.py` (`~/CHISPA-verification/20261201-fusion/records/`, output
+  `goes-early.txt`) lists them. 10 are scans of 2026-11-25 to 11-30, 1 second before: the resolution of the two
+  times. The script also compares the first view of the mask file with that of the mask log. For the scan of
+  2026-11-23 03:00 the file has 03:10:00 and the log 03:11:20. The cause of this difference is not known.
 - Each of the 1827 rows in the box of the 1178 kept INPE files agrees with the log: the same text, the same number.
   INPE removed the files of the other 814 rows: a check of these rows against a source file is not possible.
 - Open: a stop between the mask-log row and the poll row still repeats a log row.
