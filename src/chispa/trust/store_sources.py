@@ -74,7 +74,7 @@ def check(store_path: Path, raw: Path) -> tuple[list[Finding], dict]:
                 for path, family in paths[families]:
                     account.files += 1
                     for row in rows.iter_rows(path):
-                        account.add(_read(row, path, family, values, passes), held, seen)
+                        account.add(read_row(row, path, family, values, passes), held, seen)
                 report["families"][name] = account.result()
                 found += account.findings(name)
         report["sources"][source], problems = _unheld(held, source)
@@ -94,7 +94,7 @@ def _paths(raw: Path) -> dict[tuple, list[tuple[Path, str]]]:
     return chosen
 
 
-def _read(row: dict, path: Path, family: str, values: dict, passes: times.Passes) -> dict:
+def read_row(row: dict, path: Path, family: str, values: dict, passes: times.Passes) -> dict:
     """Return what the independent reader gives for one row, with its time of availability."""
     if family in ("firms", "live_firms"):
         found = rows.firms_row(row, path.parent.name, values)

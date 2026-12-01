@@ -70,8 +70,7 @@ def measures(numbers: np.ndarray, months: np.ndarray, days: np.ndarray, grids: t
     fire, month = numbers[rows, cols].astype(np.int64), months[rows, cols].astype(np.int64)
     size = int(fire.max(initial=0)) + 1
     lats, lons = centres(rows, cols, fine)
-    pixel = fine[2]
-    area = (pixel * M_PER_DEG_LON * np.cos(np.deg2rad(lats))) * (pixel * M_PER_DEG_LAT) / 1e4
+    area = pixel_area(lats, fine[2])
     day = pixel_days(lats, lons, month, days, (coarse, back))
     found = {"pixels": np.bincount(fire, minlength=size)}
     found["area_ha"] = np.bincount(fire, weights=area, minlength=size)
@@ -89,16 +88,28 @@ def measures(numbers: np.ndarray, months: np.ndarray, days: np.ndarray, grids: t
 def pixel_days(lats, lons, month: np.ndarray, days: np.ndarray, rule: tuple) -> np.ndarray:
     """Return the burn day of each pixel: the day of its cell in its map month, or in a month
     before it if that month has none (0 for no day). `rule` is (the burn day grid, the months)."""
-    (west, north, pixel, width, height), back = rule
-    rows = np.floor((north - lats) / pixel).astype(np.int64)
-    cols = np.floor((lons - west) / pixel).astype(np.int64)
-    inside = (rows >= 0) & (rows < height) & (cols >= 0) & (cols < width)
+    grid, back = rule
+    rows, cols, inside = burn_cells(lats, lons, grid)
     day = np.zeros(len(month), np.int64)
     for before in range(back + 1):
         layer = month - 1 - before
         usable = inside & (day == 0) & (layer >= 0)
         day[usable] = days[layer[usable], rows[usable], cols[usable]]
     return day
+
+
+def burn_cells(lats: np.ndarray, lons: np.ndarray, grid: tuple) -> tuple[np.ndarray, ...]:
+    """Return the row and the column of the burn day cell of each point, and True for a point in
+    the grid."""
+    west, north, pixel, width, height = grid
+    rows = np.floor((north - lats) / pixel).astype(np.int64)
+    cols = np.floor((lons - west) / pixel).astype(np.int64)
+    return rows, cols, (rows >= 0) & (rows < height) & (cols >= 0) & (cols < width)
+
+
+def pixel_area(lats: np.ndarray, pixel: float) -> np.ndarray:
+    """Return the area of each pixel in hectares: it gets smaller away from the equator."""
+    return (pixel * M_PER_DEG_LON * np.cos(np.deg2rad(lats))) * (pixel * M_PER_DEG_LAT) / 1e4
 
 
 def read_border(path: Path) -> list[np.ndarray]:
