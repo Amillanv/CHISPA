@@ -100,7 +100,7 @@ Each folder of `src/chispa/` is one layer with one rule (`tests/test_layers.py`)
 - `answers/`: the live path. It loads the saved parts and imports no evaluation. `chispa update` is one pass and fits no model.
 - `evaluation/`: the outcomes, the scores and the checks. The five folders before it never import it.
 - `service/`: the event record, the tools and the dashboard. The record gives a part only if it is in the gate, `config.ALERT_PARTS`.
-- `trust/`: the checks of the data. It reads the sources only, writes no file but one candidate manifest, and only `cli.py` imports it.
+- `trust/`: the checks of the data. It reads the sources only, writes no file but one candidate manifest, opens a store for a read only, and only `cli.py` imports it.
 - `chispa fetch` gets raw files from a source. `--push` copies new files to the bucket.
 - `chispa build` gets absent raw files from the bucket and makes a new store.
 - The store is a result. Do not edit it. Change the parser or the raw files, then build again.
