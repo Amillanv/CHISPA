@@ -521,16 +521,18 @@ The measures of the assumptions, each against the 143 184 events of the store:
 
 | Assumption | Measure |
 |---|---|
-| Detections with equal `available_at` go in id sequence | In the reverse sequence no detection changes its event, and 2008 events have other alert rows (17 with the natural key). Each event reaches each level in the same second: only the rows in one second change (a check outside the command, `records/tie-cause.txt`). |
+| Detections with equal `available_at` go in id sequence | In the reverse sequence no detection changes its event, and 2008 events have other alert rows (17 with the natural key). |
 | One fusion for each year | 17 detections became available in the year after their observation. One replay of all years gives 143 148 events: 29 events have detections of two years, and 7587 detections are in an event with other members. |
 | FIRMS and INPE rows of one pass are one item of evidence (13.2) | If each source counts its own passes, 37 674 events get another level and 59 437 another first alert time. |
 | GOES-16 and GOES-19 of 6 and 7 April 2025 are two platforms (known limit) | As one platform, 2 of the 10 157 events of 2025 have fewer passes, and their MEDIUM alert comes 10 and 50 minutes later. |
-| A late live row gets an estimate (9.2) | 2453 live rows have an estimated time. At their time, as the alert was issued, 97 of them started an event and 64 raised the level of an existing event. A replay gives what a poller with no stop had, not what the live system had. |
+| A late live row gets an estimate (9.2) | 2453 live rows have an estimated time. At their time, as the alert was issued, 97 of them started an event and 64 raised the level of an existing event. For these rows a replay uses the estimated time of availability after a stop. That is not the time when the live system had them, and not a measured time of a poller with no stop. |
 | The live times before a publication ([sources.md](sources.md) 8.10) | None of the 16 detections started an event or raised the level of an existing event. In the GOES view, 444 of the 1568 live mask scans are 5 to 124 seconds earlier than with the NOAA time (10 558 seconds in all), and none is later. 30 logged scans have no live mask. 5 of them have a recorded mask of the hour; the other 25 have no look, which is not a look with no fire. |
 
 Limits. The second implementation uses our reading of the method. Where the method gives no convention, it uses that
 of the code: the metres of one degree, the cell origin and whole seconds. A conformance is not a proof that a rule is
-correct for fires. The measures use the data of 2019 to 2026-12-01 only.
+correct for fires. The measures use the data of 2019 to 2026-12-01 only. The replay check makes the state at a time
+of the store and of the second fusion with one function. A test compares its groups with `fusion/issued.py`. No test
+compares the levels that it gives after a merge with the state of the second fusion at that time.
 
 ## 11. Evaluation rules
 
