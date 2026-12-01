@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 
 from chispa.trust.independent import logistic, scores
-from chispa.trust.model_checks import Case, result
+from chispa.trust.model_case import Case, not_checked, result
 from chispa.trust.model_protocol import EXACT, LEVELLED, NUMERICAL, outcome
 from chispa.trust.raw_manifest import read_bytes
 
@@ -110,6 +110,8 @@ def _printed(found: dict, protocol: dict, counts: list[str]) -> dict:
     row = {name: found.get(name) for name in ("rows", "yes", "answer", *counts)}
     for name, place in PLACES.items():
         row[name] = _printed_value(found.get(name), decimals[place])
+    if "undefined" in found:
+        row["undefined"] = found["undefined"]
     return row
 
 
@@ -141,6 +143,9 @@ def _together(years: list[dict], levelled: bool, protocol: dict) -> dict:
     skills = [one["brier_skill"] for one in years]
     found["expected"] = sum(one["expected"] for one in years)
     found["observed_to_expected"] = found["yes"] / found["expected"] if found["expected"] else None
+    if None in (*levels, *skills, found["observed_to_expected"]):
+        # A year with no level: the conditions of a percentage cannot be established.
+        return found | {"answer": None, "undefined": "a year has no level or no skill score"}
     found |= {"brier_skill": min(skills), "level_smallest_year": min(levels)}
     found["level_largest_year"] = max(levels)
     holds = scores.is_percentage(levels, found["observed_to_expected"], skills, percentage)
@@ -159,6 +164,8 @@ def _kind(spec: dict | None, of_value: dict, together: dict, fit: list[int]) -> 
         return spec["texts"]["few"]
     pairs = [(of_value["model"][y]["auc"], of_value[spec["baseline"]][y]["auc"]) for y in fit]
     above = sum(one is not None and two is not None and one > two for one, two in pairs)
+    if None in (found["auc"], together[spec["baseline"]]["auc"]):
+        return None  # No AUC of a side: the rule cannot be established.
     better = found["auc"] > together[spec["baseline"]]["auc"]
     return spec["texts"]["yes" if better and above >= spec["min_years"] else "no"]
 
@@ -166,14 +173,17 @@ def _kind(spec: dict | None, of_value: dict, together: dict, fit: list[int]) -> 
 def tables(case: Case, rows: list[dict], folder: Path) -> dict:
     """M6. Compare each row of the second scores with the row of the table `scores`."""
     wanted = {tuple(row[name] for name in TABLE_KEY): row for row in rows}
-    found, failures, numerical = _table_rows(case, folder), [], 0
+    (found, failures), numerical = _table_rows(case, folder), 0
     for key in sorted(set(wanted) - set(found)):
         failures.append(f"the table has no row {key}")
     for key in sorted(set(found) - set(wanted)):
         failures.append(f"the table has a row that the protocol does not give: {key}")
     printed = case.protocol["tolerances"]["printed"]
     for key in sorted(set(wanted) & set(found)):
-        for name in (*COLUMNS, *(set(wanted[key]) - set(COLUMNS) - {"part", *TABLE_KEY})):
+        extra = set(wanted[key]) - set(COLUMNS) - {"part", "undefined", *TABLE_KEY}
+        if "undefined" in wanted[key]:
+            failures.append(f"{key}: {wanted[key]['undefined']}: no percentage can be established")
+        for name in (*COLUMNS, *sorted(extra)):
             one, two = wanted[key].get(name), found[key].get(name)
             if one == two:
                 continue
@@ -186,16 +196,23 @@ def tables(case: Case, rows: list[dict], folder: Path) -> dict:
     return result(failures, notes, NUMERICAL if numerical else EXACT)
 
 
-def _table_rows(case: Case, folder: Path) -> dict[tuple, dict]:
-    """Return the rows of the task in the tables `scores` of each year, as numbers and text."""
-    found = {}
+def _table_rows(case: Case, folder: Path) -> tuple[dict[tuple, dict], list[str]]:
+    """Return the rows of the task in the tables `scores` of each year, as numbers and text, and
+    a failure for each key that is in the tables two times or more: the check does not choose."""
+    found, places, failures = {}, {}, []
     for year in case.years:
         data = read_bytes(folder / str(year) / "scores.csv").decode()
-        for row in csv.DictReader(data.splitlines()):
+        for line, row in enumerate(csv.DictReader(data.splitlines()), start=2):
             if row["part"] == case.name:
                 values = {name: _number(name, text) for name, text in row.items()}
-                found[tuple(values[name] for name in TABLE_KEY)] = values
-    return found
+                key = tuple(values[name] for name in TABLE_KEY)
+                places.setdefault(key, []).append(f"{year}/scores.csv line {line}")
+                found[key] = values
+    for key, at in places.items():
+        if len(at) > 1:
+            failures.append(f"the tables have the row {key} {len(at)} times: {', '.join(at)}")
+            found.pop(key)
+    return found, failures
 
 
 def _number(name: str, text: str) -> object:
@@ -226,35 +243,41 @@ def references(case: Case, rows: list[dict]) -> dict:
 def _reference(case: Case, label: str, model: dict, year: int) -> float | None:
     inputs, yes = case.found["models"][label]["inputs"], outcome(model["outcome"], case.pool)
     learn = case.rows(model["learn"], case.training_years(year))
-    second = logistic.fit(case.matrix(inputs, learn), yes[learn], case.protocol["penalty"])
+    second = case.second_fit(inputs, learn, yes)
     scored = case.rows(model["scored"], [year])
     return scores.auc(logistic.probability(second, case.matrix(inputs, scored)), yes[scored])
 
 
 def control(case: Case, number: int, tests: int) -> dict:
-    """M8 of a negative control. `number` is the place of the task in the run, and `tests` the
-    number of models of the run: each model must have a p-value of alpha / tests or more."""
+    """M8 of a negative control. Each model in each fit year is one test: its AUC against the
+    exact null of that year (the outcomes of the year have a random sequence, independent of
+    the values of the year). `number` is the place of the task in the run and `tests` the number
+    of tests of the run: each p-value must be alpha / tests or more. With too few random
+    sequences, no p-value can be so small: the control is then not checked."""
     spec, fit, failures, notes = case.protocol["control"], case.protocol["years"]["fit"], [], []
     least = spec["alpha"] / tests
+    if 1 / (spec["permutations"] + 1) >= least:
+        reason = f"not checked: {spec['permutations']} random sequences cannot give p < {least}"
+        return not_checked(reason)
     for at, (label, model) in enumerate(case.task["models"].items()):
-        observed, draws = [], []
+        smallest = (2.0, 0)  # Above each p-value: the first test replaces it.
         for year in fit:
             mask = case.rows(model["scored"], [year])
-            values, yes = (
-                case.predicted((label, "model"), year, mask),
-                outcome(model["outcome"], case.pool)[mask],
+            values = case.predicted((label, "model"), year, mask)
+            yes = outcome(model["outcome"], case.pool)[mask]
+            found = scores.auc(values, yes)
+            if found is None:
+                notes.append(f"{label}, {year}: one outcome only: no test")
+                continue
+            null = scores.null_aucs(
+                values, yes, spec["permutations"], [spec["null_seed"], number, at, year]
             )
-            observed.append(scores.auc(values, yes))
-            seed = [spec["null_seed"], number, at, year]
-            draws.append(scores.null_aucs(values, yes, spec["permutations"], seed))
-        mean = float(np.mean([one for one in observed if one is not None]))
-        null = np.nanmean(np.array(draws), axis=0)
-        chance = (1 + int((null >= mean).sum())) / (len(null) + 1)
-        top = np.percentile(null, 99)
-        text = f"{label}: mean AUC {mean:.4f}, p {chance:.5f}"
-        notes.append(f"{text}, 99 percent of chance {top:.4f}")
-        if chance < least:
-            failures.append(
-                f"{label}: a signal in a control (p {chance:.5f} < {least:.5f}): a leak"
-            )
+            chance = (1 + int((null >= found).sum())) / (len(null) + 1)
+            smallest = min(smallest, (chance, year))
+            if chance < least:
+                text = f"{label}, {year}: a signal in a control (AUC {found:.4f}"
+                failures.append(f"{text}, p {chance:.6f}): a leak")
+        notes.append(
+            f"{label}: the smallest p-value {smallest[0]:.6f} ({smallest[1]}); limit {least:.6f}"
+        )
     return result(failures, notes)

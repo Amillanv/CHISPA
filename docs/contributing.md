@@ -395,7 +395,8 @@ implementations are `trust/independent/scores.py` and `logistic.py`.
     times: the folders must have the same bytes.
 11. Run `venv/bin/chispa model-check SCRATCH/evidence --protocol P --protocol-sha256 S --data D --data-sha256 S
     --approved A --approved-sha256 S --pool DIR --models DIR --results DIR --json`, then the same for the control
-    folder. A candidate uses `--candidate NAME` and its own model file.
+    folder. A candidate uses `--candidate NAME` and its own model file. A model file of pickle form can run code
+    when it is opened: give `--candidate-sha256` only after a person examined the file.
 
 The report gives each check of each task one outcome: PASS, FAIL, NOT CHECKED or NOT APPLICABLE. It also gives the
 coverage, the findings, and the AUC against the approved performance, which is a fact and not an outcome. With

@@ -33,7 +33,7 @@ OPERATORS = ("equals", "at_least", "at_most", "present")
 SOURCES = ("model", "column", "logistic", "positional")  # Where the values of a row come from.
 LEVELLED = ("model", "positional")  # The values that are probabilities: they get a level.
 TOP = ("key", "years", "roles", "decimals", "percentage", "tolerances", "penalty")
-TOP += ("outcome_columns", "control", "exposure", "diagnostic", "tasks")
+TOP += ("outcome_columns", "control", "exposure", "diagnostic", "second_fit", "tasks")
 
 
 class ProtocolError(ValueError):
@@ -63,6 +63,10 @@ def read_protocol(path: Path, sha256: str) -> dict:
     _need(all(name in found for name in TOP), f"The protocol must have each of {TOP}.")
     _need(set(found["years"]) == {"fit", "comparison", "test"}, "years: fit, comparison, test.")
     _need(len(found["years"]["fit"]) >= 2, "The protocol needs two or more fit years.")
+    every = [year for group in found["years"].values() for year in group]
+    _need(len(every) == len(set(every)), "A year is in one group of years one time only.")
+    fit = found["second_fit"]
+    _need(isinstance(fit.get("steps"), int) and fit.get("stop", 0) > 0, "second_fit: steps, stop.")
     _need(
         set(found["roles"]) == {"fit", "comparison", "together"},
         "roles: fit, comparison, together.",

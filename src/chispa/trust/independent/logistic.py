@@ -11,9 +11,6 @@ agree to the tolerance of the stop rules.
 
 import numpy as np
 
-STEPS = 100  # The largest number of Newton steps.
-STOP = 1e-12  # A step with no change larger than this stops the fit.
-
 
 def scale(inputs: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Return the mean and the spread of each input of the training rows."""
@@ -23,24 +20,28 @@ def scale(inputs: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 
 def chance(score: np.ndarray) -> np.ndarray:
-    """Return 1 / (1 + e^-score), with no overflow for a large score."""
-    return np.exp(-np.logaddexp(0.0, -score))
+    """Return 1 / (1 + e^-score), with no overflow for a large score. A score that is not a
+    number gives NaN, and a check reports it."""
+    with np.errstate(invalid="ignore"):
+        return np.exp(-np.logaddexp(0.0, -score))
 
 
-def fit(inputs: np.ndarray, yes: np.ndarray, penalty: float) -> dict:
-    """Return the model of some training rows: the mean, the spread, the start and the weights."""
+def fit(inputs: np.ndarray, yes: np.ndarray, penalty: float, steps: int, stop: float) -> dict:
+    """Return the model of some training rows: the mean, the spread, the start and the weights.
+    The fit stops after `steps` Newton steps, or after a step with no change larger than `stop`:
+    the frozen protocol gives the two."""
     mean, spread = scale(inputs)
     rows = np.column_stack([np.ones(len(yes)), (inputs - mean) / spread])
     ridge = np.full(rows.shape[1], 2.0 * penalty)
     ridge[0] = 0.0
     weights = np.zeros(rows.shape[1])
-    for _ in range(STEPS):
+    for _ in range(steps):
         found = chance(rows @ weights)
         slope = rows.T @ (found - yes) / len(yes) + ridge * weights
         curve = (rows.T * (found * (1 - found))) @ rows / len(yes) + np.diag(ridge)
         step = np.linalg.solve(curve, slope)
         weights -= step
-        if np.abs(step).max() < STOP:
+        if np.abs(step).max() < stop:
             break
     return {
         "mean": mean.tolist(),

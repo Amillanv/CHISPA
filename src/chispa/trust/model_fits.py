@@ -11,7 +11,7 @@ each logistic regression again with a second implementation, and compares the va
 import numpy as np
 
 from chispa.trust.independent import logistic, scores
-from chispa.trust.model_checks import Case, not_checked, result
+from chispa.trust.model_case import Case, not_checked, result
 from chispa.trust.model_protocol import EXACT, NUMERICAL, outcome
 
 TREES = "the settings of the trees come from the rows of each fit: M3 compares those rows"
@@ -74,19 +74,32 @@ def artifact_values(case: Case, saved: dict | None) -> dict:
     """M5. The values of the comparison years, from the model file, against the evidence."""
     if saved is None:
         return not_checked("M1 did not open the model file")
-    largest, tolerance = 0.0, case.protocol["tolerances"]["probability"]
+    largest, failures = 0.0, []
     for year in case.protocol["years"]["comparison"]:
         for label, model in case.task["models"].items():
             mask = case.rows(model["scored"], [year])
             found = file_values(case, saved, model, mask)
             evidence = case.predicted((label, "model"), year, mask)
-            largest = max(largest, float(np.nanmax(np.abs(found - evidence), initial=0.0)))
-            if np.isnan(evidence).any():
-                largest = np.inf
-    failures = [] if largest <= tolerance else [f"the largest difference is {largest}"]
+            failures += _not_finite(found, evidence, f"{label}, {year}")
+            largest = max(largest, _largest(found, evidence))
+    if largest > case.protocol["tolerances"]["probability"]:
+        failures.append(f"the largest difference is {largest}")
     notes = [f"the largest difference of a value of the model file is {largest}"]
     notes.append("two evidence runs must give the same bytes: the procedure compares them")
     return result(failures, notes, EXACT if largest == 0 else NUMERICAL)
+
+
+def _not_finite(found: np.ndarray, evidence: np.ndarray, where: str) -> list[str]:
+    """Return a failure if a value of either side is not a finite number: such a value has no
+    difference that a tolerance can accept."""
+    bad = int((~np.isfinite(found)).sum() + (~np.isfinite(evidence)).sum())
+    return [f"{where}: {bad} values of the check or of the evidence are not finite"] if bad else []
+
+
+def _largest(found: np.ndarray, evidence: np.ndarray) -> float:
+    """Return the largest difference of the finite pairs (0 for none)."""
+    finite = np.isfinite(found) & np.isfinite(evidence)
+    return float(np.max(np.abs(found[finite] - evidence[finite]), initial=0.0))
 
 
 def file_values(case: Case, saved: dict, model: dict, mask: np.ndarray) -> np.ndarray:
@@ -112,7 +125,7 @@ def second_fit(case: Case) -> dict:
     value must agree in the tolerance of the protocol. Two fits that agree in the tolerance can
     still put two near values in a different sequence: an AUC that then differs is a fact in the
     notes, not a failure. M6 compares the published AUC with the values of the code."""
-    largest, notes = 0.0, []
+    largest, notes, failures = 0.0, [], []
     decimals = case.protocol["decimals"]["auc"]
     for year in case.years:
         for label, model in case.task["models"].items():
@@ -121,12 +134,12 @@ def second_fit(case: Case) -> dict:
                     continue
                 inputs = spec.get("inputs") or case.found["models"][label]["inputs"]
                 found, evidence, yes = _refit(case, model, inputs, year, (label, value))
-                largest = max(largest, float(np.max(np.abs(found - evidence), initial=0.0)))
+                failures += _not_finite(found, evidence, f"{label}, {value}, {year}")
+                largest = max(largest, _largest(found, evidence))
                 one, two = scores.auc(found, yes), scores.auc(evidence, yes)
-                if one is not None and round(one, decimals) != round(two, decimals):
+                if None not in (one, two) and round(one, decimals) != round(two, decimals):
                     notes.append(f"{label}, {value}, {year}: the AUC {two}; second fit {one}")
-    failures = []
-    if largest > case.protocol["tolerances"]["probability"] or np.isnan(largest):
+    if largest > case.protocol["tolerances"]["probability"]:
         failures.append(f"the largest difference of a value is {largest}")
     notes.insert(0, f"the largest difference of a value of the second fit is {largest}")
     return result(failures, notes, NUMERICAL)
@@ -135,7 +148,7 @@ def second_fit(case: Case) -> dict:
 def _refit(case: Case, model: dict, inputs: list[str], year: int, name: tuple) -> tuple:
     learn = case.rows(model["learn"], case.training_years(year))
     yes = outcome(model["outcome"], case.pool)
-    second = logistic.fit(case.matrix(inputs, learn), yes[learn], case.protocol["penalty"])
+    second = case.second_fit(inputs, learn, yes)
     scored = case.rows(model["scored"], [year])
     found = logistic.probability(second, case.matrix(inputs, scored))
     return found, case.predicted(name, year, scored), yes[scored]

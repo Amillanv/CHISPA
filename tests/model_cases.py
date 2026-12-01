@@ -111,6 +111,7 @@ def protocol(name: str = "ember") -> dict:
     control = {"seed": 7, "null_seed": 11, "permutations": 400, "alpha": 0.01}
     found |= {"control": control | {"columns": list(evidence.CONTROL)}}
     found |= {"exposure": {"days": 7, "km": 10}, "diagnostic": {"single_input_auc": [0.05, 0.95]}}
+    found |= {"second_fit": {"steps": 100, "stop": 1e-12}}
     task = {"kind": "logistic", "artifact": f"{name}.json", "models": {"30 minutes": model}}
     return found | {"tasks": {name: task}}
 
@@ -157,6 +158,7 @@ def approve(tmp_path: Path, files: dict, name: str = "ember") -> dict:
 def chosen(files: dict, **more: object) -> argparse.Namespace:
     """Return the arguments of the command for the files of a world."""
     found = {"approved": None, "approved_sha256": None, "candidate": None, "test_run": None}
+    found["candidate_sha256"] = None
     found |= {"json": True, "data": None, "data_sha256": None}
     names = ("evidence", "protocol", "protocol_sha256", "pool", "models", "results", "data")
     found |= {name: files[name] for name in names} | {"data_sha256": files["data_sha256"]}

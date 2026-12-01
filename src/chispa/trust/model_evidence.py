@@ -86,8 +86,11 @@ def missing(task: dict | None, protocol_task: dict, years: list[int]) -> list[st
         return ["the evidence has no record of the task"]
     found = [item for item, field in CONTRACT.items() if not task.get(field)]
     for year in years:
-        if str(year) not in task.get("fits", {}):
+        fit = task.get("fits", {}).get(str(year))
+        if fit is None:
             found.append(f"the fit that scores {year}")
+        elif "fits" not in fit.get("training", {}):
+            found.append(f"the record of each model fit of the fold of {year}")
     for label in protocol_task["models"]:
         if label not in task.get("models", {}):
             found.append(f"the model {label}")

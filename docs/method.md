@@ -3298,9 +3298,11 @@ names that each part has (section 7.4, rule 14). It changes no table and no mode
 - Data and cutoff: the SHA-256 of each pool file, the years of each fit, the configuration hash, the SHA-256 of the
   code, the commit and the library versions.
 - Inputs and outcome: the question of the part.
-- Populations: for each fold, the years and the SHA-256 of the keys of the rows that the fit read: one line
-  `year,alert,moment` for each row, in key sequence. A fold is one fit of the cross-validation: the model of the other
-  fit years and the year that it scores.
+- Populations: for each fold, the years and the SHA-256 of the keys of the rows that the part read: one line
+  `year,alert,moment` for each row, in key sequence. For each model fit in the fold, the SHA-256 of what it read: the
+  shape, the inputs and the outcomes. A fold is one fit of the cross-validation: the model of the other fit years and
+  the year that it scores. The writer replaces `fit.logistic` and `fit.trees` for the length of one fit to record
+  this, thus no part changes.
 - The fit: for each fold, the mean, the spread, the start and the weights, or the settings of the trees.
 - The predictions: for each scored row, its key, its role, the value of the model and of each baseline, and its
   outcome. A value that a part calculates in time sequence (the percentage of the confidence) has its place, not a key.
@@ -3308,21 +3310,21 @@ names that each part has (section 7.4, rule 14). It changes no table and no mode
 The evidence is not its own proof. The protocol is a JSON file with its SHA-256. It comes from the question of a
 task, not from a model: a candidate model gets the same protocol. For each model it gives the rows that the model
 learns from, the rows that it scores, the outcome, the values of the table `scores` and the rule of the kind of an
-answer, as conditions on pool columns. It also gives the years, the decimals, the tolerances, the penalty of a
-logistic regression, the controls and the checks that do not apply. The check gets the expected rows and the outcomes
-from the pool and the protocol. It gets the values of a pool column from the pool, and the values of a model again
-from its parameters and from the model file.
+answer, as conditions on pool columns. It also gives the years (each in one group only), the decimals, the
+tolerances, the penalty and the stop rule of a logistic regression, the controls and the checks that do not apply.
+The check gets the expected rows and the outcomes from the pool and the protocol. It gets the values of a pool column
+from the pool, and the values of a model again from its parameters and from the model file.
 
 | Check | What it compares | A failure |
 |---|---|---|
 | M1 Provenance | Each pool file with the approved data. The model file with the approved file, or, for a candidate, with the file of its evidence. The marks of the question. | Another file or mark |
-| M2 Inputs and outcome | Each input is a pool column, not an outcome, and a finite number. | An outcome as an input; a value that is not finite |
-| M3 Separation | The rows of each fit with the rows of the other fit years. The rows of each value with the protocol. Each outcome with the pool. | A fit that read another row; a row that is absent, two times there or not expected; another outcome |
+| M2 Inputs and outcome | Each input of each fold, of each fitted baseline and of the model file is a pool column, not an outcome, and a finite number. | An outcome as an input; a value that is not finite |
+| M3 Separation | The rows of each fit with the rows of the other fit years. What each model fit read with the rows, inputs and outcomes of the protocol. The rows of each value with the protocol. Each outcome with the pool. | A fit that read another row; a row that is absent, two times there or not expected; another outcome |
 | M4 Preprocessing and selection | The base rate, the mean and the spread of each fit with those of its training rows. The kind of each answer in the model file with M6. | Another value |
-| M5 The model file | The values of the comparison years from the model file with the evidence. | A difference above the tolerance |
-| M6 Scores | Each cell of the tables `scores` with a second calculation of section 11.21. | A difference that the protocol does not permit |
-| M7 Second fit | Each logistic regression of each fold, fitted again by a second implementation. | A value outside the tolerance |
-| M8 References and control | Each baseline has its scores, and trees get a reference logistic regression. In a control run: the mean AUC of each model against a seeded null distribution. | No score of a baseline; in a control, a p-value below alpha divided by the number of models |
+| M5 The model file | The values of the comparison years from the model file with the evidence. | A difference above the tolerance; a value that is not finite |
+| M6 Scores | Each cell of the tables `scores` with a second calculation of section 11.21. | A difference that the protocol does not permit; a row two times in the tables; a level that cannot be established |
+| M7 Second fit | Each logistic regression of each fold, fitted again by a second implementation. | A value outside the tolerance, or not finite |
+| M8 References and control | Each baseline has its scores, and trees get a reference logistic regression. In a control run: the AUC of each model in each fit year against the exact null of that year. | No score of a baseline; in a control, a p-value below alpha divided by the number of tests |
 
 - The outcomes are PASS, FAIL, NOT CHECKED and NOT APPLICABLE. An agreement is EXACT, or NUMERICAL: in a tolerance of
   the protocol, with each difference in the report. A missing item of the evidence makes each check of its task NOT
@@ -3331,9 +3333,15 @@ from its parameters and from the model file.
   is not proof of a leak, and a value in the limits is not proof of no leak.
 - The negative control. `chispa scores --evidence DIR --control SEED` first gives the outcome columns of the pool a
   seeded random sequence in each year and moment. The check makes the same sequence again from the seed of the
-  protocol. The units of a year are then exchangeable. Thus the null distribution, the AUC of the same values against
-  the outcomes in a random sequence, holds for their number and for their dependence. A fit that reads the year
-  that it scores then has a signal (`tests/test_model_check_controls.py`).
+  protocol. The outcomes of a year are then independent of the values of that year, which come from the other years.
+  Thus the null of one year (the AUC of the same values against the outcomes of the year in a seeded random sequence)
+  is exact for its number of units. Each model in each fit year is one test. The null of the mean of the years is not
+  exact, because each fold reads the outcomes of the other years: the check does not use it. If the random sequences
+  of the protocol cannot give a p-value below alpha divided by the number of tests, the control is NOT CHECKED. A fit
+  that reads the year that it scores has a signal (`tests/test_model_check_controls.py`).
+- A pickle file can run code when it is opened. The check opens a model file of pickle form only if its SHA-256 is
+  that of the approved model, or the SHA-256 that a person gives with `--candidate-sha256`. Else M1 and M5 are NOT
+  CHECKED. A JSON file is data only.
 - The three baselines, each approved by the owner: the data (the pool files), the protocol, and the performance (an
   approved JSON report of `model-check` with the SHA-256 of each model file and the second scores). An approved model
   must have the approved SHA-256. A candidate must have the SHA-256 that its evidence names, and the approved data
@@ -3352,7 +3360,8 @@ Readings and findings of the design (rule findings: the owner decides):
 
 1. The method gives no scale and no penalty of the logistic regression (sections 11.39 to 11.41). The second fit uses
    the frozen reading of the protocol: the mean 0 and the spread 1 of the training rows, and the penalty times the sum
-   of the squares of the weights, with no penalty on the start value.
+   of the squares of the weights, with no penalty on the start value. The protocol also gives its largest number of
+   Newton steps and its stop rule (`second_fit`).
 2. The method does not say if the level of the years together comes from the full values of each year or from the
    printed values (section 11.21). The code adds the printed expected number of each year. The protocol freezes one
    reading (`together_from`), and a run with the other reading measures the difference. On the synthetic years of the

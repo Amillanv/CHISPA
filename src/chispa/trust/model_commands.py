@@ -20,8 +20,8 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from chispa.trust import model_checks, model_fits, model_rows, model_scores
-from chispa.trust.model_checks import Case, not_checked
+from chispa.trust import model_checks, model_fits, model_provenance, model_rows, model_scores
+from chispa.trust.model_case import Case, not_checked
 from chispa.trust.model_evidence import missing, read_evidence
 from chispa.trust.model_protocol import (
     CHECKS,
@@ -55,6 +55,8 @@ def add_command(commands: argparse._SubParsersAction) -> None:
         check.add_argument(f"--{name}", type=Path, required=True, help=f"The folder of the {name}.")
     candidate = "Check one task as a candidate: its model file is that of its own evidence."
     check.add_argument("--candidate", metavar="TASK", help=candidate)
+    person = "The SHA-256 of a candidate pickle file that a person approved: then it is opened."
+    check.add_argument("--candidate-sha256", help=person)
     test = "A frozen hypothesis: permit the outcomes of the test years."
     check.add_argument("--test-run", type=Path, metavar="HYPOTHESIS", help=test)
     check.add_argument("--json", action="store_true", help="Give the report as JSON.")
@@ -99,7 +101,9 @@ def check(chosen: argparse.Namespace) -> dict:
     files = {"pool": digests, "used": head["provenance"]["pool"], "data": data}
     files |= {"models": chosen.models, "results": chosen.results}
     files["control"] = head["control"] is not None
-    tests = sum(len(protocol["tasks"][name]["models"]) for name in names)
+    files["person"] = chosen.candidate_sha256
+    per_model = len(protocol["years"]["fit"])  # The control tests each model in each fit year.
+    tests = sum(len(protocol["tasks"][name]["models"]) for name in names) * per_model
     tasks = {}
     for number, name in enumerate(names):
         case = Case(protocol, pool, values, name, head["tasks"].get(name))
@@ -138,9 +142,9 @@ def task_report(
         }
         return _skipped(found, skip)
     checks = found["checks"]
-    checks["M1"], saved = model_checks.provenance(case, files, approved, bool(chosen.candidate))
+    checks["M1"], saved = model_provenance.provenance(case, files, approved, bool(chosen.candidate))
     found["artifact"] = {"file": case.task["artifact"], "sha256": case.found["artifact"]["sha256"]}
-    checks["M2"] = model_checks.inputs(case)
+    checks["M2"] = model_checks.inputs(case, saved)
     checks["M3"] = model_checks.separation(case, chosen.test_run is not None)
     rows, kinds, failures = model_scores.second_scores(case)
     found["scores"] = rows

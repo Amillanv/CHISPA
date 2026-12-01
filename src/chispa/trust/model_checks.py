@@ -1,163 +1,41 @@
-"""The checks M1 to M3 of a task: the provenance, the inputs and the outcome, and the separation.
+"""The checks M2 and M3 of a task: the inputs and the outcome, and the separation.
 
-M1 compares each file with its approved SHA-256: the pool with the data baseline, the model file
-with the approved model (or, for a candidate, with the file that its evidence names). M2 does a
-check of the inputs that a model reads. M3 gets the expected rows of each fit and each value from
-the pool and the approved protocol, and it compares them with the rows that the evidence names:
-a row that is absent, two times there or not expected is a failure. `docs/method.md` 11.47 gives
-the rules.
+M2 does a check of the inputs that each model reads. M3 gets the expected rows of each fit and of
+each value from the pool and the approved protocol, and it compares them with the rows that the
+evidence names: a row that is absent, two times there or not expected is a failure. It also
+compares what each model fit read with the rows, inputs and outcomes of the protocol.
+`docs/method.md` 11.47 gives the rules.
 """
 
-import hashlib
-import json
-import pickle
 from collections import Counter
-from dataclasses import dataclass
 from datetime import UTC, datetime
-from functools import cached_property
 
 import numpy as np
 
 from chispa.trust import model_rows as rows
 from chispa.trust.independent import scores
-from chispa.trust.model_protocol import FAIL, NOT_CHECKED, PASS, outcome, selected
-from chispa.trust.raw_manifest import read_bytes
+from chispa.trust.model_case import Case, fit_digest, result
+from chispa.trust.model_protocol import outcome
 
 DAY_S, KM_PER_DEGREE = 86_400, 111.32
 EXAMPLES = 3  # The report gives the first examples of each kind of difference.
 
 
-@dataclass
-class Case:
-    """What each check of one task reads."""
-
-    protocol: dict
-    pool: dict[str, np.ndarray]
-    values: dict[tuple, dict]
-    name: str
-    found: dict  # The evidence of the task.
-
-    @property
-    def task(self) -> dict:
-        return self.protocol["tasks"][self.name]
-
-    @property
-    def years(self) -> list[int]:
-        return [*self.protocol["years"]["fit"], *self.protocol["years"]["comparison"]]
-
-    def training_years(self, year: int) -> list[int]:
-        """Return the years of the fit that scores a year: the other fit years, or each one."""
-        fit = self.protocol["years"]["fit"]
-        return [one for one in fit if one != year] if year in fit else list(fit)
-
-    def rows(self, rules: list[dict], years: list[int]) -> np.ndarray:
-        """Return True for each pool row of some years that a rule of rows selects."""
-        return selected(rules, self.pool) & rows.of_years(self.pool, years)
-
-    @cached_property
-    def at(self) -> dict:
-        """Return the position of each key in the pool."""
-        return rows.index(self.pool)
-
-    def matrix(self, names: list[str], mask: np.ndarray) -> np.ndarray:
-        """Return the inputs of some rows: one column for each name."""
-        return np.column_stack([self.pool[name][mask] for name in names])
-
-    def predicted(self, name: tuple, year: int, mask: np.ndarray) -> np.ndarray:
-        """Return the values of the evidence for the rows of a mask, in pool sequence. A row
-        with no value in the evidence gets NaN."""
-        found = self.values.get((self.name, *name))
-        if found is None:
-            return np.full(int(mask.sum()), np.nan)
-        keep = found["year"] == year
-        fields = (found["year"][keep], found["alert"][keep], found["moment_h"][keep])
-        found_keys = zip(*(one.tolist() for one in fields), strict=True)
-        of_key = dict(zip(found_keys, found["prediction"][keep], strict=True))
-        return np.array([of_key.get(key, np.nan) for key in rows.keys(self.pool, mask)])
-
-
-def result(failures: list[str], notes: list[str] = (), agreement: str | None = None) -> dict:
-    """Return the outcome of a check: PASS with no failure, else FAIL."""
-    found = {"outcome": FAIL if failures else PASS, "failures": failures, "notes": list(notes)}
-    return found | {"agreement": None if failures else agreement}
-
-
-def not_checked(reason: str) -> dict:
-    """Return the outcome of a check that could not run."""
-    return {"outcome": NOT_CHECKED, "failures": [], "notes": [reason], "agreement": None}
-
-
-def provenance(case: Case, files: dict, approved: dict | None, candidate: bool) -> tuple:
-    """M1. Return the outcome and the model file as data (None if it was not opened). `files` has
-    the pool digests, those that the evidence used, the data baseline (or None) and the folder
-    of the model files."""
-    failures, notes = _data(files), []
-    if files["data"] is None:
-        notes.append("not checked: no data baseline (give --data and --data-sha256)")
-    path = files["models"] / case.task["artifact"]
-    try:
-        data = read_bytes(path)
-    except OSError:
-        return result(failures + [f"the model file {path} is absent"]), None
-    found = hashlib.sha256(data).hexdigest()
-    recorded = (case.found.get("artifact") or {}).get("sha256")
-    if found != recorded:
-        failures.append(f"the model file has the SHA-256 {found}; the evidence names {recorded}")
-    if not candidate:
-        wanted = ((approved or {}).get("tasks", {}).get(case.name) or {}).get("artifact", {})
-        if not wanted:
-            return not_checked("no approved model: give --approved, or --candidate"), None
-        if found != wanted.get("sha256"):
-            failures.append(f"the model file is not the approved file {wanted.get('sha256')}")
-    if failures:
-        return result(failures), None
-    saved = pickle.loads(data) if path.suffix == ".pkl" else json.loads(data)
-    question = case.found["question"]
-    mark = hashlib.sha256(json.dumps(question, sort_keys=True).encode()).hexdigest()[:12]
-    if not saved.get("mark") == case.found.get("mark") == mark:
-        failures.append(f"the marks of the question differ: file {saved.get('mark')}, {mark}")
-    notes.append(_history(saved))
-    if not failures and files["data"] is None:
-        return not_checked(notes[0]) | {"notes": notes}, saved
-    return result(failures, notes), saved
-
-
-def _data(files: dict) -> list[str]:
-    failures, used = [], files["used"]
-    for name, digest in files["pool"].items():
-        if used.get(name) != digest:
-            failures.append(f"the evidence used a different {name}: {used.get(name)}")
-    baseline = files["data"] or {"pool": files["pool"]}  # No baseline: M1 is not checked.
-    for name, digest in files["pool"].items():
-        if baseline.get("pool", {}).get(name) != digest:
-            failures.append(f"{name} is not the file of the approved data baseline")
-    return failures
-
-
-def _history(saved: dict) -> str:
-    """Return what the model file says of its own fit: its history, not that of this run. A
-    text field other than the mark of the question is such a record."""
-    records = {key: value for key, value in saved.items() if isinstance(value, str)}
-    records.pop("mark", None)
-    if records:
-        return f"history: the model file records {records}"
-    return "history: the model file has its question and its mark only, and no record of its fit"
-
-
-def inputs(case: Case) -> dict:
-    """M2. Each input of each model is a pool column, not an outcome, and a finite number. The
-    AUC of one input alone is a diagnostic only: it is not proof of a leak, or of no leak."""
+def inputs(case: Case, saved: dict | None) -> dict:
+    """M2. Each input of each model is a pool column, not an outcome, and a finite number: the
+    inputs of each fold, of each fitted baseline and of the model file. The AUC of one input
+    alone is a diagnostic only: it is not proof of a leak, or of no leak."""
     failures, notes, limit = [], [], case.protocol["diagnostic"]["single_input_auc"]
     for label, model in case.task["models"].items():
-        names = case.found["models"][label]["inputs"]
-        absent = [name for name in names if name not in case.pool]
+        names = _all_inputs(case, label, model, saved)
+        absent = sorted(name for name in names if name not in case.pool)
         failures += [f"{label}: the input {name} is not a pool column" for name in absent]
-        outcomes = sorted(set(names) & set(case.protocol["outcome_columns"]))
+        outcomes = sorted(names & set(case.protocol["outcome_columns"]))
         failures += [f"{label}: the input {name} is an outcome" for name in outcomes]
         rows_of = case.rows(model["learn"], case.years) | case.rows(model["scored"], case.years)
         fit_rows = case.rows(model["scored"], case.protocol["years"]["fit"])
         yes = outcome(model["outcome"], case.pool)[fit_rows]
-        for name in sorted(set(names) - set(absent)):
+        for name in sorted(names - set(absent)):
             column = case.pool[name]
             if bad := int((~np.isfinite(column[rows_of])).sum()):
                 failures.append(f"{label}: {bad} rows have no finite value of {name}")
@@ -168,10 +46,23 @@ def inputs(case: Case) -> dict:
     return result(failures, notes)
 
 
+def _all_inputs(case: Case, label: str, model: dict, saved: dict | None) -> set[str]:
+    """Return each input that a model of the task reads: in each fold, in each fitted baseline
+    and in the model file."""
+    names = set(case.found["models"][label]["inputs"])
+    for fits in case.found["fits"].values():
+        names |= set(fits["models"].get(model["name"], {}).get("inputs", []))
+        for baseline in fits.get("baselines", {}).values():
+            names |= set(baseline.get("inputs", []))
+    for name in model.get("combine", [model["name"]]) if saved else []:
+        names |= set(saved.get("models", {}).get(name, {}).get("inputs", []))
+    return names
+
+
 def separation(case: Case, test_run: bool) -> dict:
     """M3. The rows of each fit and of each value are the rows of the protocol. The rows of a test
     year need --test-run, and this version does not check their scores yet: a person must."""
-    failures = _folds(case)
+    failures = _folds(case) + _model_fits(case)
     for label, model in case.task["models"].items():
         for value, spec in model["values"].items():
             failures += _population(case, (label, value), model, spec, test_run)
@@ -198,6 +89,29 @@ def _folds(case: Case) -> list[str]:
         if not same or training["sha256"] != rows.digest(rows.keys(case.pool, mask)):
             text = f"the fit that scores {year} read {training['rows']} rows of {training['years']}"
             failures.append(f"{text}; the protocol gives {int(mask.sum())} rows of {wanted}")
+    return failures
+
+
+def _model_fits(case: Case) -> list[str]:
+    """Return a failure for each model fit that did not read the rows, the inputs and the
+    outcomes of the protocol. The evidence has a digest of what each fit read. A model with one
+    answer in its rows has no fit: it is a constant (`trees` None)."""
+    failures, yes_of = [], {}
+    for year in case.years:
+        fits, training = case.found["fits"][str(year)], case.training_years(year)
+        read = {one["sha256"] for one in fits["training"]["fits"]}
+        for label, model in case.task["models"].items():
+            mask = case.rows(model["learn"], training)
+            yes = yes_of.setdefault(label, outcome(model["outcome"], case.pool))[mask]
+            params = fits["models"][model["name"]]
+            wanted = [params["inputs"]] if "weights" in params or params.get("trees") else []
+            wanted += [
+                one["inputs"] for one in model["values"].values() if one["source"] == "logistic"
+            ]
+            for names in wanted:
+                if fit_digest(case.matrix(names, mask), yes) not in read:
+                    text = f"{label}, fit for {year}: no model fit read the rows, inputs"
+                    failures.append(f"{text} {names} and outcomes of the protocol")
     return failures
 
 

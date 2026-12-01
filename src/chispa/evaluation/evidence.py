@@ -19,6 +19,8 @@ import hashlib
 import json
 import pickle
 import sys
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -101,17 +103,51 @@ def task(part: object, rows_of: dict[int, list[dict]], writer: csv.writer) -> di
 
 
 def recorded(part: object) -> tuple[SimpleNamespace, dict[int, dict]]:
-    """Return the part with a fit that records the key of each row that it reads, by the id of
-    the fitted part. The scores then use the fit of the part itself."""
+    """Return the part with a fit that records the key of each row that it reads, and what each
+    model fit of it read, by the id of the fitted part. The scores use the fit of the part."""
     read = {}
 
     def fit(rows: list[dict]) -> dict:
-        fitted = part.fit(rows)
-        read[id(fitted)] = training(rows)
+        calls = []
+        with watched(calls):
+            fitted = part.fit(rows)
+        read[id(fitted)] = training(rows) | {"fits": calls}
         return fitted
 
     names = {name: getattr(part, name) for name in dir(part) if not name.startswith("__")}
     return SimpleNamespace(**(names | {"fit": fit})), read
+
+
+@contextmanager
+def watched(calls: list[dict]) -> Iterator[None]:
+    """Record what each model fit reads: the inputs and the outcomes of each call of
+    `fit.logistic` and `fit.trees`. A part calls them through the module `fit`, thus the record
+    needs no change of a part (the parts are what the check tests). The two functions of the
+    module are put back after the one fit: it is the one change of module state in a run."""
+    first = {"logistic": models.logistic, "trees": models.trees}
+
+    def wrap(kind: str, function: Callable) -> Callable:
+        def call(inputs: np.ndarray, yes: np.ndarray, *more: object) -> object:
+            calls.append(fit_digest(kind, inputs, yes))
+            return function(inputs, yes, *more)
+
+        return call
+
+    for kind, function in first.items():
+        setattr(models, kind, wrap(kind, function))
+    try:
+        yield
+    finally:
+        for kind, function in first.items():
+            setattr(models, kind, function)
+
+
+def fit_digest(kind: str, inputs: np.ndarray, yes: np.ndarray) -> dict:
+    """Return what one model fit read: the kind, the rows, the inputs, and the SHA-256 of the
+    shape (as text), the bytes of the inputs and the bytes of the outcomes, as float64."""
+    table, outcome = np.ascontiguousarray(inputs, float), np.ascontiguousarray(yes, float)
+    digest = hashlib.sha256(f"{table.shape}".encode() + table.tobytes() + outcome.tobytes())
+    return {"kind": kind, "rows": len(outcome), "sha256": digest.hexdigest()}
 
 
 def training(rows: list[dict]) -> dict:

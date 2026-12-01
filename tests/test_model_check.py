@@ -49,7 +49,7 @@ def test_the_second_logistic_fit_agrees_with_the_code():
     inputs = random.normal(size=(400, 3)) * [1.0, 10.0, 0.1]
     yes = (random.random(400) < 1 / (1 + np.exp(-inputs[:, 0]))).astype(float)
     code = models.logistic(inputs, yes, ("a", "b", "c"))
-    second = logistic.fit(inputs, yes, 0.001)
+    second = logistic.fit(inputs, yes, 0.001, 100, 1e-12)
     assert np.allclose(second["mean"], code["mean"]) and np.allclose(
         second["spread"], code["spread"]
     )
