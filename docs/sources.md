@@ -519,8 +519,13 @@ correct the files. `chispa verify` reports each defect, and it reports a new def
   the pass, and 8 GOES detections of 2026-11-28 and 11-29 by 1 second. Our times and the NOAA times have a resolution of
   1 second, thus a difference of 1 second is not a defect. None of the 16 sets the time of an alert, and no saved answer
   or forecast is in those minutes. No result table and no number in a document uses these times.
-- Thus the defects change only the GOES view of the event record for a replay of an as-of time in those seconds. A
-  correction, not made: the view takes the publication time of a scan from the mask log, which has the NOAA time.
+- Thus the defects change only the GOES view of the event record, in two different ways:
+  - The scans with no mask: a replay of each later as-of time has no look at them. This does not stop after some
+    seconds: the poller files keep the holes.
+  - The estimated publication times and the first views at the start of a pass: a replay of an as-of time in those
+    seconds (5 to 124) shows a scan too early.
+- A correction of the times, not made: the view takes the publication time of a scan from the mask log, which has the
+  NOAA time. No correction recovers a mask into the poller files.
 - Each of the 1550 saved live masks to 2026-12-01 has the counts of its mask-log row.
 - Each of the 1827 rows in the box of the 1178 kept INPE files agrees with the log: the same text, the same number.
   INPE removed the files of the other 814 rows: a check of these rows against a source file is not possible.
@@ -912,12 +917,12 @@ Each record keeps each output, also of a failed or wrong run, and a file of corr
 - The existing commands made the copies in folders outside the repository, under a guard of the operating system. A
   test showed that it stops a write into the repository from the process, a child, a grandchild and a forked child.
 - The final comparisons ran under frozen protocols: the rules of the code, the expected files from the calendar and the
-  catalogues of the providers, and the register. After the independent review they ran again with the corrected code
-  (`revalidation/final-protocol-run1-c.json`, `-run2-c.json`); the table gives these results.
+  catalogues of the providers, and the register. After each of the two independent reviews they ran again with the
+  corrected code. The table gives the results of the second revalidation (`review-2/e-run1.json`, `d-run2.json`).
 - A repeat acquisition shows that the provider gives the same data now and that the code repeats. It does not show
   that the code reads the data correctly: the direct comparisons below use readers with no CHISPA code.
 
-The repeat acquisition, `chispa verify --copy` (run 1: 67 seconds for 5711 copy files of 3.7 GB; run 2: 33 seconds for
+The repeat acquisition, `chispa verify --copy` (run 1: 63 seconds for 5711 copy files of 3.7 GB; run 2: 31 seconds for
 3028 files of 0.7 GB):
 
 | Source | Years | Outcome | Rows or values read |
@@ -935,14 +940,21 @@ The repeat acquisition, `chispa verify --copy` (run 1: 67 seconds for 5711 copy 
 | IBGE border, CMR pass lists | the files | 10 LOGICAL MATCH: only the answer time differs | |
 | OSM from Overpass | the 7 files | INCOMPLETE: six requests in two runs failed at Overpass ("out of memory" for `main_roads`) | |
 | Live GOES files of the poller | 2026-11-20 to 11-30 | 26 match. 7 EXPLAINED LOCAL DIFFERENCE: each a defect of section 8.10, each compared pixel the same | |
-| Live INPE files | 2026-11-21 to 12-01 | 451 LOGICAL MATCH (other gzip bytes). 741 INCOMPLETE: 727 that INPE no longer serves, 14 newer than the copy | |
+| Live INPE files | 2026-11-21 to 12-01 | 451 LOGICAL MATCH (other gzip bytes). 743 INCOMPLETE: 727 that INPE no longer serves, 16 newer than the copy | |
 
-- Values read: run 1 7.83 × 10⁹, run 2 4.37 × 10⁹. Per unit: `records_compared` of `final-run1-c.json` and `final-run2-c.json`.
-- The revalidation after the review (`revalidation/record.json`) used the retained copies, with no new download. With the
-  original protocols and the corrected code, two outcomes changed. The explained difference of
-  `live/goes_mask/2026/2026-11-24.npz` became unexplained: its digest now holds the place of each changed value, and
-  the difference itself is the same. 6 INPE files that a later sync put into `data/raw` became INCOMPLETE. With the same
-  selections, rules and expected lists, and the new digest of that one register entry, the outcomes are those above.
+- Values read: run 1 7.83 × 10⁹, run 2 4.37 × 10⁹ (`records_compared` of each output).
+- Limit: a reader cannot make these numbers again without the retained copies and the frozen protocols, which are not
+  published. With them, the command `review-2/run_d.sh NAME COPY PROTOCOL` makes each output again. `review-2/record.json`
+  (SHA-256 `60f7154bc292e200092060e2b6b0e4bb6ab77ba60fc2e622e97b2f97972913ea`) has the SHA-256 of each protocol, output
+  and script.
+- The first revalidation (`revalidation/record.json`): the digest of a pixel difference got its places. One register
+  entry got its new digest; the difference is the same.
+- The second revalidation (`review-2/record.json`) used the same copies and a fixed snapshot of `data/raw` (2026-12-01
+  06:09:53 UTC). The open day now comes from the lane log of each acquisition, not from a file time, thus new protocols
+  (d) hold these records, with the same selections and expected files. The digest of a scan file now holds each
+  occurrence of a scan and the content of each scan with no partner. Thus 3 register entries got new digests (version
+  3, the same texts): the scans only on one side, the repeated scan and the pixel results are the same. The 2 INPE files
+  that only the snapshot has are INCOMPLETE. No download.
 - The repeat acquisition found no provider revision and no unexplained difference. One Open-Meteo answer stays
   unexplained (below). An explained local difference is not a pass: the exit code of each final run is 3.
 - The expected files (run 1: 6829, run 2: 3037), from the calendar and the catalogues, not from the copies:
@@ -950,6 +962,8 @@ The repeat acquisition, `chispa verify --copy` (run 1: 67 seconds for 5711 copy 
   - Fewer than 24 scans in a day in our file and in the copy: 6, 6, 17, 7 and 11 days of 2020, 2023 to 2026, and 6, 7 and 8
     days of 2019, 2021 and 2022. The listing of the NOAA bucket on 2026-12-01 had no scan for these hours.
   - Fewer scans than the copy: the live mask files of 2026-11-21, 11-22 and 11-23 (section 8.10).
+  - Scans that cannot be read: the grid file `goes_mask/grid.npz`, which has no scans. The inventories gave it the scan
+    count of a day file: an error of the inventory, kept in the frozen protocols (`review-2/corrections.json`).
 - Each of the 50 INPE files changed at INPE (`Last-Modified`) before our download.
 
 Open-Meteo (`openmeteo-repeat-2.json`, `openmeteo-repeat-3.json`): the same 87 requests again.
