@@ -20,7 +20,14 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from chispa.trust import model_checks, model_fits, model_provenance, model_rows, model_scores
+from chispa.trust import (
+    model_areas,
+    model_checks,
+    model_fits,
+    model_provenance,
+    model_rows,
+    model_scores,
+)
 from chispa.trust.model_case import Case, not_checked
 from chispa.trust.model_evidence import missing, read_evidence
 from chispa.trust.model_protocol import (
@@ -59,6 +66,12 @@ def add_command(commands: argparse._SubParsersAction) -> None:
     check.add_argument("--candidate-sha256", help=person)
     test = "A frozen hypothesis: permit the outcomes of the test years."
     check.add_argument("--test-run", type=Path, metavar="HYPOTHESIS", help=test)
+    copy = "A copy of the store, with fires/ and raw/ beside it: check the result tables also."
+    check.add_argument("--store", type=Path, help=copy)
+    check.add_argument("--claims", type=Path, help="An approved claim register: check M9.")
+    check.add_argument("--claims-sha256", help="Its SHA-256.")
+    check.add_argument("--documents", type=Path, help="The folder of the documents of the claims.")
+    check.add_argument("--answers", type=Path, help="The folder of the saved live answers (T7).")
     check.add_argument("--json", action="store_true", help="Give the report as JSON.")
 
 
@@ -111,6 +124,9 @@ def check(chosen: argparse.Namespace) -> dict:
     report = _head(protocol, head, identities, chosen) | {"tasks": tasks}
     report["unregistered"] = sorted(set(head["registered"]) - set(protocol["tasks"]))
     report["performance"] = performance(tasks, approved)
+    report["results"] = model_areas.results_area(protocol, chosen)
+    report["claims"] = model_areas.claims_area(chosen, report, protocol)
+    report["answers"] = model_areas.answers_area(protocol, chosen, report)
     return report | _outcome(report, bool(chosen.candidate))
 
 
@@ -143,7 +159,8 @@ def task_report(
         return _skipped(found, skip)
     checks = found["checks"]
     checks["M1"], saved = model_provenance.provenance(case, files, approved, bool(chosen.candidate))
-    found["artifact"] = {"file": case.task["artifact"], "sha256": case.found["artifact"]["sha256"]}
+    found["artifact"] = {"file": case.task["artifact"]}
+    found["artifact"] |= {name: case.found["artifact"].get(name) for name in ("sha256", "mark")}
     checks["M2"] = model_checks.inputs(case, saved)
     checks["M3"] = model_checks.separation(case, chosen.test_run is not None)
     rows, kinds, failures = model_scores.second_scores(case)
@@ -209,8 +226,12 @@ def _row_key(row: dict) -> tuple:
 def _outcome(report: dict, candidate: bool) -> dict:
     """Return the findings, the coverage, the exit code and its text."""
     found = []
-    for name, task in report["tasks"].items():
-        for check, one in task["checks"].items():
+    areas = {name: task["checks"] for name, task in report["tasks"].items()}
+    areas |= {"results": report["results"]} if report["results"] else {}
+    areas |= {"claims": report["claims"]} if report["claims"] else {}
+    areas |= {"answers": report["answers"]} if report["answers"] else {}
+    for name, checks in areas.items():
+        for check, one in checks.items():
             found += [Finding(name, check, "fail", text) for text in one["failures"]]
             if one["outcome"] == NOT_CHECKED:
                 found += [Finding(name, check, REVIEW, text) for text in one["notes"]]
@@ -249,6 +270,9 @@ def to_text(report: dict) -> str:
             agreement = f" ({one['agreement']})" if one.get("agreement") else ""
             lines.append(f"  {check} {one['outcome']}{agreement}")
             lines += [f"    {text}" for text in [*one["failures"], *one["notes"]]]
+    for year, one in report["results"].items():
+        lines.append(f"results {year}: {one['outcome']}")
+        lines += [f"    {text}" for text in [*one["failures"], *one["notes"]]]
     lines.append("Coverage: " + ", ".join(f"{n} {o}" for o, n in report["coverage"].items()))
     lines += [f"Performance against the approved: {len(report['performance'])} AUC values differ"]
     lines.append(f"Findings: {len(report['findings'])}")

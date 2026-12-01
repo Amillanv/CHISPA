@@ -8,7 +8,8 @@ gives the years, the decimals, the tolerances, the controls and the checks that 
 
 A rule of rows is a list of conditions on one pool column each, and each must be true:
 `{"column": c, "equals": x}`, `"at_least"`, `"at_most"`, `"below"` (strictly less), or
-`{"column": c, "present": true}`.
+`{"column": c, "present": true}` (a row with a value) and `{"column": c, "present": false}` (a row
+with no value).
 An outcome is one such condition: 1 if it is true. This module reads files only. A file that is
 absent, that is not the approved file, or that is not valid stops the check.
 """
@@ -29,6 +30,7 @@ KINDS = {
     "protocol": "chispa evaluation protocol",
     "data": "chispa data baseline",
     "approved": "chispa model-check report",
+    "claims": "chispa claim register",
 }
 OPERATORS = ("equals", "at_least", "at_most", "below", "present")
 SOURCES = ("model", "column", "logistic", "positional")  # Where the values of a row come from.
@@ -83,7 +85,23 @@ def read_protocol(path: Path, sha256: str) -> dict:
         _need(name in found["control"], f"control: give {name}.")
     for name, task in found["tasks"].items():
         _task(name, task)
+    if "results" in found:
+        _results(found["results"])
+    if "answers" in found:
+        spec = found["answers"]
+        _need("seen_until" in spec and "late_s" in spec, "answers: give seen_until and late_s.")
     return found
+
+
+def _results(spec: dict) -> None:
+    """The section of the result tables: the years, the rules of the match and the columns."""
+    _need(bool(spec.get("years")), "results: give the years.")
+    rules = ("margin_m", "day_margin", "months_before", "min_fire_ha", "size_classes_ha")
+    _need(all(name in spec.get("rules", {}) for name in rules), f"results: give the rules {rules}.")
+    for name, table in spec.get("tables", {}).items():
+        _need(
+            bool(table.get("key")) and bool(table.get("columns")), f"results: {name} needs a key."
+        )
 
 
 def _task(name: str, task: dict) -> None:

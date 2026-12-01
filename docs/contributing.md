@@ -397,6 +397,8 @@ implementations are `trust/independent/scores.py` and `logistic.py`.
     --approved A --approved-sha256 S --pool DIR --models DIR --results DIR --json`, then the same for the control
     folder. A candidate uses `--candidate NAME` and its own model file. A model file of pickle form can run code
     when it is opened: give `--candidate-sha256` only after a person examined the file.
+    Add `--store SCRATCH/snapshot/data/chispa.sqlite` for the result tables of findings 1 to 3, and `--claims C
+    --claims-sha256 S --documents .` for the claims (M9) of an approved register.
 
 The report gives each check of each task one outcome: PASS, FAIL, NOT CHECKED or NOT APPLICABLE. It also gives the
 coverage, the findings, and the AUC against the approved performance, which is a fact and not an outcome. With

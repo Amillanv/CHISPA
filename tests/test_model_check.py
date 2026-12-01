@@ -142,3 +142,14 @@ def test_the_conditions_of_a_rule_of_rows_on_paper():
     assert list(selected([{"column": "hours", "at_least": 0}], pool)) == [False, True, True, False]
     assert list(selected([{"column": "hours", "at_most": 0}], pool)) == [True, True, False, False]
     assert list(selected([{"column": "hours", "present": False}], pool)) == [False] * 3 + [True]
+
+
+def test_a_protocol_file_with_the_condition_below_selects_the_rows(tmp_path):
+    body = cases.protocol()
+    rule = {"column": "hours", "below": 0}
+    body["tasks"]["ember"]["models"]["30 minutes"]["learn"] = [rule]
+    path = tmp_path / "protocol.json"
+    found = read_protocol(path, cases.write_json(path, body))
+    parsed = found["tasks"]["ember"]["models"]["30 minutes"]["learn"]
+    pool = {"year": np.ones(4), "hours": np.array([-2.0, 0.0, 3.0, np.nan])}
+    assert list(selected(parsed, pool)) == [True, False, False, False]

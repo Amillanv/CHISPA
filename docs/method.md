@@ -3325,6 +3325,8 @@ from the pool, and the values of a model again from its parameters and from the 
 | M6 Scores | Each cell of the tables `scores` with a second calculation of section 11.21. | A difference that the protocol does not permit; a row two times in the tables; a level that cannot be established |
 | M7 Second fit | Each logistic regression of each fold, fitted again by a second implementation. | A value outside the tolerance, or not finite |
 | M8 References and control | Each baseline has its scores, and trees get a reference logistic regression. In a control run: the AUC of each model in each fit year against the exact null of that year. | No score of a baseline; in a control, a p-value below alpha divided by the number of tests |
+| Result tables | With `--store` (a copy with `fires/` and `raw/` beside it): the tables `configurations`, `events`, `merge_gain` and `fire_events` of the years of the protocol, made again with a second match rule (11.4). | A cell of a column of the protocol that differs |
+| M9 Claims | Each claim of an approved register: its sentence is in the document, and each number is the table cell and the second value of this run, at the decimals of the document. | A cell or a second value that gives another number; a sentence that is not in the document |
 
 - The outcomes are PASS, FAIL, NOT CHECKED and NOT APPLICABLE. An agreement is EXACT, or NUMERICAL: in a tolerance of
   the protocol, with each difference in the report. A missing item of the evidence makes each check of its task NOT
@@ -3355,6 +3357,19 @@ from the pool, and the values of a model again from its parameters and from the 
 - Three levels. Routine: `model-check` on the files in use, against the approved baselines. Full reproduction: the
   record script makes the pool, the scores, the fit and the tables again in a scratch copy, two times, then runs
   `model-check`. Retraining: a candidate gets a new fit and then the routine level. It approves nothing.
+
+- The second match rule. A detection matches a fire if a pixel of the fire is in the square of its footprint plus
+  the margin, in the time of 11.4, and in the map of its year of observation. The method gives no convention for
+  the square on the grid: the reading of the protocol is the pixel of the detection and the whole number of pixels
+  on each side that the metres need (rounded up), with 110 574 m for one degree of latitude and 111 320 m times the
+  cosine of the latitude for one degree of longitude. A detection is in the biome if the centre of its pixel is in
+  the border. The day of a detection is its day of the year in UTC.
+- The claim register is a JSON file that the owner approves with its SHA-256. A claim is AGREES (each cell and
+  each second value give the number), DIFFERS (a failure), NOT IN THE DOCUMENT (a failure: the register is old) or
+  NO SECOND VALUE (NOT CHECKED: the cells give the number, but no second implementation gives it). A claim with
+  no cell in the register is NOT CHECKED.
+- A rule of rows of a protocol can also say `below` (strictly less), and `present: false` selects a row with no
+  value.
 
 Readings and findings of the design (rule findings: the owner decides):
 
