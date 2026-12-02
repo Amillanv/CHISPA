@@ -41,6 +41,7 @@ from chispa.trust.model_check.model_protocol import (
     read_fixed,
     read_protocol,
 )
+from chispa.trust.model_check.model_register import SECTIONS
 from chispa.trust.raw_check import CODES
 from chispa.trust.raw_manifest import REVIEW, Finding, ManifestError, read_bytes
 from chispa.trust.store_commands import RESULTS
@@ -49,7 +50,6 @@ KIND = "chispa model-check report"
 NOT_DONE = "The check of the models cannot run."
 CONTROL = "a negative control: its outcomes are in a random sequence"
 AREAS = ("results", "severity", "recount", "inputs", "outcomes", "claims", "answers")
-SECTIONS = ("severity",)  # A part with no fit: a section of the protocol is its protocol.
 
 
 def add_command(commands: argparse._SubParsersAction) -> None:
@@ -268,6 +268,9 @@ def to_text(report: dict) -> str:
     lines.append("Coverage: " + ", ".join(f"{n} {o}" for o, n in report["coverage"].items()))
     differ = f"{len(report['performance'])} AUC values differ or are absent"
     lines.append(f"Performance against the approved: {differ}")
+    for one in report["performance"]:
+        row = "/".join(map(str, one["row"]))
+        lines.append(f"  {one['task']} {row}: approved {one['approved']}, now {one['now']}")
     lines += model_register.lines(report["acceptance"])
     lines.append(f"Findings: {len(report['findings'])}")
     lines += [

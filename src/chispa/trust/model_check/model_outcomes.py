@@ -4,10 +4,13 @@ For each year of the section `outcomes` of the protocol (a year with an annual m
 a copy of the store the detections of the events of the year in the region, the fires of the year
 and the fire grid, and matches them with the second match rule (`independent/match.py`, the rules
 of the section `results`). For each pool row of the year it then makes `matched`, `size_ha`,
-`known` (method 11.21), `front_24h` and `hours_<group>` of the groups of the protocol again
-(method 11.42), and compares them with the pool. The alert that saw a fire first has the match
-with the earliest available time, and the smaller id for equal times. An outcome yes or no must be
-equal: the tolerance of the protocol is for `size_ha` and the hours only. It reads files only.
+`known` (method 11.21), the front outcome and `hours_<group>` of the groups of the protocol again
+(method 11.42), and compares them with the pool. The front outcome is the pool column
+`front_<hours>h` of the front hours of the protocol: the verifier takes them from the protocol, not
+from `config.py`. The alert that saw a fire first has the match with the earliest available time,
+and the smaller id for equal times. An outcome yes or no must be equal: the tolerance of the
+protocol is for `size_ha` and the hours only. A pool column `hours_<group>` with no group and no
+reason in the protocol is NOT CHECKED, with that reason. It reads files only.
 """
 
 import math
@@ -23,7 +26,7 @@ from chispa.trust.independent import match
 from chispa.trust.independent.inputs import Groups
 from chispa.trust.model_check import model_results, model_rows
 from chispa.trust.model_check.model_case import not_checked, result
-from chispa.trust.model_check.model_protocol import EXACT, NUMERICAL
+from chispa.trust.model_check.model_protocol import EXACT, NUMERICAL, ProtocolError
 from chispa.trust.store_tables import connect
 
 FIELDS = ("family", "source", "event", "issued", "observed", "available", "lat", "lon")
@@ -37,13 +40,17 @@ FROM detections d JOIN memberships m ON m.detection_id = d.id
 WHERE d.sensor_family = ? AND d.source = ? AND d.observed_at >= ? AND d.observed_at < ?"""
 MERGES = "SELECT CAST(strftime('%s', at) AS INTEGER), absorbed_id, into_id FROM merges"
 EXAMPLES = 3
-YES_NO = ("matched", "known", "front_24h")  # 0 or 1: a tolerance would let a wrong value pass.
+YES_NO = ("matched", "known")  # 0 or 1, and the front: a tolerance would let a wrong value pass.
 
 
 def check(store: Path, pool_dir: Path, protocol: dict) -> dict:
     """Return the outcome of each year of the section `outcomes`, and the outcomes it cannot do."""
     spec, rules = protocol["outcomes"], protocol["results"]["rules"]
     pool, _ = model_rows.read_pool(pool_dir, spec["years"])
+    needed = [front_column(spec), *(f"hours_{group}" for group in spec["groups"])]
+    absent = [name for name in needed if name not in pool]
+    if absent:
+        raise ProtocolError(f"The pool has no column {', '.join(absent)} of the section outcomes.")
     db = connect(store)
     merges, zones = db.execute(MERGES).fetchall(), group_zones(store.parent / "raw", spec)
     found = {}
@@ -53,13 +60,23 @@ def check(store: Path, pool_dir: Path, protocol: dict) -> dict:
         found[str(year)] = compare(pool, rows, second, spec)
         coverage = f"{count} detections of the events of the year in the region"
         found[str(year)]["notes"].append(coverage)
-    return found | excluded(spec)
+    return found | excluded(spec, pool)
 
 
-def excluded(spec: dict) -> dict:
-    """Return the entry `all`: the outcomes that are NOT CHECKED, with the reasons of the protocol.
-    With no such outcome, return no entry."""
+def front_column(spec: dict) -> str:
+    """Return the pool column of the front outcome, from the front hours of the protocol."""
+    return f"front_{spec['front_hours']:g}h"
+
+
+def excluded(spec: dict, pool: dict) -> dict:
+    """Return the entry `all`: the outcomes that are NOT CHECKED, with the reasons of the protocol,
+    and each pool column `hours_<group>` with no group and no reason. With none, return no entry."""
     reasons = [f"not checked: {name}: {why}" for name, why in spec["not_checked"].items()]
+    named = {*spec["not_checked"], *(f"hours_{group}" for group in spec["groups"])}
+    unnamed = sorted(name for name in pool if name.startswith("hours_") and name not in named)
+    reasons += [
+        f"not checked: {name}: the protocol gives no group and no reason" for name in unnamed
+    ]
     if not reasons:
         return {}
     return {"all": not_checked(reasons[0]) | {"notes": reasons}}
@@ -160,8 +177,8 @@ def _by_issued(issued: np.ndarray) -> dict[int, np.ndarray]:
 
 
 def front_outcomes(db: object, year: int, rows: tuple, merges: list, spec: dict) -> dict:
-    """Return `front_24h` of each row: the event of the alert had a VIIRS pixel of the source of
-    the protocol, available at the first detection plus the hours of the protocol. None (NaN):
+    """Return the front outcome of each row: the event of the alert had a VIIRS pixel of the source
+    of the protocol, available at the first detection plus the hours of the protocol. None (NaN):
     those hours end after the year."""
     (pool, chosen), delay = rows, spec["front_hours"] * 3600
     span = (f"{year}-01-01", f"{year + 1}-01-01")
@@ -175,7 +192,9 @@ def front_outcomes(db: object, year: int, rows: tuple, merges: list, spec: dict)
         moment = pool["first_available"][at] + delay
         groups.advance(moment)
         some = any(times.get(one, math.inf) <= moment for one in groups.ids(int(pool["alert"][at])))
-        found[at] = {"front_24h": float(some) if pool["first_available"][at] <= end else math.nan}
+        found[at] = {
+            front_column(spec): float(some) if pool["first_available"][at] <= end else math.nan
+        }
     return found
 
 
@@ -220,7 +239,8 @@ def compare(pool: dict, rows: np.ndarray, second: dict, spec: dict) -> dict:
             own, compared = float(pool[name][at]), compared + 1
             if own == value or (math.isnan(own) and math.isnan(value)):
                 continue
-            if name not in YES_NO and abs(own - value) <= spec["tolerance"]:
+            exact = name in YES_NO or name == front_column(spec)
+            if not exact and abs(own - value) <= spec["tolerance"]:
                 largest = max(largest, abs(own - value))
                 continue
             text = (

@@ -3352,7 +3352,7 @@ from the pool, and the values of a model again from its parameters and from the 
 | Inputs in time | With `--store`: 200 seeded pool rows of each year and up to 20 rows of each targeted kind (a time boundary of a rule, or a missing value). Each input again from the store, the maps and the weather, with the time rules of the protocol (7.4 rule 3, 11.15, 11.22). | An input that differs; a static input out of its range |
 | Pool outcomes | With `--store`: `matched`, `size_ha`, `known` (11.21), `front_24h` and `hours_<group>` of buildings and protected land (11.42) of each pool row of a year with an annual map, again from the second match rule. | A value that differs |
 | M9 Claims | Each claim of an approved register: its sentence is in the document, and each number is the table cell and the second value of this run, at the decimals of the document. | A cell or a second value that gives another number; a sentence that is not in the document |
-| Live answers (T7) | With `--answers`: the saved answers (11.45), the late answers, and the marks of their model files. PASS only if a live test exists: an answer file made in time, after the time of the test, with the model files of now, and a known outcome. Else NOT CHECKED: the counts are a census. | None: T7 counts and classifies |
+| Live answers (T7) | With `--answers`: the saved answers (11.45), the late answers, and the marks of their model files. An answer file is held out if CHISPA made it at or after its moment and in time, after the time of the test, with the model files of now. T7 compares no value: it is NOT CHECKED, never a pass. The scores of a live test (`chispa score`) have no second implementation. | None: T7 counts and classifies |
 
 - The outcomes are PASS, FAIL, NOT CHECKED and NOT APPLICABLE. An agreement is EXACT, or NUMERICAL: in a tolerance of
   the protocol, with each difference in the report. A missing item of the evidence makes each check of its task NOT
@@ -3370,8 +3370,9 @@ from the pool, and the values of a model again from its parameters and from the 
   the seeded random sequences of the protocol (`permutations`). It gives p = (1 + the count of null AUC values at or
   above the AUC) / (sequences + 1). This p-value is never below 1 / (sequences + 1): if that is not below alpha
   divided by the number of tests, the control is NOT CHECKED. A p-value below the limit is a FAIL of M8 and a
-  finding to examine: it is not proof of a leak. A fit that reads the year that it scores gives such a result
-  (`tests/test_model_check_controls.py`).
+  finding to examine: it is not proof of a leak.
+- A control finds only a leak that changes the order of the values. A leak that keeps the order gives no signal.
+  `tests/test_model_check_controls.py` has one fit with a signal: it reads the year that it scores, and M8 fails.
 - A pickle file can run code when it is opened. The check opens a model file of pickle form only if its SHA-256 is
   that of the approved model, or the SHA-256 that a person gives with `--candidate-sha256`. Else M1 and M5 are NOT
   CHECKED. A JSON file is data only.
@@ -3389,7 +3390,8 @@ from the pool, and the values of a model again from its parameters and from the 
   CHECKED: a check did not run. NOT BLOCKED: no check fails or did not run, and no established violation names it.
 - Each established violation that names a task or a claim of the run is a failure of the run. Each other finding
   that names one is a review. With no register, the acceptance is NOT CHECKED. A negative control is not an
-  evaluation: it gets no acceptance.
+  evaluation: it gets no acceptance. A part with no fit (the severity) is a task with its year outcomes. The report
+  lists each finding that names no task and no claim of the run.
 - The rows of a test year need `--test-run` with a frozen hypothesis, and the report gives its SHA-256. This is a
   procedure, not a control of access: a person can read the pool. The control of access is for the final engineering
   phase. This version gives no check of the scores of a test year: their rows give a review.
@@ -3436,9 +3438,12 @@ from the pool, and the values of a model again from its parameters and from the 
   the second match rule of the section `results`. The alert that saw a fire first has the match with the earliest
   available time, and the smaller id for equal times. The years with no annual map (2026: the Monitor map) and the
   groups of lines (roads, power lines: no second rasterizer of the lines) are NOT CHECKED, with their reasons. An
-  outcome yes or no (`matched`, `known`, `front_24h`) must be equal: the tolerance of the section is for `size_ha` and
-  the hours only. The front hours of the section must be 24, the hours of `front_24h`. A year with no pool row is NOT
-  CHECKED, and the report gives the count of the detections of each year in the region.
+  outcome yes or no (`matched`, `known`, the front) must be equal: the tolerance of the section is for `size_ha` and
+  the hours only. A year with no pool row is NOT CHECKED, and the report gives the count of the detections of each
+  year in the region.
+- The front outcome is the pool column `front_<hours>h` of the front hours of the section: 24 gives `front_24h`. The
+  verifier takes the hours from the approved protocol, not from `config.py`. A pool with no such column stops the
+  check. A pool column `hours_<group>` with no group and no reason in the section is NOT CHECKED, with that reason.
 - The recount uses the rules of the section `recount` of the protocol (the values of `config.py`). It measures no
   image again: the measures and the answers of the person are reproduction only. A table whose rows are not saved
   in `results/` is NOT CHECKED, with its reason: `burn_curve_events` and `burn_curve_map` read `data/curves/`, which

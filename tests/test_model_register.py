@@ -81,3 +81,23 @@ def test_a_register_that_is_not_valid_stops_the_check(tmp_path):
             model_register.read_register(files["findings"], files["findings_sha256"])
     with pytest.raises(ProtocolError, match="together"):
         model_register.read_register(tmp_path / "r.json", None)
+
+
+def test_a_part_with_no_fit_is_a_task_and_a_finding_out_of_the_run_is_listed():
+    report = {"evidence": {"control": None}, "tasks": {}, "claims": {}}
+    report["severity"] = {"2023": {"outcome": PASS}}
+    entries = [finding("F20", True, tasks=["severity"]), finding("F13", True, tasks=["forecast"])]
+    register = {"path": "r.json", "sha256": "0" * 64, "findings": entries}
+    found = model_register.acceptance(report, register)
+    assert found["tasks"]["severity"]["status"] == "BLOCKED"
+    assert [one.path for one in model_register.findings(found)] == ["F20"]
+    assert [one["id"] for one in found["not_in_run"]] == ["F13"]
+    assert "  findings that name no task and no claim of this run: F13" in model_register.lines(
+        found
+    )
+
+
+def test_a_finding_with_no_id_stops_the_check(tmp_path):
+    files = cases.register(tmp_path / "r.json", [finding("F1", True) | {"id": None}])
+    with pytest.raises(ProtocolError, match="needs an id"):
+        model_register.read_register(files["findings"], files["findings_sha256"])

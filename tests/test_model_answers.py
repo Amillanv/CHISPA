@@ -26,19 +26,29 @@ def test_the_counts_of_the_saved_answers(tmp_path):
         "files with answers": 3,
         "files with no answer": 1,
         "made late": 1,
+        "made before its moment": 0,
         "after the time of the test": 2,
         "ember: answers of the model file of now": 2,
         "ember: answers of an older file (old)": 1,
         "files of rows with a known outcome": 0,
         model_answers.HELD_OUT: 1,
     }
-    # File a is held out, but no row has a known outcome: a census, not a live test.
-    assert found["outcome"] == "NOT CHECKED"
+    # T7 counts and classifies. It compares no value: it is never a pass, also with known outcomes.
     wanted = f"1 {model_answers.HELD_OUT}, 0 files of rows with a known outcome"
-    assert found["notes"] == [f"not checked: no live test: {wanted}"]
+    assert found["outcome"] == "NOT CHECKED"
+    assert found["notes"] == [f"not checked: T7 compares no value: {wanted}"]
     (tmp_path / "2026_after.csv").write_text("alert,at\n")
     found = model_answers.check(tmp_path / "answers", {"ember": "now"}, tmp_path, SPEC)
-    assert found["outcome"] == "PASS"
-    # With only late answers or answers of older files, no answer is a live test.
-    found = model_answers.check(tmp_path / "answers", {"ember": "other"}, tmp_path, SPEC)
     assert found["outcome"] == "NOT CHECKED"
+
+
+def test_a_held_out_answer_is_made_after_its_moment_by_a_known_part(tmp_path):
+    folder = tmp_path / "answers" / "2026"
+    folder.mkdir(parents=True)
+    # Made before its moment; an answer of a part with no file of now and no mark.
+    answer(folder, "a", "2026-10-30T10:00:00+00:00", "2026-09-01T10:00:00+00:00", "now")
+    body = {"moment_at": "2026-10-30T10:00:00+00:00", "made_at": "2026-10-30T10:01:00+00:00"}
+    (folder / "b.json").write_text(json.dumps(body | {"parts": {"other": {"rank": 0.5}}}))
+    found = model_answers.check(tmp_path / "answers", {"ember": "now"}, tmp_path, SPEC)
+    assert found["counts"]["made before its moment"] == 1
+    assert found["counts"][model_answers.HELD_OUT] == 0

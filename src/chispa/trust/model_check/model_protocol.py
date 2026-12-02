@@ -25,7 +25,6 @@ from chispa.trust.raw_manifest import read_bytes
 
 PASS, FAIL = "PASS", "FAIL"
 NOT_CHECKED, NOT_APPLICABLE = "NOT CHECKED", "NOT APPLICABLE"
-FRONT_HOURS = 24  # The hours of the pool column front_24h: another value is another outcome.
 EXACT, NUMERICAL = "EXACT", "NUMERICAL"  # Two values agree: equal, or in a frozen tolerance.
 CHECKS = ("M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8")
 KINDS = {
@@ -169,9 +168,7 @@ def _outcomes(found: dict) -> None:
     _need(all(name in spec for name in names), f"outcomes: give each of {names}.")
     tolerance = spec["tolerance"]
     _need(0 <= tolerance < math.inf, "outcomes: give a finite tolerance of 0 or more.")
-    _need(
-        spec["front_hours"] == FRONT_HOURS, f"outcomes: front_hours is {FRONT_HOURS} (front_24h)."
-    )
+    _need(0 < spec["front_hours"] < math.inf, "outcomes: give front hours above 0.")
     kinds = [kind for group in spec["groups"].values() for kind in group]
     _need(all(len(kind) == 3 for kind in kinds), "outcomes: a kind is a file, a key and a least.")
 

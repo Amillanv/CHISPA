@@ -172,21 +172,31 @@ def test_the_tolerance_of_the_outcomes_is_finite_and_not_negative(tmp_path):
             read_protocol(path, cases.write_json(path, body))
 
 
-def test_the_outcomes_need_24_hours_of_a_front_and_the_match_rules(tmp_path):
+def test_the_outcomes_need_front_hours_and_the_match_rules(tmp_path):
     path, body = tmp_path / "protocol.json", cases.protocol()
     body["outcomes"] = OUTCOMES | {"not_checked": {}}
     with pytest.raises(ProtocolError, match="give the section results"):
         read_protocol(path, cases.write_json(path, body))
-    body["results"], body["outcomes"]["front_hours"] = RESULTS, 12
-    with pytest.raises(ProtocolError, match="front_hours is 24"):
+    body["results"], body["outcomes"]["front_hours"] = RESULTS, 0
+    with pytest.raises(ProtocolError, match="front hours above 0"):
         read_protocol(path, cases.write_json(path, body))
+    # The pool column of the front comes from the protocol, not from the configuration of the code.
+    assert model_outcomes.front_column({"front_hours": 24}) == "front_24h"
+    assert model_outcomes.front_column({"front_hours": 12.0}) == "front_12h"
 
 
 def test_a_protocol_that_leaves_out_no_outcome_gives_no_entry_all():
-    assert model_outcomes.excluded({"not_checked": {}}) == {}
-    found = model_outcomes.excluded({"not_checked": {"2026": "no annual map"}})
+    pool = {"hours_buildings": np.zeros(1), "hours_roads": np.zeros(1)}
+    spec = {"not_checked": {"hours_roads": "lines"}, "groups": {"buildings": []}}
+    assert model_outcomes.excluded(spec | {"not_checked": {}}, {}) == {}
+    found = model_outcomes.excluded(spec, pool)
     assert found["all"]["outcome"] == NOT_CHECKED
-    assert found["all"]["notes"] == ["not checked: 2026: no annual map"]
+    assert found["all"]["notes"] == ["not checked: hours_roads: lines"]
+    # A column of the pool with no group and no reason is never omitted in silence.
+    found = model_outcomes.excluded(spec | {"not_checked": {}}, pool)
+    assert found["all"]["notes"] == [
+        "not checked: hours_roads: the protocol gives no group and no reason"
+    ]
 
 
 def test_a_year_with_no_detection_in_the_region_gives_empty_columns(tmp_path):

@@ -16,6 +16,7 @@ from chispa.trust.model_check.model_protocol import FAIL, NOT_CHECKED, ProtocolE
 from chispa.trust.raw_manifest import REVIEW, Finding
 
 KINDS = ("SCIENTIFIC", "RULE", "MISSING", "UNSUPPORTED")
+SECTIONS = ("severity",)  # A part with no fit: its year outcomes are its checks.
 BLOCKED, NOT_BLOCKED = "BLOCKED", "NOT BLOCKED"
 NO_REGISTER = "not checked: no approved findings register: the scientific acceptance is not known"
 
@@ -29,7 +30,9 @@ def read_register(path: Path | None, sha256: str | None) -> dict | None:
     found = read_fixed(path, sha256, "findings")
     entries = found.get("findings")
     _need(found.get("version") == 1 and isinstance(entries, list), "give version 1 and findings.")
-    ids = [one.get("id") for one in entries]
+    named = all(isinstance(one, dict) and isinstance(one.get("id"), str) for one in entries)
+    _need(named and all(one["id"] for one in entries), "each finding needs an id.")
+    ids = [one["id"] for one in entries]
     _need(len(ids) == len(set(ids)), "each finding needs its own id.")
     for one in entries:
         where = one.get("id")
@@ -53,24 +56,26 @@ def _need(condition: bool, message: str) -> None:
 
 
 def acceptance(report: dict, register: dict | None) -> dict:
-    """Return the scientific acceptance of each task and each claim of a run. A negative control
-    is not an evaluation: it gets no acceptance."""
+    """Return the scientific acceptance of each task and each claim of a run. A part with no fit
+    (`SECTIONS`, the severity) is a task with its year outcomes. A negative control is not an
+    evaluation: it gets no acceptance. Each finding that names nothing of the run is listed."""
     found = {"register": None, "control": report["evidence"]["control"] is not None}
-    found |= {"tasks": {}, "claims": {}, "violations": [], "open": []}
+    found |= {"tasks": {}, "claims": {}, "violations": [], "open": [], "not_in_run": []}
     if register is not None:
         found["register"] = {"path": register["path"], "sha256": register["sha256"]}
     if register is None or found["control"]:
         return found
     items = {"tasks": {name: task["checks"] for name, task in report["tasks"].items()}}
+    items["tasks"] |= {name: report[name] for name in SECTIONS if report.get(name)}
     items["claims"] = {name: {"M9": one} for name, one in report["claims"].items()}
     for kind, outcomes in items.items():
         for name, checks in outcomes.items():
             found[kind][name] = _status(name, kind, checks, register["findings"])
     for one in register["findings"]:
         names = [name for kind in items for name in one[kind] if name in items[kind]]
-        if names:
-            entry = {"id": one["id"], "kind": one["kind"], "names": names, "text": one["text"]}
-            found["violations" if one["established"] else "open"].append(entry)
+        entry = {"id": one["id"], "kind": one["kind"], "names": names, "text": one["text"]}
+        place = "violations" if one["established"] else "open"
+        found[place if names else "not_in_run"].append(entry)
     return found
 
 
@@ -119,6 +124,8 @@ def lines(found: dict) -> list[str]:
     text = [
         f"Scientific acceptance (register {found['register']['sha256'][:12]}; the owner decides)"
     ]
+    absent = ", ".join(one["id"] for one in found["not_in_run"])
+    text += [f"  findings that name no task and no claim of this run: {absent}"] if absent else []
     for kind in ("tasks", "claims"):
         statuses = [one["status"] for one in found[kind].values()]
         counts = ", ".join(f"{statuses.count(one)} {one}" for one in sorted(set(statuses)))
