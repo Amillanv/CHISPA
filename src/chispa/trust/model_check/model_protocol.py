@@ -16,6 +16,7 @@ absent, that is not the approved file, or that is not valid stops the check.
 
 import hashlib
 import json
+import math
 from pathlib import Path
 
 import numpy as np
@@ -24,6 +25,7 @@ from chispa.trust.raw_manifest import read_bytes
 
 PASS, FAIL = "PASS", "FAIL"
 NOT_CHECKED, NOT_APPLICABLE = "NOT CHECKED", "NOT APPLICABLE"
+FRONT_HOURS = 24  # The hours of the pool column front_24h: another value is another outcome.
 EXACT, NUMERICAL = "EXACT", "NUMERICAL"  # Two values agree: equal, or in a frozen tolerance.
 CHECKS = ("M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8")
 KINDS = {
@@ -94,7 +96,7 @@ def read_protocol(path: Path, sha256: str) -> dict:
     if "inputs" in found:
         _inputs(found["inputs"])
     if "outcomes" in found:
-        _outcomes(found["outcomes"])
+        _outcomes(found)
     if "answers" in found:
         spec = found["answers"]
         _need("seen_until" in spec and "late_s" in spec, "answers: give seen_until and late_s.")
@@ -156,11 +158,19 @@ def _inputs(spec: dict) -> None:
     _need(spec["rows"] > 0 and spec["tolerance"] >= 0, "inputs: give rows and a tolerance.")
 
 
-def _outcomes(spec: dict) -> None:
-    """The section of the pool outcomes (T1): the years, the sources and the groups."""
+def _outcomes(found: dict) -> None:
+    """The section of the pool outcomes (T1): the years, the sources and the groups. It uses the
+    match rules of the section `results`."""
+    spec = found["outcomes"]
+    _need("results" in found, "outcomes: give the section results: the outcomes use its rules.")
     names = ("years", "viirs", "front_source", "front_hours", "longest_hours", "zone_cells")
     names += ("groups", "tolerance", "not_checked")
     _need(all(name in spec for name in names), f"outcomes: give each of {names}.")
+    tolerance = spec["tolerance"]
+    _need(0 <= tolerance < math.inf, "outcomes: give a finite tolerance of 0 or more.")
+    _need(
+        spec["front_hours"] == FRONT_HOURS, f"outcomes: front_hours is {FRONT_HOURS} (front_24h)."
+    )
     kinds = [kind for group in spec["groups"].values() for kind in group]
     _need(all(len(kind) == 3 for kind in kinds), "outcomes: a kind is a file, a key and a least.")
 

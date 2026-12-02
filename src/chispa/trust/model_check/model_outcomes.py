@@ -6,7 +6,8 @@ and the fire grid, and matches them with the second match rule (`independent/mat
 of the section `results`). For each pool row of the year it then makes `matched`, `size_ha`,
 `known` (method 11.21), `front_24h` and `hours_<group>` of the groups of the protocol again
 (method 11.42), and compares them with the pool. The alert that saw a fire first has the match
-with the earliest available time, and the smaller id for equal times. It reads files only.
+with the earliest available time, and the smaller id for equal times. An outcome yes or no must be
+equal: the tolerance of the protocol is for `size_ha` and the hours only. It reads files only.
 """
 
 import math
@@ -36,6 +37,7 @@ FROM detections d JOIN memberships m ON m.detection_id = d.id
 WHERE d.sensor_family = ? AND d.source = ? AND d.observed_at >= ? AND d.observed_at < ?"""
 MERGES = "SELECT CAST(strftime('%s', at) AS INTEGER), absorbed_id, into_id FROM merges"
 EXAMPLES = 3
+YES_NO = ("matched", "known", "front_24h")  # 0 or 1: a tolerance would let a wrong value pass.
 
 
 def check(store: Path, pool_dir: Path, protocol: dict) -> dict:
@@ -47,10 +49,20 @@ def check(store: Path, pool_dir: Path, protocol: dict) -> dict:
     found = {}
     for year in spec["years"]:
         rows = np.flatnonzero(pool["year"] == year)
-        second = year_outcomes(db, store, year, (pool, rows), (merges, zones, spec, rules))
+        second, count = year_outcomes(db, store, year, (pool, rows), (merges, zones, spec, rules))
         found[str(year)] = compare(pool, rows, second, spec)
+        coverage = f"{count} detections of the events of the year in the region"
+        found[str(year)]["notes"].append(coverage)
+    return found | excluded(spec)
+
+
+def excluded(spec: dict) -> dict:
+    """Return the entry `all`: the outcomes that are NOT CHECKED, with the reasons of the protocol.
+    With no such outcome, return no entry."""
     reasons = [f"not checked: {name}: {why}" for name, why in spec["not_checked"].items()]
-    return found | {"all": not_checked(reasons[0]) | {"notes": reasons}}
+    if not reasons:
+        return {}
+    return {"all": not_checked(reasons[0]) | {"notes": reasons}}
 
 
 def group_zones(raw: Path, spec: dict) -> dict[str, np.ndarray]:
@@ -72,7 +84,8 @@ def group_zones(raw: Path, spec: dict) -> dict[str, np.ndarray]:
 def year_detections(db: object, store: Path, year: int) -> dict[str, np.ndarray]:
     """Return the detections of the events of a year that are in the region."""
     span = (year * config.EVENT_IDS_OF_A_YEAR, (year + 1) * config.EVENT_IDS_OF_A_YEAR)
-    columns = list(zip(*db.execute(YEAR, span).fetchall(), strict=True))
+    # A year with no event gives no column: each field is then empty.
+    columns = list(zip(*db.execute(YEAR, span).fetchall(), strict=True)) or [()] * len(FIELDS)
     found = {name: np.array(values) for name, values in zip(FIELDS, columns, strict=True)}
     for name in ("observed", "available", "lat", "lon", "footprint_m"):
         found[name] = found[name].astype(float)
@@ -83,8 +96,9 @@ def year_detections(db: object, store: Path, year: int) -> dict[str, np.ndarray]
     return {name: values[inside] for name, values in found.items()}
 
 
-def year_outcomes(db: object, store: Path, year: int, rows: tuple, reads: tuple) -> dict:
-    """Return the second outcomes of each pool row of a year, by its place in the pool."""
+def year_outcomes(db: object, store: Path, year: int, rows: tuple, reads: tuple) -> tuple:
+    """Return the second outcomes of each pool row of a year, by its place in the pool, and the
+    count of the detections of the events of the year in the region."""
     (pool, chosen), (merges, zones, spec, rules) = rows, reads
     detections = year_detections(db, store, year)
     fires = model_results.fires_of(db, store.parent / "fires" / f"{year}.npz", year, rules)
@@ -95,7 +109,8 @@ def year_outcomes(db: object, store: Path, year: int, rows: tuple, reads: tuple)
     found = own_outcomes(pool, chosen, (detections, position, fire, first), (merges, fires))
     fronts = front_outcomes(db, year, (pool, chosen), merges, spec)
     hours = arrivals(pool, chosen, (detections, position, fire, first), (zones, year, spec))
-    return {at: found[at] | fronts[at] | hours[at] for at in chosen.tolist()}
+    second = {at: found[at] | fronts[at] | hours[at] for at in chosen.tolist()}
+    return second, len(detections["issued"])
 
 
 def seen_first(position: np.ndarray, fire: np.ndarray, detections: dict) -> dict[int, int]:
@@ -137,6 +152,8 @@ def own_outcomes(pool: dict, chosen: np.ndarray, matched: tuple, reads: tuple) -
 
 
 def _by_issued(issued: np.ndarray) -> dict[int, np.ndarray]:
+    if not len(issued):  # np.split of an empty array gives one empty part, not none.
+        return {}
     order = np.argsort(issued, kind="stable")
     ids, starts = np.unique(issued[order], return_index=True)
     return dict(zip(ids.astype(int).tolist(), np.split(order, starts[1:]), strict=True))
@@ -195,23 +212,27 @@ def _layer() -> tuple:
 
 def compare(pool: dict, rows: np.ndarray, second: dict, spec: dict) -> dict:
     """Return the outcome of one year: each second outcome of each row against the pool. Two
-    values with no number (None) agree."""
+    values with no number (None) agree. An outcome yes or no agrees only if it is equal. A year
+    with no value to compare is NOT CHECKED."""
     wrong, largest, compared = {}, 0.0, 0
     for at in rows.tolist():
         for name, value in second[at].items():
             own, compared = float(pool[name][at]), compared + 1
             if own == value or (math.isnan(own) and math.isnan(value)):
                 continue
-            if abs(own - value) <= spec["tolerance"]:
+            if name not in YES_NO and abs(own - value) <= spec["tolerance"]:
                 largest = max(largest, abs(own - value))
                 continue
             text = (
                 f"row {int(pool['alert'][at])}/{pool['moment_h'][at]:g}: pool {own}, second {value}"
             )
             wrong.setdefault(name, []).append(text)
+    if not compared:
+        return not_checked(f"not checked: {len(rows)} pool rows of the year, no value compared")
     failures = [
         f"{name}: {len(found)} rows differ: {'; '.join(found[:EXAMPLES])}"
         for name, found in sorted(wrong.items())
     ]
-    notes = [f"{len(rows)} rows: {compared} values compared", f"the largest difference: {largest}"]
+    notes = [f"{len(rows)} rows: {compared} values compared"]
+    notes.append(f"the largest difference of a value that agrees: {largest}")
     return result(failures, notes, EXACT if largest == 0 else NUMERICAL)

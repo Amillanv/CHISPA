@@ -65,7 +65,7 @@ Use each term only with this meaning.
 | Model protocol | The JSON file that the owner approves with its SHA-256 before a run of `chispa model-check`. For each task it gives the rows, the outcome, the values and the checks that apply. |
 | Task | One part, or one kind of published result, in a model protocol, with its own rules. |
 | Second implementation | Code that makes a value again from the written rule, with no code of the part that it examines (`trust/independent/`). |
-| Negative control | Evidence of a run with the outcomes in a seeded random sequence. A model with a good score on it reads data that it must not read. |
+| Negative control | Evidence of a run with the outcomes in a seeded random sequence. M8 compares the AUC of each model on it with the exact null of its year. A p-value below the limit is a signal to examine: the model can read data that it must not read. |
 | Claim register | The JSON file that the owner approves: each published number, its sentence and its table cell. |
 | Approved baseline | One of three files that the owner approves with its SHA-256: the data baseline, the model protocol with the claim register, and the performance baseline. A later check compares with it. |
 | Candidate | A new model file that `chispa model-check --candidate` examines before the owner approves it. |
@@ -3369,7 +3369,8 @@ from the pool, and the values of a model again from its parameters and from the 
   the performance baseline (an approved JSON report of `model-check` with the SHA-256 of each model file and the
   second scores). An approved model must have the approved SHA-256. A candidate must have the SHA-256 that its
   evidence names, and the approved data and protocol. The comparison with the performance baseline is a separate
-  part of the report and changes no outcome. No command approves a file: only the owner does.
+  part of the report and changes no outcome. It gives each AUC that differs, and each approved AUC with no value now.
+  No command approves a file: only the owner does.
 - The rows of a test year need `--test-run` with a frozen hypothesis, and the report gives its SHA-256. This is a
   procedure, not a control of access: a person can read the pool. The control of access is for the final engineering
   phase. This version gives no check of the scores of a test year: their rows give a review.
@@ -3413,9 +3414,12 @@ from the pool, and the values of a model again from its parameters and from the 
   `has_advance` get a range check only. The versions of the maps and of the weather are those on disk now, not
   those of the moment: the check cannot see that.
 - The pool outcomes read the detections of the events of a year in the region, the fires and the fire grid, with
-  the second match rule. The alert that saw a fire first has the match with the earliest available time, and the
-  smaller id for equal times. The years with no annual map (2026: the Monitor map) and the groups of lines (roads,
-  power lines: no second rasterizer of the lines) are NOT CHECKED, with their reasons.
+  the second match rule of the section `results`. The alert that saw a fire first has the match with the earliest
+  available time, and the smaller id for equal times. The years with no annual map (2026: the Monitor map) and the
+  groups of lines (roads, power lines: no second rasterizer of the lines) are NOT CHECKED, with their reasons. An
+  outcome yes or no (`matched`, `known`, `front_24h`) must be equal: the tolerance of the section is for `size_ha` and
+  the hours only. The front hours of the section must be 24, the hours of `front_24h`. A year with no pool row is NOT
+  CHECKED, and the report gives the count of the detections of each year in the region.
 - The recount uses the rules of the section `recount` of the protocol (the values of `config.py`). It measures no
   image again: the measures and the answers of the person are reproduction only. A table whose rows are not saved
   in `results/` is NOT CHECKED, with its reason: `burn_curve_events` and `burn_curve_map` read `data/curves/`, which

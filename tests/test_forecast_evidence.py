@@ -157,6 +157,14 @@ def test_the_second_scores_of_the_forecast_give_its_wide_table(tmp_path, monkeyp
     assert m8["failures"] == ["sector, 12 hours, 1 or 2: no scores of near"]
 
 
+def test_an_approved_auc_with_no_value_now_is_listed():
+    row = {"year": "2025", "model": "sector, 12 hours, 1 or 2", "auc_trees": 0.81}
+    approved = {"tasks": {"forecast": {"scores": [row | {"auc_wind": 0.6}]}}}
+    found = model_commands.performance({"forecast": {"scores": [row]}}, approved)
+    key = ["2025", "sector, 12 hours, 1 or 2", "auc_wind"]
+    assert found == [{"task": "forecast", "row": key, "approved": 0.6, "now": None}]
+
+
 def test_the_performance_of_a_wide_table_against_the_approved():
     row = {"year": "2025", "model": "sector, 12 hours, 1 or 2", "auc_trees": 0.81, "auc_wind": 0.6}
     approved = {"tasks": {"forecast": {"scores": [row | {"auc_trees": 0.8}]}}}

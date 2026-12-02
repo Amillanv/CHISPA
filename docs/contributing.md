@@ -420,12 +420,14 @@ Its code is in `trust/model_check/`. It reads the evidence of a run, the pool, t
     For the severity, run `venv/bin/chispa severity --year Y --evidence SCRATCH/severity` for each year of the
     section `severity` of the protocol (`--test-run` for a test year), then add `--severity SCRATCH/severity`.
     For the recount of the checks with images, add `--recount results`: the tables and their saved rows in use.
-    With `--store`, the run also checks the inputs in time of a sample of pool rows and the outcomes of each
-    pool row (`--pool` is the pool).
+    With `--store` (`--pool` is the pool), the run also does a check of the inputs in time and of the pool outcomes.
+    Each needs its section of the protocol, `inputs` or `outcomes`. Method 11.47 gives the rows, the years and the
+    outcomes of each check, and what is NOT CHECKED.
 
 The report gives each check of each task one outcome: PASS, FAIL, NOT CHECKED or NOT APPLICABLE. It also gives the
-coverage, the findings, and the AUC against the approved performance, which is a fact and not an outcome. With
-`--json` the report is the form of an approved performance baseline: only the owner approves one.
+coverage, the findings, and each AUC that differs from the approved performance or has no value now. That is a fact
+and not an outcome. With `--json` the report is the form of an approved performance baseline: only the owner
+approves one.
 
 ### 14.7 Live operation
 

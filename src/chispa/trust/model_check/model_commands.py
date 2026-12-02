@@ -209,16 +209,18 @@ def _skipped(found: dict, skip: dict) -> dict:
 
 
 def performance(tasks: dict, approved: dict | None) -> list[dict]:
-    """Return the AUC of each model value against the approved performance. A difference here is
-    a fact for the owner: it is not an outcome of a check."""
+    """Return each AUC that differs from the approved performance, and each approved AUC with no
+    value now ("now": None): a fact for the owner, not an outcome of a check."""
     if approved is None:
         return []
     found = []
     for name, task in tasks.items():
         before = dict(_aucs(approved.get("tasks", {}).get(name, {}).get("scores", [])))
-        for key, auc in _aucs(task["scores"]):
-            if key in before and before[key] != auc:
-                found.append({"task": name, "row": list(key), "approved": before[key], "now": auc})
+        now = dict(_aucs(task["scores"]))
+        for key in [*now, *(key for key in before if key not in now)]:
+            if key in before and before[key] != now.get(key):
+                row = {"task": name, "row": list(key), "approved": before[key], "now": now.get(key)}
+                found.append(row)
     return found
 
 
@@ -288,7 +290,8 @@ def to_text(report: dict) -> str:
             lines.append(f"{area} {year}: {one['outcome']}")
             lines += [f"    {text}" for text in [*one["failures"], *one["notes"]]]
     lines.append("Coverage: " + ", ".join(f"{n} {o}" for o, n in report["coverage"].items()))
-    lines += [f"Performance against the approved: {len(report['performance'])} AUC values differ"]
+    differ = f"{len(report['performance'])} AUC values differ or are absent"
+    lines.append(f"Performance against the approved: {differ}")
     lines.append(f"Findings: {len(report['findings'])}")
     lines += [
         f"  {one['level']} {one['area']} {one['path']}: {one['text']}" for one in report["findings"]
