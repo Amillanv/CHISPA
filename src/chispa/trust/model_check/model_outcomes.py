@@ -16,12 +16,13 @@ from pathlib import Path
 import numpy as np
 
 from chispa import config
-from chispa.trust import model_results, model_rows, store_fires
+from chispa.trust import store_fires
 from chispa.trust.independent import fires as fire_reader
 from chispa.trust.independent import match
 from chispa.trust.independent.inputs import Groups
-from chispa.trust.model_case import not_checked, result
-from chispa.trust.model_protocol import EXACT, NUMERICAL
+from chispa.trust.model_check import model_results, model_rows
+from chispa.trust.model_check.model_case import not_checked, result
+from chispa.trust.model_check.model_protocol import EXACT, NUMERICAL
 from chispa.trust.store_tables import connect
 
 FIELDS = ("family", "source", "event", "issued", "observed", "available", "lat", "lon")

@@ -9,9 +9,15 @@ import pytest
 
 from chispa import cli
 from chispa.parts import fit as models
-from chispa.trust import model_commands
 from chispa.trust.independent import logistic, scores
-from chispa.trust.model_protocol import NOT_APPLICABLE, PASS, ProtocolError, read_protocol, selected
+from chispa.trust.model_check import model_commands
+from chispa.trust.model_check.model_protocol import (
+    NOT_APPLICABLE,
+    PASS,
+    ProtocolError,
+    read_protocol,
+    selected,
+)
 from tests import model_cases as cases
 
 

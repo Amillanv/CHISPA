@@ -10,7 +10,7 @@ from chispa import config
 from chispa.evaluation.forecast import forecast_evidence, forecast_run
 from chispa.evaluation.report import write_tables
 from chispa.parts import fit as models
-from chispa.trust import (
+from chispa.trust.model_check import (
     model_checks,
     model_commands,
     model_evidence,
@@ -18,7 +18,7 @@ from chispa.trust import (
     model_rows,
     model_scores,
 )
-from chispa.trust.model_case import Case
+from chispa.trust.model_check.model_case import Case
 from tests import model_cases
 
 NAN = float("nan")

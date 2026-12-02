@@ -19,7 +19,7 @@ import csv
 import re
 from pathlib import Path
 
-from chispa.trust.model_protocol import FAIL, NOT_CHECKED, PASS, read_fixed
+from chispa.trust.model_check.model_protocol import FAIL, NOT_CHECKED, PASS, read_fixed
 
 AGREES, DIFFERS = "AGREES", "DIFFERS"
 NOT_IN_DOCUMENT, NO_SECOND = "NOT IN THE DOCUMENT", "NO SECOND VALUE"

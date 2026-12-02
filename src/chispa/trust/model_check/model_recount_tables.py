@@ -12,7 +12,7 @@ no image again: the measures and the answers are reproduction only. A median is 
 import statistics
 
 from chispa.trust.independent import scores
-from chispa.trust.model_results import share
+from chispa.trust.model_check.model_results import share
 
 
 def burned(row: dict, column: str, min_ha: float, clear: float | None) -> bool | None:

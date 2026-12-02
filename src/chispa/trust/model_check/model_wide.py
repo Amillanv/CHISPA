@@ -12,8 +12,8 @@ each cell with the published table. `docs/method.md` 11.47 gives the rules.
 import csv
 from pathlib import Path
 
-from chispa.trust.model_case import Case, result
-from chispa.trust.model_protocol import EXACT, NUMERICAL
+from chispa.trust.model_check.model_case import Case, result
+from chispa.trust.model_check.model_protocol import EXACT, NUMERICAL
 from chispa.trust.raw_manifest import read_bytes
 
 MEASURES = {"expected": "expected", "brier_skill": "brier_skill", "average_precision": "share"}

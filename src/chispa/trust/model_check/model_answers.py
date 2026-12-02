@@ -15,7 +15,7 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
-from chispa.trust.model_case import result
+from chispa.trust.model_check.model_case import result
 from chispa.trust.raw_manifest import read_bytes
 
 

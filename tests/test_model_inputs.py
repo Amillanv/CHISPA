@@ -9,10 +9,10 @@ from chispa import config
 from chispa.fusion.issued import Replay
 from chispa.grid import Grid
 from chispa.inputs import alert_detections, alert_inputs, alert_layers
-from chispa.trust import model_inputs, model_inputs_data
 from chispa.trust.independent import inputs as second
-from chispa.trust.model_inputs_data import _window
-from chispa.trust.model_protocol import FAIL, PASS
+from chispa.trust.model_check import model_inputs, model_inputs_data
+from chispa.trust.model_check.model_inputs_data import _window
+from chispa.trust.model_check.model_protocol import FAIL, PASS
 
 EVENT = {"night_hours": list(config.NIGHT_HOURS), "scan_family": "abi", "scan_s": 600.0}
 EVENT |= {"pass_gap_s": 1800.0, "families": list(alert_inputs.FAMILIES)}

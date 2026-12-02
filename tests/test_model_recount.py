@@ -11,8 +11,8 @@ import pytest
 from chispa import config
 from chispa.evaluation.checks import advance, burn, curve, images, joined, pixels
 from chispa.evaluation.report import write_tables
-from chispa.trust import model_areas, model_recount
-from chispa.trust.model_protocol import EXACT, FAIL, NOT_CHECKED, PASS
+from chispa.trust.model_check import model_areas, model_recount
+from chispa.trust.model_check.model_protocol import EXACT, FAIL, NOT_CHECKED, PASS
 
 GROUPS = ("unmatched", "matched", "no fire")
 LABELS = {"unmatched": "HIGH events, unmatched", "matched": "HIGH events, matched"}

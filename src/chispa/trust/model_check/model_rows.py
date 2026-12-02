@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa.trust.model_protocol import ProtocolError
+from chispa.trust.model_check.model_protocol import ProtocolError
 from chispa.trust.raw_manifest import read_bytes
 
 Key = tuple[str, ...]  # The values of the key columns of the protocol, as text.

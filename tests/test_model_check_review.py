@@ -11,8 +11,14 @@ import json
 import pytest
 
 from chispa.parts import fit as models
-from chispa.trust import model_commands, model_provenance, model_scores
-from chispa.trust.model_protocol import FAIL, NOT_CHECKED, PASS, ProtocolError, read_protocol
+from chispa.trust.model_check import model_commands, model_provenance, model_scores
+from chispa.trust.model_check.model_protocol import (
+    FAIL,
+    NOT_CHECKED,
+    PASS,
+    ProtocolError,
+    read_protocol,
+)
 from tests import model_cases as cases
 
 

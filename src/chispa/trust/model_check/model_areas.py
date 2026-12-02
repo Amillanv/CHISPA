@@ -14,7 +14,7 @@ the result tables and of the severity. `docs/method.md` 11.47 gives the rules.
 
 import argparse
 
-from chispa.trust import (
+from chispa.trust.model_check import (
     model_answers,
     model_claims,
     model_inputs,
@@ -23,7 +23,7 @@ from chispa.trust import (
     model_results,
     model_severity,
 )
-from chispa.trust.model_case import not_checked
+from chispa.trust.model_check.model_case import not_checked
 
 
 def results_area(protocol: dict, chosen: argparse.Namespace) -> dict:

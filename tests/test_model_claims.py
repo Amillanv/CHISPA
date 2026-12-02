@@ -1,8 +1,8 @@
 """Tests of the claim check M9 of `chispa model-check`: each published number against its table cell
 and against the second value of the run."""
 
-from chispa.trust import model_claims
-from chispa.trust.model_protocol import FAIL, NOT_CHECKED, PASS
+from chispa.trust.model_check import model_claims
+from chispa.trust.model_check.model_protocol import FAIL, NOT_CHECKED, PASS
 
 TEXT = """In one year, that ratio is from 0.70 to 1.32. The merge found
 13 744 of 60 952 detections. The level had 0.5851."""

@@ -12,11 +12,11 @@ from datetime import UTC, datetime
 
 import numpy as np
 
-from chispa.trust import model_fits
-from chispa.trust import model_rows as rows
 from chispa.trust.independent import scores
-from chispa.trust.model_case import Case, fit_digest, result
-from chispa.trust.model_protocol import outcome
+from chispa.trust.model_check import model_fits
+from chispa.trust.model_check import model_rows as rows
+from chispa.trust.model_check.model_case import Case, fit_digest, result
+from chispa.trust.model_check.model_protocol import outcome
 
 DAY_S, KM_PER_DEGREE = 86_400, 111.32
 EXAMPLES = 3  # The report gives the first examples of each kind of difference.

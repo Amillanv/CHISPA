@@ -22,7 +22,8 @@ from chispa.fusion.store import open_store
 from chispa.service import watch
 from chispa.service.web import server
 from chispa.sources import bucket, fetch, firms, live, scars
-from chispa.trust import fusion_commands, model_commands, raw_commands, store_commands
+from chispa.trust import fusion_commands, raw_commands, store_commands
+from chispa.trust.model_check import model_commands
 
 # The commands that make results. A test year needs `--test-run` for them.
 RESULTS = ("evaluate", "burn", "candidates", "curve", "pixels", "advance", "images")

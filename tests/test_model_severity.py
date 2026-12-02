@@ -16,10 +16,10 @@ from chispa.evaluation.checks import severity as severity_check
 from chispa.evaluation.checks import severity_evidence
 from chispa.evaluation.report import write_tables
 from chispa.parts import severity
-from chispa.trust import model_areas, model_severity
 from chispa.trust.independent import scores
 from chispa.trust.independent.severity import points
-from chispa.trust.model_protocol import EXACT, FAIL, NOT_CHECKED, PASS
+from chispa.trust.model_check import model_areas, model_severity
+from chispa.trust.model_check.model_protocol import EXACT, FAIL, NOT_CHECKED, PASS
 
 STEPS = ("SEVERITY_POWER_STEPS_MW", "SEVERITY_EXTENT_STEPS_KM", "SEVERITY_ADVANCE_STEPS_M")
 RULES = {

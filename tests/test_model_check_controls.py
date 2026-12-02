@@ -8,8 +8,8 @@ none, unless a fold also reads the year that it scores: the control must then fi
 import pytest
 
 from chispa.evaluation import scores
-from chispa.trust import model_commands, model_scores
-from chispa.trust.model_protocol import FAIL, NOT_APPLICABLE, PASS, ProtocolError
+from chispa.trust.model_check import model_commands, model_scores
+from chispa.trust.model_check.model_protocol import FAIL, NOT_APPLICABLE, PASS, ProtocolError
 from tests import model_cases as cases
 
 

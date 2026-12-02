@@ -13,10 +13,10 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa.trust import model_rows
-from chispa.trust.model_case import not_checked, result
-from chispa.trust.model_inputs_data import Sources
-from chispa.trust.model_protocol import EXACT, NUMERICAL
+from chispa.trust.model_check import model_rows
+from chispa.trust.model_check.model_case import not_checked, result
+from chispa.trust.model_check.model_inputs_data import Sources
+from chispa.trust.model_check.model_protocol import EXACT, NUMERICAL
 
 EXAMPLES = 3  # The rows that a failure of one input gives as examples.
 

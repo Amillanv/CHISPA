@@ -18,7 +18,7 @@ import numpy as np
 from chispa.trust import store_fires
 from chispa.trust.independent import fires as fire_reader
 from chispa.trust.independent import match
-from chispa.trust.model_case import result
+from chispa.trust.model_check.model_case import result
 from chispa.trust.raw_manifest import read_bytes
 from chispa.trust.store_tables import connect
 

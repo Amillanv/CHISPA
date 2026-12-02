@@ -11,8 +11,8 @@ import io
 import pytest
 
 from chispa.evaluation import scores
-from chispa.trust import model_commands
-from chispa.trust.model_protocol import FAIL, NOT_CHECKED, PASS
+from chispa.trust.model_check import model_commands
+from chispa.trust.model_check.model_protocol import FAIL, NOT_CHECKED, PASS
 from tests import model_cases as cases
 from tests.test_model_severity import section as severity_section
 

@@ -18,11 +18,11 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa.trust import model_results
 from chispa.trust.independent import scores
 from chispa.trust.independent.severity import points
-from chispa.trust.model_case import not_checked, result
-from chispa.trust.model_protocol import EXACT, NUMERICAL
+from chispa.trust.model_check import model_results
+from chispa.trust.model_check.model_case import not_checked, result
+from chispa.trust.model_check.model_protocol import EXACT, NUMERICAL
 from chispa.trust.raw_manifest import read_bytes
 
 KIND = "chispa severity evidence"

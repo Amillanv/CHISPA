@@ -12,7 +12,7 @@ import json
 import pickle
 from pathlib import Path
 
-from chispa.trust.model_case import Case, not_checked, result
+from chispa.trust.model_check.model_case import Case, not_checked, result
 from chispa.trust.raw_manifest import read_bytes
 
 

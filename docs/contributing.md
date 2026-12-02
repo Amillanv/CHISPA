@@ -23,7 +23,8 @@ The section numbers are fixed. Other files refer to them.
 
 A part is one module of `src/chispa/parts/` and one name in the list `PARTS` of `parts/__init__.py`. The answer
 file, the table of scores, the score of the saved answers and the event record read that list: no other file
-changes.
+changes. The check of the models also needs a task for the part in the model protocol, which the owner approves
+(step 9).
 
 1. Write the question in the form of method section 7.4: for a unit at a moment, with the inputs known then,
    what is the chance of an outcome, if a condition is true? Write the hypothesis and the baseline in a new
@@ -39,9 +40,23 @@ changes.
    conditions of method section 11.21. Else it is a rank.
 7. Write the result in the method section, true or false, and add the part to the table of section 7.5.
 8. Run `venv/bin/chispa fit`. It saves the part in `data/models/` with the mark of its question.
-9. Do the check of the models (section 14.6, steps 9 to 11), with `--candidate` and the name of the part. The task
-   of the part needs a protocol that the owner approves before the first run (method section 11.47). The check needs
-   no change for a new part.
+9. Do the check of the models (section 14.6, steps 9 to 11). The form of the part gives the code that the check
+   needs (method section 11.47):
+   - An alert at a moment, with a fit (a logistic regression or trees), as `size` and `reach`: no new code.
+     Write the task of the part in the model protocol: its rows, its outcome, its values and the rule of its kind.
+     The owner approves the new protocol before the first run. Then run `venv/bin/chispa scores --evidence DIR`
+     and `venv/bin/chispa model-check DIR --candidate NAME` with the other options of step 11.
+   - A different unit, as the front of the growth forecast: write an adapter in `evaluation/` that writes the
+     evidence in the common form. The form is a pool of the units with a key, `predictions.csv` and
+     `evidence.json`. `evaluation/forecast/forecast_evidence.py` is the example. The model protocol of the part
+     gives the key, the groups of the control and the form of its table. The check needs no new code.
+   - No fit, as the severity: the checks M2 to M8 do not apply. Write an adapter that writes the facts and the
+     answer of each unit (`evaluation/checks/severity_evidence.py`). Write a second implementation of the rule in
+     `trust/independent/`, and an area of the check in `trust/model_check/` (`model_severity.py`). Ask the owner
+     first: this is new code of the check.
+   - A fit of a new kind: the check of the model file (M5) reads a logistic regression or a model with the
+     function `predict_proba`. The second fit (M7) exists for a logistic regression only. For a different kind,
+     the protocol says that M7 does not apply, or the owner approves a second fit first.
 10. From the next pass, `chispa update` puts the answer of the part in each answer file, and `chispa score`
     scores the saved answers when their outcomes come.
 11. The gate: the event record gives the answer only when the owner adds the name of the part to
@@ -386,8 +401,8 @@ The report has five areas:
 - times: the times of the GOES view against the NOAA times, the scans with no look, and the live rows to follow.
 
 `chispa model-check` does a check of the models, their predictions and their scores ([method.md](method.md) 11.47).
-It reads the evidence of a run, the pool, the model files and the tables `scores`, and it writes no file. Its second
-implementations are `trust/independent/scores.py`, `logistic.py`, `match.py`, `severity.py` and
+Its code is in `trust/model_check/`. It reads the evidence of a run, the pool, the model files and the tables
+`scores`, and it writes no file. Its second implementations are `trust/independent/scores.py`, `logistic.py`, `match.py`, `severity.py` and
 `inputs.py`.
 
 9. The owner approves the protocol, the data baseline and the controls before the first run: record each SHA-256.

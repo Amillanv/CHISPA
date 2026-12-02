@@ -20,7 +20,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from chispa.trust import (
+from chispa.trust.model_check import (
     model_areas,
     model_checks,
     model_fits,
@@ -28,9 +28,9 @@ from chispa.trust import (
     model_rows,
     model_scores,
 )
-from chispa.trust.model_case import Case, not_checked
-from chispa.trust.model_evidence import missing, read_evidence
-from chispa.trust.model_protocol import (
+from chispa.trust.model_check.model_case import Case, not_checked
+from chispa.trust.model_check.model_evidence import missing, read_evidence
+from chispa.trust.model_check.model_protocol import (
     CHECKS,
     FAIL,
     NOT_APPLICABLE,

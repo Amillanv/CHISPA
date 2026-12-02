@@ -2,7 +2,7 @@
 
 import json
 
-from chispa.trust import model_answers
+from chispa.trust.model_check import model_answers
 
 SPEC = {"seen_until": "2026-09-02T00:00:00+00:00", "late_s": 3600}
 

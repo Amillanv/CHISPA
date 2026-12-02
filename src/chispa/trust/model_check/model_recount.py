@@ -11,10 +11,10 @@ saved rows cannot give is NOT CHECKED, with the reason of the protocol. It reads
 import csv
 from pathlib import Path
 
-from chispa.trust import model_recount_tables as count
-from chispa.trust import model_results
-from chispa.trust.model_case import not_checked, result
-from chispa.trust.model_protocol import EXACT
+from chispa.trust.model_check import model_recount_tables as count
+from chispa.trust.model_check import model_results
+from chispa.trust.model_check.model_case import not_checked, result
+from chispa.trust.model_check.model_protocol import EXACT
 from chispa.trust.raw_manifest import read_bytes
 
 

@@ -10,8 +10,8 @@ import numpy as np
 
 from chispa.evaluation import front_alerts, pool_rows
 from chispa.inputs import alert_assets
-from chispa.trust import model_outcomes
-from chispa.trust.model_protocol import FAIL, PASS
+from chispa.trust.model_check import model_outcomes
+from chispa.trust.model_check.model_protocol import FAIL, PASS
 
 SPEC = {"viirs": "viirs", "front_source": "firms", "front_hours": 24, "tolerance": 1e-9}
 
