@@ -48,13 +48,15 @@ WHERE m.issued_id >= ? AND m.issued_id < ? GROUP BY m.issued_id"""
 EXAMPLES = 3
 YES_NO = ("matched", "known")  # 0 or 1, and the front: a tolerance would let a wrong value pass.
 TIMES = ("first_available", "at")  # Seconds: equal, or the row has another start.
+KEYS = ("year", "alert", "moment_h", *TIMES)  # The columns of the key and the start of a row.
 
 
 def check(store: Path, pool_dir: Path, protocol: dict) -> dict:
     """Return the outcome of each year of the section `outcomes`, and the outcomes it cannot do."""
     spec, rules = protocol["outcomes"], protocol["results"]["rules"]
     pool, _ = model_rows.read_pool(pool_dir, spec["years"])
-    needed = [front_column(spec), *(f"hours_{group}" for group in spec["groups"])]
+    needed = [*KEYS, *YES_NO, "size_ha", front_column(spec)]
+    needed += [f"hours_{group}" for group in spec["groups"]]
     absent = [name for name in needed if name not in pool]
     if absent:
         raise ProtocolError(f"The pool has no column {', '.join(absent)} of the section outcomes.")
@@ -63,6 +65,9 @@ def check(store: Path, pool_dir: Path, protocol: dict) -> dict:
     found = {}
     for year in spec["years"]:
         rows = np.flatnonzero(pool["year"] == year)
+        if not len(rows):  # Nothing to compare: the store and the grid of the year are not read.
+            found[str(year)] = compare(pool, rows, {}, spec)
+            continue
         times, offsets = row_times(db, year, pool, rows)
         reads = (merges, zones, spec, rules)
         second, count = year_outcomes(db, store, year, (pool | times, rows), reads)
