@@ -23,28 +23,45 @@ The section numbers are fixed. Other files refer to them.
 
 A part is one module of `src/chispa/parts/` and one name in the list `PARTS` of `parts/__init__.py`. The answer
 file, the table of scores, the score of the saved answers and the event record read that list: no other file
-changes.
+changes. The part also needs its formal evaluation protocol: its task in the model protocol. The owner approves it
+before the training and evaluation runs that it governs (step 3).
 
 1. Write the question in the form of method section 7.4: for a unit at a moment, with the inputs known then,
    what is the chance of an outcome, if a condition is true? Write the hypothesis and the baseline in a new
    section of `docs/method.md`, before the first run.
 2. If the part needs an input or an outcome that the row does not have, do section 14.3 first.
-3. Write the module. It has the 17 names of the contract, which the text of `parts/__init__.py` gives. A part
+3. Write the task of the part in the model protocol. Give its rows, its outcome, its values and the rule of its
+   kind. Give each check that does not apply, with its reason. The owner approves the new protocol and records its
+   SHA-256 before step 7. A change after a run is a correction, with its time, its reason and the SHA-256 before and
+   after. The form of the part gives the code that the check needs (method section 11.47):
+   - An alert at a moment, with a fit (a logistic regression or trees), as `size` and `reach`: no new code.
+   - A different unit, as the front of the growth forecast: write an adapter in `evaluation/` that writes the
+     evidence in the common form. The form is a pool of the units with a key, `predictions.csv` and
+     `evidence.json`. `evaluation/forecast/forecast_evidence.py` is the example. The model protocol of the part
+     gives the key, the groups of the control and the form of its table. The check needs no new code.
+   - No fit, as the severity: the checks M2 to M8 do not apply. Write an adapter that writes the facts and the
+     answer of each unit (`evaluation/checks/severity_evidence.py`). Write a second implementation of the rule in
+     `trust/independent/`, and an area of the check in `trust/model_check/` (`model_severity.py`). Ask the owner
+     first: this is new code of the check.
+   - A fit of a new kind: the protocol accepts the kinds `logistic` and `trees` only. A new kind needs new code
+     of the check first: the kind in `model_protocol.py`, the reading of its model file (M5), and a second fit
+     (M7) or the reason that M7 does not apply. Ask the owner first: this is new code of the check.
+4. Write the module. It has the 17 names of the contract, which the text of `parts/__init__.py` gives. A part
    reads rows only: it imports no store, no source and no module of the evaluation.
-4. Add the module to `PARTS`.
-5. Add tests with cases small enough for paper. `tests/test_plug_in.py` does a check of the contract for each
-   part of the list.
-6. Run `venv/bin/chispa scores`. The table `scores` of each year gets the rows of the part: the AUC of each
-   model and of each baseline, and the kind of its answer. A value is a percentage only if it keeps the three
-   conditions of method section 11.21. Else it is a rank.
-7. Write the result in the method section, true or false, and add the part to the table of section 7.5.
-8. Run `venv/bin/chispa fit`. It saves the part in `data/models/` with the mark of its question.
-9. Do the check of the models (section 14.6, steps 9 to 11), with `--candidate` and the name of the part. The task
-   of the part needs a protocol that the owner approves before the first run (method section 11.47). The check needs
-   no change for a new part.
-10. From the next pass, `chispa update` puts the answer of the part in each answer file, and `chispa score`
+5. Add the module to `PARTS`.
+6. Add tests with cases small enough for paper. `tests/test_plug_in.py` does a check of the contract for each
+   part of the list. Tests use synthetic rows only: they are not a training or an evaluation run.
+7. Only after the approval of step 3, run `venv/bin/chispa scores`. The table `scores` of each year gets the rows
+   of the part: the AUC of each model and of each baseline, and the kind of its answer. A value is a percentage
+   only if it keeps the three conditions of method section 11.21. Else it is a rank.
+8. Write the result in the method section, true or false, and add the part to the table of section 7.5.
+9. Run `venv/bin/chispa fit`. It saves the part in `data/models/` with the mark of its question.
+10. Do the check of the models with the approved protocol (section 14.6, steps 9 to 11). Run
+    `venv/bin/chispa scores --evidence DIR`. Then run `venv/bin/chispa model-check DIR --candidate NAME` with the
+    other options of step 11 of section 14.6.
+11. From the next pass, `chispa update` puts the answer of the part in each answer file, and `chispa score`
     scores the saved answers when their outcomes come.
-11. The gate: the event record gives the answer only when the owner adds the name of the part to
+12. The gate: the event record gives the answer only when the owner adds the name of the part to
     `config.ALERT_PARTS` (method section 7.4, rule 15).
 
 A part with one model, as an example. `parts/size.py` and `parts/front_chance.py` are complete parts of this form.
@@ -386,11 +403,13 @@ The report has five areas:
 - times: the times of the GOES view against the NOAA times, the scans with no look, and the live rows to follow.
 
 `chispa model-check` does a check of the models, their predictions and their scores ([method.md](method.md) 11.47).
-It reads the evidence of a run, the pool, the model files and the tables `scores`, and it writes no file. Its second
-implementations are `trust/independent/scores.py`, `logistic.py`, `match.py`, `severity.py` and
+Its code is in `trust/model_check/`. It reads the evidence of a run, the pool, the model files and the tables
+`scores`, and it writes no file. Its second implementations are `trust/independent/scores.py`, `logistic.py`, `match.py`, `severity.py` and
 `inputs.py`.
 
-9. The owner approves the protocol, the data baseline and the controls before the first run: record each SHA-256.
+9. The owner approves the protocol, the data baseline, the controls and the findings register before the first run
+   of `model-check`. Record each SHA-256. The owner approves the task of a new part before its training and
+   evaluation runs (section 14.2, step 3).
 10. In a scratch copy: `venv/bin/chispa scores --evidence SCRATCH/evidence`, then
     `venv/bin/chispa scores --evidence SCRATCH/control --control SEED` with the seed of the protocol. Do each two
     times: the folders must have the same bytes.
@@ -399,17 +418,23 @@ implementations are `trust/independent/scores.py`, `logistic.py`, `match.py`, `s
     folder. A candidate uses `--candidate NAME` and its own model file. A model file of pickle form can run code
     when it is opened: give `--candidate-sha256` only after a person examined the file.
     Add `--store SCRATCH/snapshot/data/chispa.sqlite` for the result tables of findings 1 to 3, and `--claims C
-    --claims-sha256 S --documents .` for the claims (M9) of an approved register.
+    --claims-sha256 S --documents .` for the claims (M9) of an approved register. Add `--findings F
+    --findings-sha256 S` for the scientific acceptance: with no findings register, the acceptance is NOT CHECKED.
     The growth forecast has its own evidence (`venv/bin/chispa forecast --evidence SCRATCH/forecast`), its own
     protocol and its own pool of fronts (`--pool SCRATCH/forecast/fronts`).
     For the severity, run `venv/bin/chispa severity --year Y --evidence SCRATCH/severity` for each year of the
     section `severity` of the protocol (`--test-run` for a test year), then add `--severity SCRATCH/severity`.
     For the recount of the checks with images, add `--recount results`: the tables and their saved rows in use.
-    With `--store`, the run also checks the inputs in time of a sample of pool rows (`--pool` is the pool).
+    With `--store` (`--pool` is the pool), the run also does a check of the inputs in time and of the pool outcomes.
+    Each needs its section of the protocol, `inputs` or `outcomes`. Method 11.47 gives the rows, the years and the
+    outcomes of each check, and what is NOT CHECKED.
 
 The report gives each check of each task one outcome: PASS, FAIL, NOT CHECKED or NOT APPLICABLE. It also gives the
-coverage, the findings, and the AUC against the approved performance, which is a fact and not an outcome. With
-`--json` the report is the form of an approved performance baseline: only the owner approves one.
+coverage, the findings, and each AUC that differs from the approved performance or has no value now. That is a fact
+and not an outcome. It gives the scientific acceptance of each task and claim: BLOCKED, NOT CHECKED or NOT BLOCKED.
+An established violation of the findings register blocks a task or a claim also when each of its checks passes.
+With `--json` the report is the form of a performance baseline. Only the owner approves a reference baseline, and
+its approval is not a scientific acceptance.
 
 ### 14.7 Live operation
 

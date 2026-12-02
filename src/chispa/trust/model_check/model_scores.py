@@ -6,10 +6,10 @@ rows. A baseline that is a pool column gets its values from the pool, not from t
 M6 compares each cell with the table: a tolerance applies only where the protocol gives one.
 
 M8 makes sure that each value of the protocol has its scores, and it fits a reference model (a
-second logistic regression) for trees. In a negative control, M8 compares the mean AUC of each
-model with a seeded null distribution: the AUC of the same values against the outcomes of the year
-in a random sequence. The control outcomes have a random sequence in each year and moment, thus
-the units of a year are exchangeable, and this null holds for their dependence and their number.
+second logistic regression) for trees. In a negative control, M8 compares the AUC of each model in
+each fit year with the permutation distribution of the year: the AUC of the same values against the
+outcomes of the year in a random sequence. The seeded sequences of the protocol give a Monte Carlo
+approximation of it, not the exact distribution. A significant result is a finding, not a proof.
 """
 
 import csv
@@ -17,10 +17,10 @@ from pathlib import Path
 
 import numpy as np
 
-from chispa.trust import model_wide
 from chispa.trust.independent import logistic, scores
-from chispa.trust.model_case import Case, not_checked, result
-from chispa.trust.model_protocol import EXACT, LEVELLED, NUMERICAL, outcome
+from chispa.trust.model_check import model_wide
+from chispa.trust.model_check.model_case import Case, not_checked, result
+from chispa.trust.model_check.model_protocol import EXACT, LEVELLED, NUMERICAL, outcome
 from chispa.trust.raw_manifest import read_bytes
 
 LEVEL = ("expected", "observed_to_expected", "brier_skill")
@@ -264,9 +264,9 @@ def _reference(case: Case, label: str, model: dict, year: int) -> float | None:
 
 
 def control(case: Case, number: int, tests: int) -> dict:
-    """M8 of a negative control. Each model in each fit year is one test: its AUC against the
-    exact null of that year (the outcomes of the year have a random sequence, independent of
-    the values of the year). `number` is the place of the task in the run and `tests` the number
+    """M8 of a negative control. Each model in each fit year is one test: its AUC against a Monte
+    Carlo approximation of the permutation distribution of that year, p = (1 + null AUC values at
+    or above it) / (sequences + 1). `number` is the place of the task in the run, `tests` the number
     of tests of the run: each p-value must be alpha / tests or more. With too few random
     sequences, no p-value can be so small: the control is then not checked."""
     spec, fit, failures, notes = case.protocol["control"], case.protocol["years"]["fit"], [], []
@@ -290,9 +290,10 @@ def control(case: Case, number: int, tests: int) -> dict:
             chance = (1 + int((null >= found).sum())) / (len(null) + 1)
             smallest = min(smallest, (chance, year))
             if chance < least:
-                text = f"{label}, {year}: a signal in a control (AUC {found:.4f}"
-                failures.append(f"{text}, p {chance:.6f}): a leak")
-        notes.append(
-            f"{label}: the smallest p-value {smallest[0]:.6f} ({smallest[1]}); limit {least:.6f}"
-        )
+                text = f"{label}, {year}: a significant control (AUC {found:.4f}, Monte Carlo"
+                failures.append(
+                    f"{text} p {chance:.6f}): a finding to examine, not a proof of a leak"
+                )
+        lowest = f"the smallest Monte Carlo p-value {smallest[0]:.6f} ({smallest[1]})"
+        notes.append(f"{label}: {lowest}; limit {least:.6f}")
     return result(failures, notes)

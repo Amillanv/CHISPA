@@ -10,8 +10,8 @@ and 1 for each unit with the outcome.
 - Brier skill score: 1 minus the mean square error of the values, divided by that of one constant.
 - Rank correlation (method 11.14): the correlation of the mid-ranks of two sets of numbers.
 
-A negative control needs the AUC that chance gives. `null_aucs` gives it: the AUC of the same
-values against the outcomes in a seeded random sequence, many times.
+A negative control needs the permutation distribution of the AUC. `null_aucs` gives a Monte Carlo
+sample of it: the AUC of the same values against the outcomes in seeded random sequences.
 """
 
 import numpy as np

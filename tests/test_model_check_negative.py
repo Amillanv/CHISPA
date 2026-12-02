@@ -11,8 +11,8 @@ import io
 import pytest
 
 from chispa.evaluation import scores
-from chispa.trust import model_commands
-from chispa.trust.model_protocol import FAIL, NOT_CHECKED, PASS
+from chispa.trust.model_check import model_commands
+from chispa.trust.model_check.model_protocol import FAIL, NOT_CHECKED, PASS
 from tests import model_cases as cases
 from tests.test_model_severity import section as severity_section
 
@@ -196,3 +196,18 @@ def test_the_rows_of_a_test_year_need_a_frozen_hypothesis(files, tmp_path):
 def test_no_data_baseline_is_not_checked_and_never_a_pass(files):
     found, code = outcomes(files, data=None, data_sha256=None)
     assert found["M1"][0] == NOT_CHECKED and code == 3
+
+
+def test_a_task_of_the_protocol_with_no_evidence_is_never_omitted(files, tmp_path):
+    # The run has each task of its protocol. A task with no evidence is NOT CHECKED, and each of its
+    # approved AUC values is in the comparison with the performance baseline, with no value now.
+    row = {"part": "ember", "model": "0", "year": 2020, "role": "fit", "value": "model", "auc": 0.7}
+    task = {"artifact": {"sha256": "0" * 64}, "scores": [row]}
+    body = {"kind": "chispa model-check report", "tasks": {"ember": task}}
+    files = files | {"approved_sha256": cases.write_json(files["approved"], body)}
+    cases.edit_json(files["evidence"] / "evidence.json", lambda body: body["tasks"].pop("ember"))
+    report = model_commands.check(cases.chosen(files))
+    assert {one["outcome"] for one in report["tasks"]["ember"]["checks"].values()} == {NOT_CHECKED}
+    absent = {"task": "ember", "row": ["0", 2020, "fit", "model"], "approved": 0.7, "now": None}
+    assert report["performance"] == [absent]
+    assert "  ember 0/2020/fit/model: approved 0.7, now None" in model_commands.to_text(report)

@@ -9,9 +9,15 @@ import pytest
 
 from chispa import cli
 from chispa.parts import fit as models
-from chispa.trust import model_commands
 from chispa.trust.independent import logistic, scores
-from chispa.trust.model_protocol import NOT_APPLICABLE, PASS, ProtocolError, read_protocol, selected
+from chispa.trust.model_check import model_commands
+from chispa.trust.model_check.model_protocol import (
+    NOT_APPLICABLE,
+    PASS,
+    ProtocolError,
+    read_protocol,
+    selected,
+)
 from tests import model_cases as cases
 
 
@@ -87,7 +93,13 @@ def test_the_command_line_gives_the_report_and_the_exit_code(tmp_path, monkeypat
     arguments = ["model-check", str(files["evidence"]), "--protocol", str(files["protocol"])]
     arguments += ["--protocol-sha256", files["protocol_sha256"], "--data", str(files["data"])]
     arguments += ["--data-sha256", files["data_sha256"], "--approved", str(files["approved"])]
-    arguments += ["--approved-sha256", files["approved_sha256"]]
+    arguments += [
+        "--approved-sha256",
+        files["approved_sha256"],
+        "--findings",
+        str(files["findings"]),
+    ]
+    arguments += ["--findings-sha256", files["findings_sha256"]]
     for name in ("pool", "models", "results"):
         arguments += [f"--{name}", str(files[name])]
     with pytest.raises(SystemExit) as stop:

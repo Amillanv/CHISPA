@@ -12,9 +12,9 @@ from functools import cached_property
 
 import numpy as np
 
-from chispa.trust import model_rows as rows
 from chispa.trust.independent import logistic
-from chispa.trust.model_protocol import FAIL, NOT_CHECKED, PASS, selected
+from chispa.trust.model_check import model_rows as rows
+from chispa.trust.model_check.model_protocol import FAIL, NOT_CHECKED, PASS, selected
 
 
 @dataclass

@@ -11,8 +11,8 @@ each logistic regression again with a second implementation, and compares the va
 import numpy as np
 
 from chispa.trust.independent import logistic, scores
-from chispa.trust.model_case import Case, not_checked, result
-from chispa.trust.model_protocol import EXACT, NUMERICAL, outcome
+from chispa.trust.model_check.model_case import Case, not_checked, result
+from chispa.trust.model_check.model_protocol import EXACT, NUMERICAL, outcome
 
 TREES = "the settings of the trees come from the rows of each fit: M3 compares those rows"
 

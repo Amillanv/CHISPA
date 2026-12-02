@@ -10,8 +10,15 @@ from chispa import config
 from chispa.evaluation.forecast import forecast_evidence, forecast_run
 from chispa.evaluation.report import write_tables
 from chispa.parts import fit as models
-from chispa.trust import model_checks, model_evidence, model_fits, model_rows, model_scores
-from chispa.trust.model_case import Case
+from chispa.trust.model_check import (
+    model_checks,
+    model_evidence,
+    model_fits,
+    model_performance,
+    model_rows,
+    model_scores,
+)
+from chispa.trust.model_check.model_case import Case
 from tests import model_cases
 
 NAN = float("nan")
@@ -148,3 +155,25 @@ def test_the_second_scores_of_the_forecast_give_its_wide_table(tmp_path, monkeyp
     )
     m8 = model_scores.references(Case(protocol, pool, values, "forecast", task), second)
     assert m8["failures"] == ["sector, 12 hours, 1 or 2: no scores of near"]
+
+
+def test_an_approved_auc_with_no_value_now_is_listed():
+    row = {"year": "2025", "model": "sector, 12 hours, 1 or 2", "auc_trees": 0.81}
+    approved = {"tasks": {"forecast": {"scores": [row | {"auc_wind": 0.6}]}}}
+    found = model_performance.performance({"forecast": {"scores": [row]}}, approved)
+    key = ["2025", "sector, 12 hours, 1 or 2", "auc_wind"]
+    assert found == [{"task": "forecast", "row": key, "approved": 0.6, "now": None}]
+
+
+def test_the_performance_of_a_wide_table_against_the_approved():
+    row = {"year": "2025", "model": "sector, 12 hours, 1 or 2", "auc_trees": 0.81, "auc_wind": 0.6}
+    approved = {"tasks": {"forecast": {"scores": [row | {"auc_trees": 0.8}]}}}
+    found = model_performance.performance({"forecast": {"scores": [row]}}, approved)
+    assert found == [
+        {
+            "task": "forecast",
+            "row": ["2025", "sector, 12 hours, 1 or 2", "auc_trees"],
+            "approved": 0.8,
+            "now": 0.81,
+        }
+    ]

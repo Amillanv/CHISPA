@@ -1,9 +1,10 @@
 """The areas of a run of `chispa model-check` beside the tasks: the result tables, the severity,
-the recount, the inputs in time, the claims and the live answers.
+the recount, the inputs in time, the pool outcomes, the claims and the live answers.
 
 The result tables of findings 1 to 3 (`model_results.py`) need a copy of the store (`--store`). The
 severity (T4, `model_severity.py`) needs the rows of `chispa severity --evidence` (`--severity`).
-The inputs in time (T2, `model_inputs.py`) need the copy of the store and the pool.
+The inputs in time (T2, `model_inputs.py`) and the pool outcomes (T1, `model_outcomes.py`) need
+the copy of the store and the pool.
 The recount of the checks with images (T6, `model_recount.py`) needs the results folder of their
 saved rows (`--recount`).
 The claims (M9, `model_claims.py`) need an approved register and the folder of the documents. The
@@ -13,15 +14,16 @@ the result tables and of the severity. `docs/method.md` 11.47 gives the rules.
 
 import argparse
 
-from chispa.trust import (
+from chispa.trust.model_check import (
     model_answers,
     model_claims,
     model_inputs,
+    model_outcomes,
     model_recount,
     model_results,
     model_severity,
 )
-from chispa.trust.model_case import not_checked
+from chispa.trust.model_check.model_case import not_checked
 
 
 def results_area(protocol: dict, chosen: argparse.Namespace) -> dict:
@@ -69,6 +71,16 @@ def inputs_area(protocol: dict, chosen: argparse.Namespace) -> dict:
     if chosen.store is None:
         return {"all": not_checked("not checked: the inputs in time need --store")}
     return model_inputs.check(chosen.store, chosen.pool, protocol["inputs"])
+
+
+def outcomes_area(protocol: dict, chosen: argparse.Namespace) -> dict:
+    """Return the outcome of each year of the section `outcomes` of the protocol (T1). With no
+    copy of the store, the area is NOT CHECKED."""
+    if "outcomes" not in protocol:
+        return {}
+    if chosen.store is None:
+        return {"all": not_checked("not checked: the pool outcomes need --store")}
+    return model_outcomes.check(chosen.store, chosen.pool, protocol)
 
 
 def claims_area(chosen: argparse.Namespace, report: dict, protocol: dict) -> dict:

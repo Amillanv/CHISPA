@@ -8,8 +8,8 @@ none, unless a fold also reads the year that it scores: the control must then fi
 import pytest
 
 from chispa.evaluation import scores
-from chispa.trust import model_commands, model_scores
-from chispa.trust.model_protocol import FAIL, NOT_APPLICABLE, PASS, ProtocolError
+from chispa.trust.model_check import model_commands, model_scores
+from chispa.trust.model_check.model_protocol import FAIL, NOT_APPLICABLE, PASS, ProtocolError
 from tests import model_cases as cases
 
 
@@ -37,7 +37,7 @@ def test_the_control_finds_a_fold_that_reads_the_year_that_it_scores(tmp_path, m
     monkeypatch.setattr(scores, "fitted_of_years", cases.leaky_folds)
     checks = control_report(tmp_path, monkeypatch, cases.memory_part(), cases.memory_protocol())
     assert checks["M8"]["outcome"] == FAIL
-    assert "a signal in a control" in checks["M8"]["failures"][0]
+    assert "a significant control" in checks["M8"]["failures"][0]
 
 
 def test_a_control_with_a_seed_that_is_not_approved_stops_the_check(tmp_path, monkeypatch):

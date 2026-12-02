@@ -16,6 +16,7 @@ absent, that is not the approved file, or that is not valid stops the check.
 
 import hashlib
 import json
+import math
 from pathlib import Path
 
 import numpy as np
@@ -31,6 +32,7 @@ KINDS = {
     "data": "chispa data baseline",
     "approved": "chispa model-check report",
     "claims": "chispa claim register",
+    "findings": "chispa findings register",
 }
 OPERATORS = ("equals", "at_least", "at_most", "below", "present")
 SOURCES = ("model", "column", "logistic", "positional")  # Where the values of a row come from.
@@ -93,6 +95,8 @@ def read_protocol(path: Path, sha256: str) -> dict:
         _recount(found["recount"])
     if "inputs" in found:
         _inputs(found["inputs"])
+    if "outcomes" in found:
+        _outcomes(found)
     if "answers" in found:
         spec = found["answers"]
         _need("seen_until" in spec and "late_s" in spec, "answers: give seen_until and late_s.")
@@ -152,6 +156,26 @@ def _inputs(spec: dict) -> None:
     names += ("cover", "burned", "weather", "static")
     _need(all(name in spec for name in names), f"inputs: give each of {names}.")
     _need(spec["rows"] > 0 and spec["tolerance"] >= 0, "inputs: give rows and a tolerance.")
+
+
+def _outcomes(found: dict) -> None:
+    """The section of the pool outcomes (T1): the years, the sources and the groups. It uses the
+    match rules of the section `results`."""
+    spec = found["outcomes"]
+    _need("results" in found, "outcomes: give the section results: the outcomes use its rules.")
+    names = ("years", "viirs", "front_source", "front_hours", "longest_hours", "zone_cells")
+    names += ("groups", "tolerance", "not_checked")
+    _need(all(name in spec for name in names), f"outcomes: give each of {names}.")
+    tolerance = spec["tolerance"]
+    _need(0 <= tolerance < math.inf, "outcomes: give a finite tolerance of 0 or more.")
+    _need(0 < spec["front_hours"] < math.inf, "outcomes: give front hours above 0.")
+    _need(0 < spec["longest_hours"] < math.inf, "outcomes: give longest hours above 0.")
+    cells = spec["zone_cells"]
+    _need(
+        type(cells) is int and cells >= 0, "outcomes: give zone cells as a whole number, 0 or more."
+    )
+    kinds = [kind for group in spec["groups"].values() for kind in group]
+    _need(all(len(kind) == 3 for kind in kinds), "outcomes: a kind is a file, a key and a least.")
 
 
 def _task(name: str, task: dict) -> None:

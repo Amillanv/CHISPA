@@ -16,9 +16,9 @@ from chispa.evaluation.run import evaluate
 from chispa.fusion.fusion import fuse
 from chispa.fusion.store import add_detections, open_store, read_detections, replace_fusion
 from chispa.grid import pantanal_grid
-from chispa.trust import model_results
 from chispa.trust.independent import match
-from chispa.trust.model_protocol import FAIL, PASS
+from chispa.trust.model_check import model_results
+from chispa.trust.model_check.model_protocol import FAIL, PASS
 from tests.test_fusion import T0, VIIRS
 
 RULES = {"margin_m": 250, "day_margin": 7, "months_before": 1, "min_fire_ha": 10}
