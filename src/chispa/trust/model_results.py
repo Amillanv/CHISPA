@@ -57,7 +57,7 @@ def year_tables(store: Path, year: int, rules: dict) -> dict[str, list[dict]]:
     lats, lons = fire_reader.centres(rows, cols, grid)
     inside = fire_reader.in_border(lats, lons, rings)
     detections = {name: values[inside] for name, values in detections.items()}
-    fires = _fires(connection, store.parent / "fires" / f"{year}.npz", year, rules)
+    fires = fires_of(connection, store.parent / "fires" / f"{year}.npz", year, rules)
     pairs = match.matches(detections, grid, fires["numbers"], fires, rules)
     fires["isolated"] = match.isolated(pairs, fires["counted"])
     final = dict(connection.execute("SELECT id, level FROM events"))
@@ -72,7 +72,9 @@ def year_tables(store: Path, year: int, rules: dict) -> dict[str, list[dict]]:
     }
 
 
-def _fires(connection: object, grid_file: Path, year: int, rules: dict) -> dict:
+def fires_of(connection: object, grid_file: Path, year: int, rules: dict) -> dict:
+    """Return the fires of a year of a store by number (area, month, burn days, counted) and the
+    fire grid of the year."""
     rows = connection.execute(
         "SELECT number, area_ha, month, first_burn_day, last_burn_day FROM fires"
         " WHERE year = ? ORDER BY number",

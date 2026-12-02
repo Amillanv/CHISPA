@@ -93,6 +93,8 @@ def read_protocol(path: Path, sha256: str) -> dict:
         _recount(found["recount"])
     if "inputs" in found:
         _inputs(found["inputs"])
+    if "outcomes" in found:
+        _outcomes(found["outcomes"])
     if "answers" in found:
         spec = found["answers"]
         _need("seen_until" in spec and "late_s" in spec, "answers: give seen_until and late_s.")
@@ -152,6 +154,15 @@ def _inputs(spec: dict) -> None:
     names += ("cover", "burned", "weather", "static")
     _need(all(name in spec for name in names), f"inputs: give each of {names}.")
     _need(spec["rows"] > 0 and spec["tolerance"] >= 0, "inputs: give rows and a tolerance.")
+
+
+def _outcomes(spec: dict) -> None:
+    """The section of the pool outcomes (T1): the years, the sources and the groups."""
+    names = ("years", "viirs", "front_source", "front_hours", "longest_hours", "zone_cells")
+    names += ("groups", "tolerance", "not_checked")
+    _need(all(name in spec for name in names), f"outcomes: give each of {names}.")
+    kinds = [kind for group in spec["groups"].values() for kind in group]
+    _need(all(len(kind) == 3 for kind in kinds), "outcomes: a kind is a file, a key and a least.")
 
 
 def _task(name: str, task: dict) -> None:

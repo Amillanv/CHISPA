@@ -1,0 +1,216 @@
+"""The check T1: the outcomes of the pool rows again, with the second match rule (method 11.47).
+
+For each year of the section `outcomes` of the protocol (a year with an annual map), it reads from
+a copy of the store the detections of the events of the year in the region, the fires of the year
+and the fire grid, and matches them with the second match rule (`independent/match.py`, the rules
+of the section `results`). For each pool row of the year it then makes `matched`, `size_ha`,
+`known` (method 11.21), `front_24h` and `hours_<group>` of the groups of the protocol again
+(method 11.42), and compares them with the pool. The alert that saw a fire first has the match
+with the earliest available time, and the smaller id for equal times. It reads files only.
+"""
+
+import math
+from datetime import UTC, datetime
+from pathlib import Path
+
+import numpy as np
+
+from chispa import config
+from chispa.trust import model_results, model_rows, store_fires
+from chispa.trust.independent import fires as fire_reader
+from chispa.trust.independent import match
+from chispa.trust.independent.inputs import Groups
+from chispa.trust.model_case import not_checked, result
+from chispa.trust.model_protocol import EXACT, NUMERICAL
+from chispa.trust.store_tables import connect
+
+FIELDS = ("family", "source", "event", "issued", "observed", "available", "lat", "lon")
+FIELDS += ("footprint_m",)
+YEAR = """SELECT d.sensor_family, d.source, m.event_id, m.issued_id,
+CAST(strftime('%s', d.observed_at) AS INTEGER), CAST(strftime('%s', d.available_at) AS INTEGER),
+d.lat, d.lon, d.footprint_m FROM detections d JOIN memberships m ON m.detection_id = d.id
+WHERE m.event_id >= ? AND m.event_id < ?"""
+PIXELS = """SELECT m.issued_id, CAST(strftime('%s', d.available_at) AS INTEGER)
+FROM detections d JOIN memberships m ON m.detection_id = d.id
+WHERE d.sensor_family = ? AND d.source = ? AND d.observed_at >= ? AND d.observed_at < ?"""
+MERGES = "SELECT CAST(strftime('%s', at) AS INTEGER), absorbed_id, into_id FROM merges"
+EXAMPLES = 3
+
+
+def check(store: Path, pool_dir: Path, protocol: dict) -> dict:
+    """Return the outcome of each year of the section `outcomes`, and the outcomes it cannot do."""
+    spec, rules = protocol["outcomes"], protocol["results"]["rules"]
+    pool, _ = model_rows.read_pool(pool_dir, spec["years"])
+    db = connect(store)
+    merges, zones = db.execute(MERGES).fetchall(), group_zones(store.parent / "raw", spec)
+    found = {}
+    for year in spec["years"]:
+        rows = np.flatnonzero(pool["year"] == year)
+        second = year_outcomes(db, store, year, (pool, rows), (merges, zones, spec, rules))
+        found[str(year)] = compare(pool, rows, second, spec)
+    reasons = [f"not checked: {name}: {why}" for name, why in spec["not_checked"].items()]
+    return found | {"all": not_checked(reasons[0]) | {"notes": reasons}}
+
+
+def group_zones(raw: Path, spec: dict) -> dict[str, np.ndarray]:
+    """Return the zone of each group of the protocol on the layer grid: the cells of its kinds
+    (a count of the minimum or more), and the cells that touch them, `zone_cells` times."""
+    zones = {}
+    for group, kinds in spec["groups"].items():
+        cells = np.logical_or.reduce(
+            [np.load(raw / path)[key] >= least for path, key, least in kinds]
+        )
+        for _ in range(spec["zone_cells"]):
+            padded, (height, width) = np.pad(cells, 1), cells.shape
+            shifts = [padded[r : r + height, c : c + width] for r in range(3) for c in range(3)]
+            cells = np.logical_or.reduce(shifts)
+        zones[group] = cells
+    return zones
+
+
+def year_detections(db: object, store: Path, year: int) -> dict[str, np.ndarray]:
+    """Return the detections of the events of a year that are in the region."""
+    span = (year * config.EVENT_IDS_OF_A_YEAR, (year + 1) * config.EVENT_IDS_OF_A_YEAR)
+    columns = list(zip(*db.execute(YEAR, span).fetchall(), strict=True))
+    found = {name: np.array(values) for name, values in zip(FIELDS, columns, strict=True)}
+    for name in ("observed", "available", "lat", "lon", "footprint_m"):
+        found[name] = found[name].astype(float)
+    grid = store_fires.grids()[0]
+    rings = fire_reader.read_border(store.parent / "raw" / "border" / "pantanal.geojson")
+    rows, cols = match.pixels(found["lat"], found["lon"], grid)
+    inside = fire_reader.in_border(*fire_reader.centres(rows, cols, grid), rings)
+    return {name: values[inside] for name, values in found.items()}
+
+
+def year_outcomes(db: object, store: Path, year: int, rows: tuple, reads: tuple) -> dict:
+    """Return the second outcomes of each pool row of a year, by its place in the pool."""
+    (pool, chosen), (merges, zones, spec, rules) = rows, reads
+    detections = year_detections(db, store, year)
+    fires = model_results.fires_of(db, store.parent / "fires" / f"{year}.npz", year, rules)
+    pairs = match.matches(detections, store_fires.grids()[0], fires["numbers"], fires, rules)
+    keep = fires["counted"][pairs[1]]
+    position, fire = pairs[0][keep], pairs[1][keep]
+    first = seen_first(position, fire, detections)
+    found = own_outcomes(pool, chosen, (detections, position, fire, first), (merges, fires))
+    fronts = front_outcomes(db, year, (pool, chosen), merges, spec)
+    hours = arrivals(pool, chosen, (detections, position, fire, first), (zones, year, spec))
+    return {at: found[at] | fronts[at] | hours[at] for at in chosen.tolist()}
+
+
+def seen_first(position: np.ndarray, fire: np.ndarray, detections: dict) -> dict[int, int]:
+    """Return, for each counted fire, the alert of its match with the earliest available time
+    (the smaller alert id for equal times)."""
+    found: dict[int, tuple] = {}
+    for at, number in zip(position.tolist(), fire.tolist(), strict=True):
+        key = (detections["available"][at], int(detections["issued"][at]))
+        found[number] = min(found.get(number, key), key)
+    return {number: alert for number, (_, alert) in found.items()}
+
+
+def own_outcomes(pool: dict, chosen: np.ndarray, matched: tuple, reads: tuple) -> dict:
+    """Return `matched`, `size_ha` and `known` of each row: from the event of the alert at the
+    end of the year, the fires that the alert saw first, and its fires at the moment."""
+    (detections, position, fire, first), (merges, fires) = matched, reads
+    events = set(detections["event"][position].tolist())
+    of_position: dict[int, set] = {}
+    for at, number in zip(position.tolist(), fire.tolist(), strict=True):
+        of_position.setdefault(at, set()).add(number)
+    largest: dict[int, float] = {}
+    for number, alert in first.items():
+        largest[alert] = max(largest.get(alert, 0.0), float(fires["area_ha"][number]))
+    by_issued = _by_issued(detections["issued"])
+    groups, found = Groups(merges), {}
+    for at in sorted(chosen.tolist(), key=lambda one: pool["at"][one]):
+        alert, moment = int(pool["alert"][at]), pool["at"][at]
+        groups.advance(moment)
+        own = np.concatenate([by_issued.get(one, np.array([], int)) for one in groups.ids(alert)])
+        own = own[detections["available"][own] <= moment]
+        if not len(own):
+            found[at] = {"matched": math.nan, "size_ha": math.nan, "known": math.nan}
+            continue
+        seen = set().union(*(of_position.get(one, set()) for one in own.tolist()))
+        found[at] = {"matched": float(int(detections["event"][own[0]]) in events)}
+        found[at] |= {"size_ha": largest.get(alert, 0.0)}
+        found[at] |= {"known": float(any(first[number] != alert for number in seen))}
+    return found
+
+
+def _by_issued(issued: np.ndarray) -> dict[int, np.ndarray]:
+    order = np.argsort(issued, kind="stable")
+    ids, starts = np.unique(issued[order], return_index=True)
+    return dict(zip(ids.astype(int).tolist(), np.split(order, starts[1:]), strict=True))
+
+
+def front_outcomes(db: object, year: int, rows: tuple, merges: list, spec: dict) -> dict:
+    """Return `front_24h` of each row: the event of the alert had a VIIRS pixel of the source of
+    the protocol, available at the first detection plus the hours of the protocol. None (NaN):
+    those hours end after the year."""
+    (pool, chosen), delay = rows, spec["front_hours"] * 3600
+    span = (f"{year}-01-01", f"{year + 1}-01-01")
+    pixels = db.execute(PIXELS, (spec["viirs"], spec["front_source"], *span)).fetchall()
+    times: dict[int, float] = {}
+    for issued, available in pixels:
+        times[issued] = min(times.get(issued, math.inf), available)
+    end = datetime(year + 1, 1, 1, tzinfo=UTC).timestamp() - delay
+    groups, found = Groups(merges), {}
+    for at in sorted(chosen.tolist(), key=lambda one: pool["first_available"][one]):
+        moment = pool["first_available"][at] + delay
+        groups.advance(moment)
+        some = any(times.get(one, math.inf) <= moment for one in groups.ids(int(pool["alert"][at])))
+        found[at] = {"front_24h": float(some) if pool["first_available"][at] <= end else math.nan}
+    return found
+
+
+def arrivals(pool: dict, chosen: np.ndarray, matched: tuple, reads: tuple) -> dict:
+    """Return `hours_<group>` of each row: the hours from its moment to the first VIIRS pixel of a
+    fire that its alert saw first, in the zone of the group. None (NaN): the longest hours end
+    after the year."""
+    (detections, position, fire, first), (zones, year, spec) = matched, reads
+    viirs = detections["family"][position] == spec["viirs"]
+    owner = np.array([first[number] for number in fire[viirs].tolist()], dtype=np.int64)
+    at, (west, north, pixel, width, height) = position[viirs], _layer()
+    rows = np.clip(np.floor((north - detections["lat"][at]) / pixel).astype(int), 0, height - 1)
+    cols = np.clip(np.floor((detections["lon"][at] - west) / pixel).astype(int), 0, width - 1)
+    last = datetime(year + 1, 1, 1, tzinfo=UTC).timestamp() - spec["longest_hours"] * 3600
+    found = {one: {} for one in chosen.tolist()}
+    for group, zone in zones.items():
+        seen: dict[int, float] = {}
+        inside = zone[rows, cols]
+        for alert, time in zip(
+            owner[inside].tolist(), detections["observed"][at][inside].tolist(), strict=True
+        ):
+            seen[alert] = min(seen.get(alert, math.inf), time)
+        for one in chosen.tolist():
+            hours = (seen.get(int(pool["alert"][one]), math.inf) - pool["at"][one]) / 3600
+            found[one][f"hours_{group}"] = hours if pool["at"][one] <= last else math.nan
+    return found
+
+
+def _layer() -> tuple:
+    west, north, pixel, width, height = store_fires.grids()[0]
+    size = config.LAYER_CELLS
+    return west, north, pixel * size, -(-width // size), -(-height // size)
+
+
+def compare(pool: dict, rows: np.ndarray, second: dict, spec: dict) -> dict:
+    """Return the outcome of one year: each second outcome of each row against the pool. Two
+    values with no number (None) agree."""
+    wrong, largest, compared = {}, 0.0, 0
+    for at in rows.tolist():
+        for name, value in second[at].items():
+            own, compared = float(pool[name][at]), compared + 1
+            if own == value or (math.isnan(own) and math.isnan(value)):
+                continue
+            if abs(own - value) <= spec["tolerance"]:
+                largest = max(largest, abs(own - value))
+                continue
+            text = (
+                f"row {int(pool['alert'][at])}/{pool['moment_h'][at]:g}: pool {own}, second {value}"
+            )
+            wrong.setdefault(name, []).append(text)
+    failures = [
+        f"{name}: {len(found)} rows differ: {'; '.join(found[:EXAMPLES])}"
+        for name, found in sorted(wrong.items())
+    ]
+    notes = [f"{len(rows)} rows: {compared} values compared", f"the largest difference: {largest}"]
+    return result(failures, notes, EXACT if largest == 0 else NUMERICAL)

@@ -405,7 +405,8 @@ implementations are `trust/independent/scores.py`, `logistic.py`, `match.py`, `s
     For the severity, run `venv/bin/chispa severity --year Y --evidence SCRATCH/severity` for each year of the
     section `severity` of the protocol (`--test-run` for a test year), then add `--severity SCRATCH/severity`.
     For the recount of the checks with images, add `--recount results`: the tables and their saved rows in use.
-    With `--store`, the run also checks the inputs in time of a sample of pool rows (`--pool` is the pool).
+    With `--store`, the run also checks the inputs in time of a sample of pool rows and the outcomes of each
+    pool row (`--pool` is the pool).
 
 The report gives each check of each task one outcome: PASS, FAIL, NOT CHECKED or NOT APPLICABLE. It also gives the
 coverage, the findings, and the AUC against the approved performance, which is a fact and not an outcome. With

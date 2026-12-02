@@ -46,7 +46,7 @@ from chispa.trust.store_commands import RESULTS
 KIND = "chispa model-check report"
 NOT_DONE = "The check of the models cannot run."
 CONTROL = "a negative control: its outcomes are in a random sequence"
-AREAS = ("results", "severity", "recount", "inputs", "claims", "answers")  # Beside the tasks.
+AREAS = ("results", "severity", "recount", "inputs", "outcomes", "claims", "answers")
 SECTIONS = ("severity",)  # A part with no fit: a section of the protocol is its protocol.
 
 
@@ -137,6 +137,7 @@ def check(chosen: argparse.Namespace) -> dict:
     report["severity"] = model_areas.severity_area(protocol, chosen, data)
     report["recount"] = model_areas.recount_area(protocol, chosen)
     report["inputs"] = model_areas.inputs_area(protocol, chosen)
+    report["outcomes"] = model_areas.outcomes_area(protocol, chosen)
     report["claims"] = model_areas.claims_area(chosen, report, protocol)
     report["answers"] = model_areas.answers_area(protocol, chosen, report)
     return report | _outcome(report, bool(chosen.candidate))
@@ -214,25 +215,27 @@ def performance(tasks: dict, approved: dict | None) -> list[dict]:
         return []
     found = []
     for name, task in tasks.items():
-        before = {
-            _row_key(row): row for row in approved.get("tasks", {}).get(name, {}).get("scores", [])
-        }
-        for row in (one for one in task["scores"] if "part" in one):
-            old = before.get(_row_key(row))
-            if old is not None and old.get("auc") != row["auc"]:
-                found.append(
-                    {
-                        "task": name,
-                        "row": list(_row_key(row)),
-                        "approved": old.get("auc"),
-                        "now": row["auc"],
-                    }
-                )
+        before = dict(_aucs(approved.get("tasks", {}).get(name, {}).get("scores", [])))
+        for key, auc in _aucs(task["scores"]):
+            if key in before and before[key] != auc:
+                found.append({"task": name, "row": list(key), "approved": before[key], "now": auc})
     return found
 
 
-def _row_key(row: dict) -> tuple:
-    return tuple(row[name] for name in model_scores.TABLE_KEY)
+def _aucs(rows: list[dict]) -> list[tuple]:
+    """Return (key, AUC) for each AUC of some rows: a row of the table `scores` by its key, and
+    each AUC column of a row of a wide table (`model_wide.py`) by its year, model and column."""
+    found = []
+    for row in rows:
+        if "part" in row:
+            found.append((tuple(row[name] for name in model_scores.TABLE_KEY), row["auc"]))
+        elif "year" in row and "model" in row:
+            found += [
+                ((row["year"], row["model"], column), value)
+                for column, value in row.items()
+                if column.startswith("auc_")
+            ]
+    return found
 
 
 def _outcome(report: dict, candidate: bool) -> dict:
@@ -280,7 +283,7 @@ def to_text(report: dict) -> str:
             agreement = f" ({one['agreement']})" if one.get("agreement") else ""
             lines.append(f"  {check} {one['outcome']}{agreement}")
             lines += [f"    {text}" for text in [*one["failures"], *one["notes"]]]
-    for area in AREAS[:4]:  # The areas with one outcome for each year.
+    for area in AREAS[:5]:  # The areas with one outcome for each year.
         for year, one in report[area].items():
             lines.append(f"{area} {year}: {one['outcome']}")
             lines += [f"    {text}" for text in [*one["failures"], *one["notes"]]]

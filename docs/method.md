@@ -3329,6 +3329,7 @@ from the pool, and the values of a model again from its parameters and from the 
 | Severity | With `--severity` (the rows of `chispa severity --evidence`): the points of each alert again from its facts (11.14), and the tables `severity`, `severity_rank` and `severity_inputs` again from the second points. | A point or a cell that differs; a step that is not its percentile of the development year |
 | Recount | With `--recount` (a results folder): the tables of the checks with Sentinel-2 images or a person (11.10, 11.17, 11.19, 11.20), counted again from the rows saved beside each table. | A cell that differs |
 | Inputs in time | With `--store`: 200 seeded pool rows of each year and up to 20 rows of each targeted kind (a time boundary of a rule, or a missing value). Each input again from the store, the maps and the weather, with the time rules of the protocol (7.4 rule 3, 11.15, 11.22). | An input that differs; a static input out of its range |
+| Pool outcomes | With `--store`: `matched`, `size_ha`, `known` (11.21), `front_24h` and `hours_<group>` of buildings and protected land (11.42) of each pool row of a year with an annual map, again from the second match rule. | A value that differs |
 | M9 Claims | Each claim of an approved register: its sentence is in the document, and each number is the table cell and the second value of this run, at the decimals of the document. | A cell or a second value that gives another number; a sentence that is not in the document |
 
 - The outcomes are PASS, FAIL, NOT CHECKED and NOT APPLICABLE. An agreement is EXACT, or NUMERICAL: in a tolerance of
@@ -3394,6 +3395,10 @@ from the pool, and the values of a model again from its parameters and from the 
   of the store: section 10.5 has its check. The 36 inputs with a time rule are made again; the static inputs and
   `has_advance` get a range check only. The versions of the maps and of the weather are those on disk now, not
   those of the moment: the check cannot see that.
+- The pool outcomes read the detections of the events of a year in the region, the fires and the fire grid, with
+  the second match rule. The alert that saw a fire first has the match with the earliest available time, and the
+  smaller id for equal times. The years with no annual map (2026: the Monitor map) and the groups of lines (roads,
+  power lines: no second rasterizer of the lines) are NOT CHECKED, with their reasons.
 - The recount uses the rules of the section `recount` of the protocol (the values of `config.py`). It measures no
   image again: the measures and the answers of the person are reproduction only. A table whose rows are not saved
   in `results/` is NOT CHECKED, with its reason: `burn_curve_events` and `burn_curve_map` read `data/curves/`, which

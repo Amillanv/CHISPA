@@ -10,7 +10,14 @@ from chispa import config
 from chispa.evaluation.forecast import forecast_evidence, forecast_run
 from chispa.evaluation.report import write_tables
 from chispa.parts import fit as models
-from chispa.trust import model_checks, model_evidence, model_fits, model_rows, model_scores
+from chispa.trust import (
+    model_checks,
+    model_commands,
+    model_evidence,
+    model_fits,
+    model_rows,
+    model_scores,
+)
 from chispa.trust.model_case import Case
 from tests import model_cases
 
@@ -148,3 +155,17 @@ def test_the_second_scores_of_the_forecast_give_its_wide_table(tmp_path, monkeyp
     )
     m8 = model_scores.references(Case(protocol, pool, values, "forecast", task), second)
     assert m8["failures"] == ["sector, 12 hours, 1 or 2: no scores of near"]
+
+
+def test_the_performance_of_a_wide_table_against_the_approved():
+    row = {"year": "2025", "model": "sector, 12 hours, 1 or 2", "auc_trees": 0.81, "auc_wind": 0.6}
+    approved = {"tasks": {"forecast": {"scores": [row | {"auc_trees": 0.8}]}}}
+    found = model_commands.performance({"forecast": {"scores": [row]}}, approved)
+    assert found == [
+        {
+            "task": "forecast",
+            "row": ["2025", "sector, 12 hours, 1 or 2", "auc_trees"],
+            "approved": 0.8,
+            "now": 0.81,
+        }
+    ]
