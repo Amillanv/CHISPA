@@ -159,6 +159,8 @@ def chosen(files: dict, **more: object) -> argparse.Namespace:
     """Return the arguments of the command for the files of a world."""
     found = {"approved": None, "approved_sha256": None, "candidate": None, "test_run": None}
     found["candidate_sha256"] = None
+    found |= {"store": None, "claims": None, "claims_sha256": None, "documents": None}
+    found["answers"] = found["severity"] = found["recount"] = None
     found |= {"json": True, "data": None, "data_sha256": None}
     names = ("evidence", "protocol", "protocol_sha256", "pool", "models", "results", "data")
     found |= {name: files[name] for name in names} | {"data_sha256": files["data_sha256"]}

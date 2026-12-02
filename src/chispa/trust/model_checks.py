@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 
 import numpy as np
 
+from chispa.trust import model_fits
 from chispa.trust import model_rows as rows
 from chispa.trust.independent import scores
 from chispa.trust.model_case import Case, fit_digest, result
@@ -38,7 +39,9 @@ def inputs(case: Case, saved: dict | None) -> dict:
         for name in sorted(names - set(absent)):
             column = case.pool[name]
             if bad := int((~np.isfinite(column[rows_of])).sum()):
-                failures.append(f"{label}: {bad} rows have no finite value of {name}")
+                text = f"{label}: {bad} rows have no finite value of {name}"
+                permitted = case.task.get("missing_inputs") == "permitted"
+                (notes if permitted else failures).append(text)
             finite = np.isfinite(column[fit_rows])
             found = scores.auc(column[fit_rows][finite], yes[finite])
             if found is not None and not limit[0] <= found <= limit[1]:
@@ -47,15 +50,16 @@ def inputs(case: Case, saved: dict | None) -> dict:
 
 
 def _all_inputs(case: Case, label: str, model: dict, saved: dict | None) -> set[str]:
-    """Return each input that a model of the task reads: in each fold, in each fitted baseline
-    and in the model file."""
+    """Return each input that a model of the task reads: in each fold, in each fitted baseline of
+    its values and in the model file."""
     names = set(case.found["models"][label]["inputs"])
+    fitted = [spec["fit"] for spec in model["values"].values() if "fit" in spec]
     for fits in case.found["fits"].values():
         names |= set(fits["models"].get(model["name"], {}).get("inputs", []))
-        for baseline in fits.get("baselines", {}).values():
-            names |= set(baseline.get("inputs", []))
+        for name in fitted:
+            names |= set(fits.get("baselines", {}).get(name, {}).get("inputs", []))
     for name in model.get("combine", [model["name"]]) if saved else []:
-        names |= set(saved.get("models", {}).get(name, {}).get("inputs", []))
+        names |= set(model_fits.saved_model(saved, name)[1] or [])
     return names
 
 
@@ -86,7 +90,7 @@ def _folds(case: Case) -> list[str]:
         training, wanted = case.found["fits"][str(year)]["training"], case.training_years(year)
         mask = rows.of_years(case.pool, wanted)
         same = training["years"] == wanted and training["rows"] == int(mask.sum())
-        if not same or training["sha256"] != rows.digest(rows.keys(case.pool, mask)):
+        if not same or training["sha256"] != rows.digest(case.keys(mask)):
             text = f"the fit that scores {year} read {training['rows']} rows of {training['years']}"
             failures.append(f"{text}; the protocol gives {int(mask.sum())} rows of {wanted}")
     return failures
@@ -104,12 +108,18 @@ def _model_fits(case: Case) -> list[str]:
             mask = case.rows(model["learn"], training)
             yes = yes_of.setdefault(label, outcome(model["outcome"], case.pool))[mask]
             params = fits["models"][model["name"]]
-            wanted = [params["inputs"]] if "weights" in params or params.get("trees") else []
+            # The model reads its inputs as they are (trees read a missing value). A logistic
+            # regression reads them with each missing value filled where the task permits it.
+            fitted = "weights" in params or params.get("trees")
+            wanted = [(params["inputs"], "weights" in params)] if fitted else []
             wanted += [
-                one["inputs"] for one in model["values"].values() if one["source"] == "logistic"
+                (one.get("inputs") or params["inputs"], True)
+                for one in model["values"].values()
+                if one["source"] == "logistic"
             ]
-            for names in wanted:
-                if fit_digest(case.matrix(names, mask), yes) not in read:
+            for names, filled in wanted:
+                inputs = case.matrix(names, mask, mask if filled else None)
+                if fit_digest(inputs, yes) not in read:
                     text = f"{label}, fit for {year}: no model fit read the rows, inputs"
                     failures.append(f"{text} {names} and outcomes of the protocol")
     return failures
@@ -140,9 +150,8 @@ def _in_sequence(case: Case, mask: np.ndarray, one: dict, expected: np.ndarray, 
 
 def _by_key(case: Case, mask: np.ndarray, one: dict, expected: np.ndarray, where: str) -> list:
     """Values with a key: each expected key one time, and the outcome of the pool row."""
-    fields = (one["year"].tolist(), one["alert"].tolist(), one["moment_h"].tolist())
-    got = list(zip(*fields, strict=True))
-    failures, at = _keys(rows.keys(case.pool, mask), got, where), case.at
+    got = one["keys"].tolist()
+    failures, at = _keys(case.keys(mask), got, where), case.at
     pairs = zip(got, one["outcome"], strict=True)
     wrong = sum(key in at and expected[at[key]] != value for key, value in pairs)
     return failures + ([f"{where}: {wrong} outcomes are not those of the pool"] if wrong else [])
@@ -181,6 +190,8 @@ def _exposure(case: Case) -> list[str]:
     """Return the facts of the rows near a different year: an alert in two years, and the rows of
     a scored year near the rows of the next fit year, in time and in place. They are facts."""
     exposure, fit, pool = case.protocol["exposure"], case.protocol["years"]["fit"], case.pool
+    if "days" not in exposure or any(name not in pool for name in ("at", "lat", "lon")):
+        return ["exposure: the protocol or the pool gives no time and place of a row"]
     notes = []
     for year in fit[:-1]:
         limit = datetime(year + 1, 1, 1, tzinfo=UTC).timestamp()

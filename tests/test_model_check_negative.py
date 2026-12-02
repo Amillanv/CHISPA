@@ -14,6 +14,7 @@ from chispa.evaluation import scores
 from chispa.trust import model_commands
 from chispa.trust.model_protocol import FAIL, NOT_CHECKED, PASS
 from tests import model_cases as cases
+from tests.test_model_severity import section as severity_section
 
 
 @pytest.fixture
@@ -163,6 +164,17 @@ def test_a_model_with_no_approved_protocol_is_a_finding(files, monkeypatch):
     )
     report = model_commands.check(cases.chosen(files))
     assert report["unregistered"] == ["forecast"] and report["code"] == 3
+    # The severity has no fit: a section `severity` of the protocol is its protocol.
+    cases.edit_json(
+        files["evidence"] / "evidence.json", lambda body: body["registered"].append("severity")
+    )
+    report = model_commands.check(cases.chosen(files))
+    assert report["unregistered"] == ["forecast", "severity"]
+    files["protocol_sha256"] = cases.edit_json(
+        files["protocol"], lambda body: body.update(severity=severity_section())
+    )
+    report = model_commands.check(cases.chosen(files))
+    assert report["unregistered"] == ["forecast"]
 
 
 def test_the_rows_of_a_test_year_need_a_frozen_hypothesis(files, tmp_path):

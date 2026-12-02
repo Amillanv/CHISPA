@@ -387,7 +387,8 @@ The report has five areas:
 
 `chispa model-check` does a check of the models, their predictions and their scores ([method.md](method.md) 11.47).
 It reads the evidence of a run, the pool, the model files and the tables `scores`, and it writes no file. Its second
-implementations are `trust/independent/scores.py` and `logistic.py`.
+implementations are `trust/independent/scores.py`, `logistic.py`, `match.py`, `severity.py` and
+`inputs.py`.
 
 9. The owner approves the protocol, the data baseline and the controls before the first run: record each SHA-256.
 10. In a scratch copy: `venv/bin/chispa scores --evidence SCRATCH/evidence`, then
@@ -397,6 +398,14 @@ implementations are `trust/independent/scores.py` and `logistic.py`.
     --approved A --approved-sha256 S --pool DIR --models DIR --results DIR --json`, then the same for the control
     folder. A candidate uses `--candidate NAME` and its own model file. A model file of pickle form can run code
     when it is opened: give `--candidate-sha256` only after a person examined the file.
+    Add `--store SCRATCH/snapshot/data/chispa.sqlite` for the result tables of findings 1 to 3, and `--claims C
+    --claims-sha256 S --documents .` for the claims (M9) of an approved register.
+    The growth forecast has its own evidence (`venv/bin/chispa forecast --evidence SCRATCH/forecast`), its own
+    protocol and its own pool of fronts (`--pool SCRATCH/forecast/fronts`).
+    For the severity, run `venv/bin/chispa severity --year Y --evidence SCRATCH/severity` for each year of the
+    section `severity` of the protocol (`--test-run` for a test year), then add `--severity SCRATCH/severity`.
+    For the recount of the checks with images, add `--recount results`: the tables and their saved rows in use.
+    With `--store`, the run also checks the inputs in time of a sample of pool rows (`--pool` is the pool).
 
 The report gives each check of each task one outcome: PASS, FAIL, NOT CHECKED or NOT APPLICABLE. It also gives the
 coverage, the findings, and the AUC against the approved performance, which is a fact and not an outcome. With

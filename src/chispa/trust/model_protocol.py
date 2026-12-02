@@ -7,7 +7,9 @@ the outcome, the values of the table of scores and the rule of the kind of an an
 gives the years, the decimals, the tolerances, the controls and the checks that do not apply.
 
 A rule of rows is a list of conditions on one pool column each, and each must be true:
-`{"column": c, "equals": x}`, `"at_least"`, `"at_most"`, or `{"column": c, "present": true}`.
+`{"column": c, "equals": x}`, `"at_least"`, `"at_most"`, `"below"` (strictly less), or
+`{"column": c, "present": true}` (a row with a value) and `{"column": c, "present": false}` (a row
+with no value).
 An outcome is one such condition: 1 if it is true. This module reads files only. A file that is
 absent, that is not the approved file, or that is not valid stops the check.
 """
@@ -28,8 +30,9 @@ KINDS = {
     "protocol": "chispa evaluation protocol",
     "data": "chispa data baseline",
     "approved": "chispa model-check report",
+    "claims": "chispa claim register",
 }
-OPERATORS = ("equals", "at_least", "at_most", "present")
+OPERATORS = ("equals", "at_least", "at_most", "below", "present")
 SOURCES = ("model", "column", "logistic", "positional")  # Where the values of a row come from.
 LEVELLED = ("model", "positional")  # The values that are probabilities: they get a level.
 TOP = ("key", "years", "roles", "decimals", "percentage", "tolerances", "penalty")
@@ -82,7 +85,73 @@ def read_protocol(path: Path, sha256: str) -> dict:
         _need(name in found["control"], f"control: give {name}.")
     for name, task in found["tasks"].items():
         _task(name, task)
+    if "results" in found:
+        _results(found["results"])
+    if "severity" in found:
+        _severity(found["severity"])
+    if "recount" in found:
+        _recount(found["recount"])
+    if "inputs" in found:
+        _inputs(found["inputs"])
+    if "answers" in found:
+        spec = found["answers"]
+        _need("seen_until" in spec and "late_s" in spec, "answers: give seen_until and late_s.")
     return found
+
+
+def _results(spec: dict) -> None:
+    """The section of the result tables: the years, the rules of the match and the columns."""
+    _need(bool(spec.get("years")), "results: give the years.")
+    rules = ("margin_m", "day_margin", "months_before", "min_fire_ha", "size_classes_ha")
+    _need(all(name in spec.get("rules", {}) for name in rules), f"results: give the rules {rules}.")
+    for name, table in spec.get("tables", {}).items():
+        _need(
+            bool(table.get("key")) and bool(table.get("columns")), f"results: {name} needs a key."
+        )
+
+
+def _severity(spec: dict) -> None:
+    """The section of the severity (T4): the rules of the points, the classes and the tables."""
+    names = ("years", "development_year", "parts", "steps", "measured", "cover", "land", "classes")
+    names += ("measures", "outcome", "after", "percentiles", "decimals", "tolerance", "tables")
+    _need(all(name in spec for name in names), f"severity: give each of {names}.")
+    _need(spec["development_year"] in spec["years"], "severity: the development year is a year.")
+    _need(
+        set(spec["parts"]) == {*spec["steps"], "cover", "land"},
+        "severity: the parts are the steps, cover and land.",
+    )
+    for part, rule in spec["steps"].items():
+        _need({"fact", "steps", "points"} <= set(rule), f"severity: {part} needs its steps.")
+        _need(rule["steps"] == sorted(rule["steps"]), f"severity: the steps of {part} go up.")
+    _need(
+        all("input" in spec["steps"][part] for part in spec["measured"]),
+        "severity: a measured part needs its input.",
+    )
+    land = ("facts", "inside", "near", "near_km")
+    _need(all(name in spec["land"] for name in land), f"severity: the land needs {land}.")
+    for name in ("severity", "severity_rank", "severity_inputs"):
+        _need(name in spec["tables"], f"severity: give the table {name}.")
+
+
+def _recount(spec: dict) -> None:
+    """The section of the recount (T6): the rules, and the years and columns of each table."""
+    names = ("years", "development_year", "rules", "tables", "not_checked")
+    _need(all(name in spec for name in names), f"recount: give each of {names}.")
+    rules = ("min_clear", "dnbr_step", "min_ha", "dnbr_steps", "ha_steps", "parts", "labels")
+    rules += ("answers", "seen", "curve_days", "curve_min_ha", "others", "pixel_min_ha")
+    rules += ("advance_factor", "advance_deg")
+    _need(all(name in spec["rules"] for name in rules), f"recount: the rules need {rules}.")
+    for name, table in spec["tables"].items():
+        ok = {"years", "key", "columns"} <= set(table) and set(table["years"]) <= set(spec["years"])
+        _need(ok, f"recount: {name} needs its years in the years, a key and columns.")
+
+
+def _inputs(spec: dict) -> None:
+    """The section of the inputs in time (T2): the sample and the rules of each kind of input."""
+    names = ("years", "seed", "rows", "targeted", "tolerance", "day_start_s", "event", "near")
+    names += ("cover", "burned", "weather", "static")
+    _need(all(name in spec for name in names), f"inputs: give each of {names}.")
+    _need(spec["rows"] > 0 and spec["tolerance"] >= 0, "inputs: give rows and a tolerance.")
 
 
 def _task(name: str, task: dict) -> None:
@@ -117,8 +186,8 @@ def _value(value: dict, where: str) -> None:
     if source == "column":
         _need(isinstance(value.get("column"), str), f"{where}: give the column of the value.")
         _need(value.get("sign") in (1, -1), f"{where}: the sign of a column is 1 or -1.")
-    if source == "logistic":
-        _need(isinstance(value.get("inputs"), list), f"{where}: give the inputs of the baseline.")
+    if source == "logistic":  # With no inputs, the baseline reads the inputs of its model.
+        _need(isinstance(value.get("inputs", []), list), f"{where}: the inputs are a list.")
         _need(isinstance(value.get("fit"), str), f"{where}: give the name of its fit.")
     if source == "positional":
         _rules(value.get("population"), where)
@@ -157,6 +226,8 @@ def selected(rules: list[dict], pool: dict[str, np.ndarray]) -> np.ndarray:
                 found &= column == one["equals"]
             elif "at_least" in one:
                 found &= column >= one["at_least"]
+            elif "below" in one:
+                found &= column < one["below"]
             else:
                 found &= column <= one["at_most"]
     return found

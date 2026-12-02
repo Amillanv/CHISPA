@@ -17,6 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
+from chispa.trust import model_wide
 from chispa.trust.independent import logistic, scores
 from chispa.trust.model_case import Case, not_checked, result
 from chispa.trust.model_protocol import EXACT, LEVELLED, NUMERICAL, outcome
@@ -40,6 +41,10 @@ def second_scores(case: Case) -> tuple[list[dict], dict[str, str], list[str]]:
         for value, spec in model["values"].items():
             of_value[value], problems = _years(case, (label, value), model, spec)
             failures += problems
+        if "table" in case.task:  # A table with one row for each model and year.
+            table += model_wide.rows(case, label, model, of_value)
+            kinds[label] = None
+            continue
         rows, kinds[label] = _rows(case, label, model, of_value)
         table += rows
     return table, kinds, failures
@@ -48,7 +53,9 @@ def second_scores(case: Case) -> tuple[list[dict], dict[str, str], list[str]]:
 def _years(case: Case, name: tuple, model: dict, spec: dict) -> tuple[dict, list[str]]:
     found, failures, yes_of = {}, [], outcome(model["outcome"], case.pool)
     for year in case.years:
-        learn = case.rows(model["learn"], case.training_years(year))
+        # The rows of the constant of the Brier skill score: the training rows of the model, or
+        # those that the protocol gives (`constant`).
+        learn = case.rows(model.get("constant", model["learn"]), case.training_years(year))
         constant = float(yes_of[learn].mean()) if learn.any() else None
         mask, values = _values(case, name, model, spec, year)
         if spec["source"] == "column":
@@ -58,6 +65,8 @@ def _years(case: Case, name: tuple, model: dict, spec: dict) -> tuple[dict, list
             values = column
         yes = yes_of[mask] if len(values) == int(mask.sum()) else np.full(len(values), np.nan)
         found[year] = _measures(values, yes, constant, spec["source"] in LEVELLED)
+        if "table" in case.task and spec["source"] == "model":
+            found[year]["average_precision"] = scores.average_precision(values, yes)
         for count, rules in model.get("counts", {}).items():
             found[year][count] = int(case.rows(rules, [year]).sum())
     return found, failures
@@ -171,7 +180,10 @@ def _kind(spec: dict | None, of_value: dict, together: dict, fit: list[int]) -> 
 
 
 def tables(case: Case, rows: list[dict], folder: Path) -> dict:
-    """M6. Compare each row of the second scores with the row of the table `scores`."""
+    """M6. Compare each row of the second scores with the row of the table `scores`, or of the
+    table of the task (`model_wide.py`)."""
+    if "table" in case.task:
+        return model_wide.compare(case, rows, folder)
     wanted = {tuple(row[name] for name in TABLE_KEY): row for row in rows}
     (found, failures), numerical = _table_rows(case, folder), 0
     for key in sorted(set(wanted) - set(found)):
@@ -225,7 +237,10 @@ def references(case: Case, rows: list[dict]) -> dict:
     """M8. Each value of the protocol has its scores. Trees get a reference model: a second
     logistic regression on the same inputs, with its mean AUC beside that of the model."""
     failures, notes, fit = [], [], case.protocol["years"]["fit"]
-    scored = {(row["model"], row["value"]) for row in rows if row["rows"]}
+    if "table" in case.task:
+        scored = model_wide.scored(case, rows)
+    else:
+        scored = {(row["model"], row["value"]) for row in rows if row["rows"]}
     for label, model in case.task["models"].items():
         failures += [
             f"{label}: no scores of {value}"
@@ -245,7 +260,7 @@ def _reference(case: Case, label: str, model: dict, year: int) -> float | None:
     learn = case.rows(model["learn"], case.training_years(year))
     second = case.second_fit(inputs, learn, yes)
     scored = case.rows(model["scored"], [year])
-    return scores.auc(logistic.probability(second, case.matrix(inputs, scored)), yes[scored])
+    return scores.auc(logistic.probability(second, case.matrix(inputs, scored, learn)), yes[scored])
 
 
 def control(case: Case, number: int, tests: int) -> dict:

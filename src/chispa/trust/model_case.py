@@ -47,18 +47,24 @@ class Case:
     @cached_property
     def at(self) -> dict:
         """Return the position of each key in the pool."""
-        return rows.index(self.pool)
+        return rows.index(self.pool, self.protocol["key"])
 
     def second_fit(self, names: list[str], mask: np.ndarray, yes: np.ndarray) -> dict:
         """Return a second logistic regression of some training rows, with the rules of the
         frozen protocol: the penalty, the largest number of steps and the stop rule."""
         rules = self.protocol["second_fit"]
-        inputs, penalty = self.matrix(names, mask), self.protocol["penalty"]
+        inputs, penalty = self.matrix(names, mask, mask), self.protocol["penalty"]
         return logistic.fit(inputs, yes[mask], penalty, rules["steps"], rules["stop"])
 
-    def matrix(self, names: list[str], mask: np.ndarray) -> np.ndarray:
-        """Return the inputs of some rows: one column for each name."""
-        return np.column_stack([self.pool[name][mask] for name in names])
+    def matrix(self, names: list[str], mask: np.ndarray, training: object = None) -> np.ndarray:
+        """Return the inputs of some rows: one column for each name. With `training` (a mask) and
+        a task that permits a missing input, a missing input gets the mean of the training rows:
+        the regression of the growth forecast does this (`forecast_run._models`)."""
+        found = np.column_stack([self.pool[name][mask] for name in names])
+        if training is None or self.task.get("missing_inputs") != "permitted":
+            return found
+        mean = np.nanmean(np.column_stack([self.pool[name][training] for name in names]), axis=0)
+        return np.where(np.isnan(found), mean, found)
 
     def predicted(self, name: tuple, year: int, mask: np.ndarray) -> np.ndarray:
         """Return the values of the evidence for the rows of a mask, in pool sequence. A row
@@ -67,10 +73,12 @@ class Case:
         if found is None:
             return np.full(int(mask.sum()), np.nan)
         keep = found["year"] == year
-        fields = (found["year"][keep], found["alert"][keep], found["moment_h"][keep])
-        found_keys = zip(*(one.tolist() for one in fields), strict=True)
-        of_key = dict(zip(found_keys, found["prediction"][keep], strict=True))
-        return np.array([of_key.get(key, np.nan) for key in rows.keys(self.pool, mask)])
+        of_key = dict(zip(found["keys"][keep].tolist(), found["prediction"][keep], strict=True))
+        return np.array([of_key.get(key, np.nan) for key in self.keys(mask)])
+
+    def keys(self, mask: np.ndarray) -> list[tuple]:
+        """Return the key of each row of a mask: the key columns of the protocol, as text."""
+        return rows.keys(self.pool, mask, self.protocol["key"])
 
 
 def result(failures: list[str], notes: list[str] = (), agreement: str | None = None) -> dict:

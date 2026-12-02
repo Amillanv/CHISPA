@@ -7,13 +7,14 @@ import argparse
 import os
 from datetime import UTC, datetime
 from functools import partial
+from pathlib import Path
 
 from dotenv import load_dotenv
 
 from chispa import config, engine
 from chispa.evaluation import evidence, live_scores, scores
-from chispa.evaluation.checks import checks
-from chispa.evaluation.forecast import forecast_checks, forecast_weather
+from chispa.evaluation.checks import checks, severity_evidence
+from chispa.evaluation.forecast import forecast_checks, forecast_evidence, forecast_weather
 from chispa.evaluation.report import write_summary, write_tables
 from chispa.evaluation.run import evaluate
 from chispa.fusion.build import build_store
@@ -103,6 +104,8 @@ def add_result_commands(commands: argparse._SubParsersAction) -> None:
         if name == "images":
             look = "1: the first look. 2: the same events again and boxes with no fire."
             check.add_argument("--look", type=int, choices=(1, 2), default=1, help=look)
+        if name == "severity":
+            check.add_argument("--evidence", type=Path, help="Write the rows of the alerts here.")
     for name, text in scores.COMMANDS.items():
         one = commands.add_parser(name, help=text)
         if name == "scores":
@@ -110,6 +113,9 @@ def add_result_commands(commands: argparse._SubParsersAction) -> None:
     commands.add_parser("score", help="Score the saved live answers against what came.")
     forecast = commands.add_parser("forecast", help="Make the growth forecast of the fronts.")
     forecast.add_argument("--test-run", action="store_true", help="Also score the test years.")
+    forecast.add_argument("--evidence", type=Path, help="Write the evidence of the forecast here.")
+    control = "With --evidence: give the answers a random sequence first (a negative control)."
+    forecast.add_argument("--control", type=int, metavar="SEED", help=control)
     runs = forecast.add_mutually_exclusive_group()
     for name, text in forecast_checks.ACTIONS.items():
         runs.add_argument(f"--{name}", dest="action", action="store_const", const=name, help=text)
@@ -137,6 +143,8 @@ def run(chosen: argparse.Namespace) -> None:
         (checks.run_event_curves if chosen.events else checks.run_curve)(chosen.year, project)
     elif command == "images":
         checks.run_images(chosen.year, project, chosen.look)
+    elif command == "severity" and chosen.evidence is not None:
+        print(severity_evidence.run(chosen.year, chosen.evidence))
     elif command in CHECKS:
         checks.run_table(command, chosen.year)
     elif command in scores.COMMANDS:
@@ -144,7 +152,7 @@ def run(chosen: argparse.Namespace) -> None:
     elif command == "score":
         print(live_scores.run(config.ANSWERS_DIR, config.POOL_DIR, config.RESULTS_DIR))
     elif command == "forecast":
-        forecast_checks.run(chosen.action, chosen.test_run)
+        run_forecast(chosen)
     elif command == "poll":
         run_poll(chosen.since)
     elif command == "update":
@@ -154,6 +162,16 @@ def run(chosen: argparse.Namespace) -> None:
         run_watch()
     else:
         server.serve(chosen.port)
+
+
+def run_forecast(chosen: argparse.Namespace) -> None:
+    """Run a command of the growth forecast, or write its evidence."""
+    if chosen.evidence is not None:
+        print(forecast_evidence.run(chosen.evidence, chosen.control))
+    elif chosen.control is not None:
+        raise SystemExit("--control is for --evidence only.")
+    else:
+        forecast_checks.run(chosen.action, chosen.test_run)
 
 
 def run_scores(chosen: argparse.Namespace) -> None:

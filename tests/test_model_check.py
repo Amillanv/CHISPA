@@ -11,7 +11,7 @@ from chispa import cli
 from chispa.parts import fit as models
 from chispa.trust import model_commands
 from chispa.trust.independent import logistic, scores
-from chispa.trust.model_protocol import NOT_APPLICABLE, PASS, ProtocolError, read_protocol
+from chispa.trust.model_protocol import NOT_APPLICABLE, PASS, ProtocolError, read_protocol, selected
 from tests import model_cases as cases
 
 
@@ -24,6 +24,14 @@ def test_the_second_scores_on_paper():
     assert scores.brier_skill(np.array([0.2]), np.array([1]), 1.0) is None
     assert scores.observed_to_expected(np.array([0.25, 0.25]), np.array([1, 0])) == 2.0
     assert list(scores.mid_ranks(np.array([5.0, 1.0, 5.0, 3.0]))) == [3.5, 1.0, 3.5, 2.0]
+
+
+def test_the_average_precision_on_paper():
+    # In sequence: 0.9 (yes), then 0.5 two times (one yes), then 0.1 (no). Two steps gain recall:
+    # 1/2 at the precision 1/1, and 1/2 at the precision 2/3 (the equal values are one step).
+    found = scores.average_precision(np.array([0.5, 0.9, 0.1, 0.5]), np.array([1, 1, 0, 0]))
+    assert found == pytest.approx(0.5 * 1 + 0.5 * 2 / 3)
+    assert scores.average_precision(np.array([0.2, 0.3]), np.array([0, 0])) is None
 
 
 def test_the_conditions_of_a_percentage_on_paper():
@@ -134,3 +142,22 @@ def test_a_protocol_that_is_changed_or_not_valid_stops_the_check(tmp_path):
     del body["control"]["null_seed"]
     with pytest.raises(ProtocolError, match="null_seed"):
         read_protocol(path, cases.write_json(path, body))
+
+
+def test_the_conditions_of_a_rule_of_rows_on_paper():
+    pool = {"year": np.array([1.0, 1.0, 1.0, 1.0]), "hours": np.array([-2.0, 0.0, 3.0, np.nan])}
+    assert list(selected([{"column": "hours", "below": 0}], pool)) == [True, False, False, False]
+    assert list(selected([{"column": "hours", "at_least": 0}], pool)) == [False, True, True, False]
+    assert list(selected([{"column": "hours", "at_most": 0}], pool)) == [True, True, False, False]
+    assert list(selected([{"column": "hours", "present": False}], pool)) == [False] * 3 + [True]
+
+
+def test_a_protocol_file_with_the_condition_below_selects_the_rows(tmp_path):
+    body = cases.protocol()
+    rule = {"column": "hours", "below": 0}
+    body["tasks"]["ember"]["models"]["30 minutes"]["learn"] = [rule]
+    path = tmp_path / "protocol.json"
+    found = read_protocol(path, cases.write_json(path, body))
+    parsed = found["tasks"]["ember"]["models"]["30 minutes"]["learn"]
+    pool = {"year": np.ones(4), "hours": np.array([-2.0, 0.0, 3.0, np.nan])}
+    assert list(selected(parsed, pool)) == [True, False, False, False]
