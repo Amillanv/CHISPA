@@ -26,6 +26,14 @@ def test_the_second_scores_on_paper():
     assert list(scores.mid_ranks(np.array([5.0, 1.0, 5.0, 3.0]))) == [3.5, 1.0, 3.5, 2.0]
 
 
+def test_the_average_precision_on_paper():
+    # In sequence: 0.9 (yes), then 0.5 two times (one yes), then 0.1 (no). Two steps gain recall:
+    # 1/2 at the precision 1/1, and 1/2 at the precision 2/3 (the equal values are one step).
+    found = scores.average_precision(np.array([0.5, 0.9, 0.1, 0.5]), np.array([1, 1, 0, 0]))
+    assert found == pytest.approx(0.5 * 1 + 0.5 * 2 / 3)
+    assert scores.average_precision(np.array([0.2, 0.3]), np.array([0, 0])) is None
+
+
 def test_the_conditions_of_a_percentage_on_paper():
     limits = {"together": [0.8, 1.25], "year": [0.5, 2.0]}
     assert scores.is_percentage([0.9, 1.1], 1.0, [0.1, 0.2], limits)

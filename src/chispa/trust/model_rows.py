@@ -20,7 +20,7 @@ import numpy as np
 from chispa.trust.model_protocol import ProtocolError
 from chispa.trust.raw_manifest import read_bytes
 
-Key = tuple[int, int, str]
+Key = tuple[str, ...]  # The values of the key columns of the protocol, as text.
 
 
 def read_pool(folder: Path, years: list[int]) -> tuple[dict[str, np.ndarray], dict[str, str]]:
@@ -47,21 +47,38 @@ def read_pool(folder: Path, years: list[int]) -> tuple[dict[str, np.ndarray], di
     return pool, identities
 
 
-def keys(pool: dict[str, np.ndarray], rows: np.ndarray) -> list[Key]:
-    """Return the key of some rows (a mask or the positions)."""
-    years, alerts, moments = (pool[name][rows] for name in ("year", "alert", "moment_h"))
-    return [(int(y), int(a), f"{m:g}") for y, a, m in zip(years, alerts, moments, strict=True)]
+def text(value: float) -> str:
+    """Return a key value as text: a whole number with no decimals, else each decimal."""
+    return str(int(value)) if float(value).is_integer() else repr(float(value))
+
+
+def keys(pool: dict[str, np.ndarray], rows: np.ndarray, names: list[str]) -> list[Key]:
+    """Return the key of some rows (a mask or the positions): one text for each key column."""
+    columns = [pool[name][rows] for name in names]
+    return [tuple(text(value) for value in values) for values in zip(*columns, strict=True)]
+
+
+def order(key: Key) -> tuple:
+    """Return the sequence of a key: by number for each value that is a number, else by text."""
+    found = []
+    for value in key:
+        try:
+            found.append((0, float(value), ""))
+        except ValueError:
+            found.append((1, 0.0, value))
+    return tuple(found)
 
 
 def digest(found: list[Key]) -> str:
-    """Return the SHA-256 of some keys: one line `year,alert,moment` each, in key sequence."""
-    lines = "".join(f"{year},{alert},{moment}\n" for year, alert, moment in sorted(found))
+    """Return the SHA-256 of some keys: one line of the key values with commas each, in key
+    sequence (`order`)."""
+    lines = "".join(",".join(key) + "\n" for key in sorted(found, key=order))
     return hashlib.sha256(lines.encode()).hexdigest()
 
 
-def index(pool: dict[str, np.ndarray]) -> dict[Key, int]:
+def index(pool: dict[str, np.ndarray], names: list[str]) -> dict[Key, int]:
     """Return the position of each key in the pool."""
-    return {key: at for at, key in enumerate(keys(pool, np.arange(len(pool["year"]))))}
+    return {key: at for at, key in enumerate(keys(pool, np.arange(len(pool["year"])), names))}
 
 
 def of_years(pool: dict[str, np.ndarray], years: list[int]) -> np.ndarray:
@@ -69,17 +86,16 @@ def of_years(pool: dict[str, np.ndarray], years: list[int]) -> np.ndarray:
     return np.isin(pool["year"], years)
 
 
-def controlled(pool: dict[str, np.ndarray], seed: int, columns: list[str]) -> dict:
-    """Return the pool with some columns in the seeded random sequence of a negative control:
-    in each year (ascending) and each moment (ascending as text), row i of the group gets the
-    values of row order[i], with order from one random permutation of the group."""
+def controlled(pool: dict, seed: int, columns: list[str], groups: list[str]) -> dict:
+    """Return the pool with some columns in the seeded random sequence of a negative control: in
+    each group of the values of `groups` (in key sequence), row i of the group gets the values of
+    row order[i], with order from one random permutation of the group."""
     generator = np.random.default_rng(seed)
     found = {name: np.array(column) for name, column in pool.items()}
-    moments = np.array([f"{one:g}" for one in pool["moment_h"]])
-    for year in sorted({int(one) for one in pool["year"]}):
-        for moment in sorted(set(moments[pool["year"] == year])):
-            at = np.flatnonzero((pool["year"] == year) & (moments == moment))
-            order = generator.permutation(len(at))
-            for name in columns:
-                found[name][at] = pool[name][at[order]]
+    of_row = keys(pool, np.arange(len(pool["year"])), groups)
+    for group in sorted(set(of_row), key=order):
+        at = np.array([i for i, one in enumerate(of_row) if one == group])
+        permutation = generator.permutation(len(at))
+        for name in columns:
+            found[name][at] = pool[name][at[permutation]]
     return found

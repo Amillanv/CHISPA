@@ -107,7 +107,9 @@ def check(chosen: argparse.Namespace) -> dict:
         if head["control"] != protocol["control"]["seed"]:
             seed = protocol["control"]["seed"]
             raise ProtocolError(f"The control used the seed {head['control']}, not {seed}.")
-        pool = model_rows.controlled(pool, head["control"], protocol["control"]["columns"])
+        spec = protocol["control"]
+        groups = spec.get("groups", ["year", "moment_h"])
+        pool = model_rows.controlled(pool, head["control"], spec["columns"], groups)
     names = [chosen.candidate] if chosen.candidate else sorted(protocol["tasks"])
     if chosen.candidate and chosen.candidate not in protocol["tasks"]:
         raise ProtocolError(f"The protocol has no task {chosen.candidate}: a task needs one first.")
@@ -205,7 +207,7 @@ def performance(tasks: dict, approved: dict | None) -> list[dict]:
         before = {
             _row_key(row): row for row in approved.get("tasks", {}).get(name, {}).get("scores", [])
         }
-        for row in task["scores"]:
+        for row in (one for one in task["scores"] if "part" in one):
             old = before.get(_row_key(row))
             if old is not None and old.get("auc") != row["auc"]:
                 found.append(

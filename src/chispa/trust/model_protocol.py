@@ -136,8 +136,8 @@ def _value(value: dict, where: str) -> None:
     if source == "column":
         _need(isinstance(value.get("column"), str), f"{where}: give the column of the value.")
         _need(value.get("sign") in (1, -1), f"{where}: the sign of a column is 1 or -1.")
-    if source == "logistic":
-        _need(isinstance(value.get("inputs"), list), f"{where}: give the inputs of the baseline.")
+    if source == "logistic":  # With no inputs, the baseline reads the inputs of its model.
+        _need(isinstance(value.get("inputs", []), list), f"{where}: the inputs are a list.")
         _need(isinstance(value.get("fit"), str), f"{where}: give the name of its fit.")
     if source == "positional":
         _rules(value.get("population"), where)

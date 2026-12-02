@@ -42,7 +42,7 @@ def second_cells(report: dict, protocol: dict) -> dict:
     task, and the second rows of the result tables."""
     found, last = {}, protocol["years"]["fit"][-1]
     for task in report["tasks"].values():
-        for row in task["scores"]:
+        for row in (one for one in task["scores"] if "part" in one):  # The table `scores` only.
             table = f"{row['year'] if row['year'].isdigit() else last}/scores.csv"
             key = tuple(
                 sorted((name, str(row[name])) for name in ("part", "model", "year", "value"))

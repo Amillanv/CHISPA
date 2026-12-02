@@ -22,8 +22,8 @@ from chispa.trust.model_protocol import ProtocolError
 from chispa.trust.raw_manifest import read_bytes
 
 KIND = "chispa model evidence"
-COLUMNS = ["task", "model", "value", "role", "year", "alert", "moment_h", "position"]
-COLUMNS += ["prediction", "outcome"]
+# The columns of the predictions: these four, the key columns of the evidence, and the last three.
+HEAD, TAIL = ["task", "model", "value", "role"], ["position", "prediction", "outcome"]
 # The items of the contract of a task (`docs/method.md` 11.47), with the field that holds each.
 CONTRACT = {
     "identity and model file": "artifact",
@@ -51,32 +51,34 @@ def read_evidence(folder: Path) -> tuple[dict, dict[tuple, dict], dict[str, str]
         "evidence.json": hashlib.sha256(head_bytes).hexdigest(),
         "predictions.csv": hashlib.sha256(rows_bytes).hexdigest(),
     }
-    return head, values_of(rows_bytes), identities
+    return head, values_of(rows_bytes, head.get("key", [])), identities
 
 
-def values_of(data: bytes) -> dict[tuple, dict]:
-    """Return the rows of the predictions, grouped by (task, model, value), as arrays. An absent
-    alert or place is -1."""
+def values_of(data: bytes, key: list[str]) -> dict[tuple, dict]:
+    """Return the rows of the predictions, grouped by (task, model, value), as arrays. The key
+    columns must be those of the evidence head, with the year first."""
     rows = list(csv.reader(io.StringIO(data.decode())))
-    if not rows or rows[0] != COLUMNS:
-        raise ProtocolError(f"The predictions must have the columns {COLUMNS}.")
+    if not rows or rows[0] != [*HEAD, *key, *TAIL] or key[:1] != ["year"]:
+        raise ProtocolError(f"The predictions must have the columns {[*HEAD, *key, *TAIL]}.")
     groups: dict[tuple, list[list[str]]] = {}
     for row in rows[1:]:
         groups.setdefault(tuple(row[:3]), []).append(row[3:])
-    return {name: _arrays(found) for name, found in groups.items()}
+    return {name: _arrays(found, len(key)) for name, found in groups.items()}
 
 
-def _arrays(rows: list[list[str]]) -> dict[str, np.ndarray]:
+def _arrays(rows: list[list[str]], width: int) -> dict[str, np.ndarray]:
+    """Return the arrays of one group. `keys` has the key of each row as a tuple of texts (a row
+    with a place only has empty texts after the year); an absent place is -1."""
     columns = list(zip(*rows, strict=True))
-    whole = [np.array([int(one) if one else -1 for one in columns[at]]) for at in (1, 2, 4)]
+    keys = np.empty(len(rows), dtype=object)
+    keys[:] = list(zip(*columns[1 : 1 + width], strict=True))
     return {
         "role": np.array(columns[0]),
-        "year": whole[0],
-        "alert": whole[1],
-        "moment_h": np.array(columns[3]),
-        "position": whole[2],
-        "prediction": np.array(columns[5], dtype=float),
-        "outcome": np.array(columns[6], dtype=float),
+        "year": np.array([int(one) for one in columns[1]]),
+        "keys": keys,
+        "position": np.array([int(one) if one else -1 for one in columns[1 + width]]),
+        "prediction": np.array(columns[2 + width], dtype=float),
+        "outcome": np.array(columns[3 + width], dtype=float),
     }
 
 

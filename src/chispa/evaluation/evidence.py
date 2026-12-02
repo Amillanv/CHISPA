@@ -119,17 +119,21 @@ def recorded(part: object) -> tuple[SimpleNamespace, dict[int, dict]]:
 
 
 @contextmanager
-def watched(calls: list[dict]) -> Iterator[None]:
+def watched(calls: list[dict], made: list | None = None) -> Iterator[None]:
     """Record what each model fit reads: the inputs and the outcomes of each call of
-    `fit.logistic` and `fit.trees`. A part calls them through the module `fit`, thus the record
-    needs no change of a part (the parts are what the check tests). The two functions of the
-    module are put back after the one fit: it is the one change of module state in a run."""
+    `fit.logistic` and `fit.trees`, and in `made` what each call returns. A part calls them
+    through the module `fit`, thus the record needs no change of a part (the parts are what the
+    check tests). The two functions of the module are put back after the one fit: it is the one
+    change of module state in a run."""
     first = {"logistic": models.logistic, "trees": models.trees}
 
     def wrap(kind: str, function: Callable) -> Callable:
         def call(inputs: np.ndarray, yes: np.ndarray, *more: object) -> object:
             calls.append(fit_digest(kind, inputs, yes))
-            return function(inputs, yes, *more)
+            found = function(inputs, yes, *more)
+            if made is not None:
+                made.append((kind, found))
+            return found
 
         return call
 

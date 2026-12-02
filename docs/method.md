@@ -3370,6 +3370,15 @@ from the pool, and the values of a model again from its parameters and from the 
   no cell in the register is NOT CHECKED.
 - A rule of rows of a protocol can also say `below` (strictly less), and `present: false` selects a row with no
   value.
+- The key columns of the rows come from the protocol (`key`), and so do the groups of the control. Thus a task
+  with a different unit has its own protocol and its own pool, with no change of the check. The growth forecast is
+  such a task: `chispa forecast --evidence DIR [--control SEED]` writes its rows as a pool of fronts (key year,
+  question, hours and row of the case), the fit of each fold and the values of the trees, the regression, the
+  persistence and the wind. Its protocol gives the table `forecast.csv` (one row for each question, window and size of
+  front, with a column for each measure), the rows of the base rate of the Brier skill score (the training rows of the
+  same size), and `missing_inputs: permitted`: the trees read a missing input, and the second fit of the regression
+  fills it with the mean of the training rows, as the code does. The average precision has a second implementation:
+  equal values are one step of the curve.
 
 Readings and findings of the design (rule findings: the owner decides):
 

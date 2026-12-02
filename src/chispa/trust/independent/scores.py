@@ -36,6 +36,20 @@ def auc(values: np.ndarray, yes: np.ndarray) -> float | None:
     return float(higher / (with_outcome * without))
 
 
+def average_precision(values: np.ndarray, yes: np.ndarray) -> float | None:
+    """Return the area below the curve of precision against recall, with the units in the
+    sequence of their values (the largest first). Units with equal values are one step of the
+    curve. None if no unit has the outcome."""
+    positive = np.asarray(yes) > 0
+    if not positive.any():
+        return None
+    steps, at = np.unique(-np.asarray(values, dtype=float), return_inverse=True)
+    units = np.bincount(at, minlength=len(steps)).cumsum()
+    found = np.bincount(at, weights=positive, minlength=len(steps)).cumsum()
+    gained = np.diff(np.concatenate([[0.0], found]))
+    return float((gained * found / units).sum() / positive.sum())
+
+
 def observed_to_expected(values: np.ndarray, yes: np.ndarray) -> float | None:
     """Return the units with the outcome divided by the sum of the values."""
     expected = float(np.sum(values))

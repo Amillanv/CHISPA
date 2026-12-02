@@ -47,7 +47,7 @@ def preprocessing(case: Case, saved: dict | None, kinds: dict[str, str] | None) 
 
 
 def _scaled(case: Case, params: dict, mask: np.ndarray, where: str) -> list[str]:
-    mean, spread = logistic.scale(case.matrix(params["inputs"], mask))
+    mean, spread = logistic.scale(case.matrix(params["inputs"], mask, mask))
     tolerance = case.protocol["tolerances"]["parameter"]
     pairs = zip((*mean, *spread), (*params["mean"], *params["spread"]), strict=True)
     if all(_close(found, wanted, tolerance) for found, wanted in pairs):
@@ -109,6 +109,10 @@ def file_values(case: Case, saved: dict, model: dict, mask: np.ndarray) -> np.nd
     found = np.zeros(int(mask.sum()))
     for name in model.get("combine", [model["name"]]):
         one = saved["models"][name]
+        if hasattr(one, "predict_proba"):  # Trees saved with no fields (the growth forecast).
+            inputs = case.matrix(_inputs_of(case, name), mask)
+            found = np.maximum(found, one.predict_proba(inputs)[:, 1])
+            continue
         inputs = case.matrix(one["inputs"], mask)
         if "weights" in one:
             chance = logistic.probability(one, inputs)
@@ -118,6 +122,11 @@ def file_values(case: Case, saved: dict, model: dict, mask: np.ndarray) -> np.nd
             chance = one["trees"].predict_proba(inputs)[:, 1]
         found = np.maximum(found, chance)
     return found
+
+
+def _inputs_of(case: Case, name: str) -> list[str]:
+    """Return the inputs of the model of a name, from the evidence."""
+    return next(one["inputs"] for one in case.found["models"].values() if one["name"] == name)
 
 
 def second_fit(case: Case) -> dict:
@@ -130,8 +139,9 @@ def second_fit(case: Case) -> dict:
     for year in case.years:
         for label, model in case.task["models"].items():
             for value, spec in model["values"].items():
-                if spec["source"] not in ("model", "logistic"):
-                    continue
+                trees = spec["source"] == "model" and case.task["kind"] == "trees"
+                if spec["source"] not in ("model", "logistic") or trees:
+                    continue  # A second fit is of a logistic regression only.
                 inputs = spec.get("inputs") or case.found["models"][label]["inputs"]
                 found, evidence, yes = _refit(case, model, inputs, year, (label, value))
                 failures += _not_finite(found, evidence, f"{label}, {value}, {year}")
@@ -150,5 +160,5 @@ def _refit(case: Case, model: dict, inputs: list[str], year: int, name: tuple) -
     yes = outcome(model["outcome"], case.pool)
     second = case.second_fit(inputs, learn, yes)
     scored = case.rows(model["scored"], [year])
-    found = logistic.probability(second, case.matrix(inputs, scored))
+    found = logistic.probability(second, case.matrix(inputs, scored, learn))
     return found, case.predicted(name, year, scored), yes[scored]
