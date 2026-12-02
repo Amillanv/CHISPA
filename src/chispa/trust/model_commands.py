@@ -46,6 +46,8 @@ from chispa.trust.store_commands import RESULTS
 KIND = "chispa model-check report"
 NOT_DONE = "The check of the models cannot run."
 CONTROL = "a negative control: its outcomes are in a random sequence"
+AREAS = ("results", "severity", "recount", "inputs", "claims", "answers")  # Beside the tasks.
+SECTIONS = ("severity",)  # A part with no fit: a section of the protocol is its protocol.
 
 
 def add_command(commands: argparse._SubParsersAction) -> None:
@@ -72,6 +74,10 @@ def add_command(commands: argparse._SubParsersAction) -> None:
     check.add_argument("--claims-sha256", help="Its SHA-256.")
     check.add_argument("--documents", type=Path, help="The folder of the documents of the claims.")
     check.add_argument("--answers", type=Path, help="The folder of the saved live answers (T7).")
+    rows = "A folder of `chispa severity --evidence`: check the severity (T4)."
+    check.add_argument("--severity", type=Path, help=rows)
+    saved = "A results folder with the saved rows of the checks with images: recount them (T6)."
+    check.add_argument("--recount", type=Path, help=saved)
     check.add_argument("--json", action="store_true", help="Give the report as JSON.")
 
 
@@ -124,9 +130,13 @@ def check(chosen: argparse.Namespace) -> dict:
         case = Case(protocol, pool, values, name, head["tasks"].get(name))
         tasks[name] = task_report(case, files, approved, chosen, (number, tests))
     report = _head(protocol, head, identities, chosen) | {"tasks": tasks}
-    report["unregistered"] = sorted(set(head["registered"]) - set(protocol["tasks"]))
+    covered = {*protocol["tasks"], *(name for name in SECTIONS if name in protocol)}
+    report["unregistered"] = sorted(set(head["registered"]) - covered)
     report["performance"] = performance(tasks, approved)
     report["results"] = model_areas.results_area(protocol, chosen)
+    report["severity"] = model_areas.severity_area(protocol, chosen, data)
+    report["recount"] = model_areas.recount_area(protocol, chosen)
+    report["inputs"] = model_areas.inputs_area(protocol, chosen)
     report["claims"] = model_areas.claims_area(chosen, report, protocol)
     report["answers"] = model_areas.answers_area(protocol, chosen, report)
     return report | _outcome(report, bool(chosen.candidate))
@@ -229,9 +239,7 @@ def _outcome(report: dict, candidate: bool) -> dict:
     """Return the findings, the coverage, the exit code and its text."""
     found = []
     areas = {name: task["checks"] for name, task in report["tasks"].items()}
-    areas |= {"results": report["results"]} if report["results"] else {}
-    areas |= {"claims": report["claims"]} if report["claims"] else {}
-    areas |= {"answers": report["answers"]} if report["answers"] else {}
+    areas |= {name: report[name] for name in AREAS if report[name]}
     for name, checks in areas.items():
         for check, one in checks.items():
             found += [Finding(name, check, "fail", text) for text in one["failures"]]
@@ -272,9 +280,10 @@ def to_text(report: dict) -> str:
             agreement = f" ({one['agreement']})" if one.get("agreement") else ""
             lines.append(f"  {check} {one['outcome']}{agreement}")
             lines += [f"    {text}" for text in [*one["failures"], *one["notes"]]]
-    for year, one in report["results"].items():
-        lines.append(f"results {year}: {one['outcome']}")
-        lines += [f"    {text}" for text in [*one["failures"], *one["notes"]]]
+    for area in AREAS[:4]:  # The areas with one outcome for each year.
+        for year, one in report[area].items():
+            lines.append(f"{area} {year}: {one['outcome']}")
+            lines += [f"    {text}" for text in [*one["failures"], *one["notes"]]]
     lines.append("Coverage: " + ", ".join(f"{n} {o}" for o, n in report["coverage"].items()))
     lines += [f"Performance against the approved: {len(report['performance'])} AUC values differ"]
     lines.append(f"Findings: {len(report['findings'])}")

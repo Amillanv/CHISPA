@@ -3326,6 +3326,9 @@ from the pool, and the values of a model again from its parameters and from the 
 | M7 Second fit | Each logistic regression of each fold, fitted again by a second implementation. | A value outside the tolerance, or not finite |
 | M8 References and control | Each baseline has its scores, and trees get a reference logistic regression. In a control run: the AUC of each model in each fit year against the exact null of that year. | No score of a baseline; in a control, a p-value below alpha divided by the number of tests |
 | Result tables | With `--store` (a copy with `fires/` and `raw/` beside it): the tables `configurations`, `events`, `merge_gain` and `fire_events` of the years of the protocol, made again with a second match rule (11.4). | A cell of a column of the protocol that differs |
+| Severity | With `--severity` (the rows of `chispa severity --evidence`): the points of each alert again from its facts (11.14), and the tables `severity`, `severity_rank` and `severity_inputs` again from the second points. | A point or a cell that differs; a step that is not its percentile of the development year |
+| Recount | With `--recount` (a results folder): the tables of the checks with Sentinel-2 images or a person (11.10, 11.17, 11.19, 11.20), counted again from the rows saved beside each table. | A cell that differs |
+| Inputs in time | With `--store`: 200 seeded pool rows of each year and up to 20 rows of each targeted kind (a time boundary of a rule, or a missing value). Each input again from the store, the maps and the weather, with the time rules of the protocol (7.4 rule 3, 11.15, 11.22). | An input that differs; a static input out of its range |
 | M9 Claims | Each claim of an approved register: its sentence is in the document, and each number is the table cell and the second value of this run, at the decimals of the document. | A cell or a second value that gives another number; a sentence that is not in the document |
 
 - The outcomes are PASS, FAIL, NOT CHECKED and NOT APPLICABLE. An agreement is EXACT, or NUMERICAL: in a tolerance of
@@ -3379,6 +3382,22 @@ from the pool, and the values of a model again from its parameters and from the 
   same size), and `missing_inputs: permitted`: the trees read a missing input, and the second fit of the regression
   fills it with the mean of the training rows, as the code does. The average precision has a second implementation:
   equal values are one step of the curve.
+- The severity has no fit, thus M2 to M8 do not apply to it. `chispa severity --year Y --evidence DIR` writes one
+  row for each alert at the evaluation time: its facts, the points of each part, the severity of the code and the
+  outcome. The section `severity` of the protocol gives the rules of the points, the classes, the measures and the
+  columns. The facts and the outcome get reproduction only. The store of the rows must be the store of the data
+  baseline.
+- A number of a claim that is the sum of some rows gives the key values of each row (`keys` in the register), and
+  a sum of some columns of a row gives each column (`columns`).
+- The inputs in time read the event of an alert at its moment from the store: the issued ids that the merges at or
+  before the moment join, and their detections available at or before it, in the region. The fusion itself is that
+  of the store: section 10.5 has its check. The 36 inputs with a time rule are made again; the static inputs and
+  `has_advance` get a range check only. The versions of the maps and of the weather are those on disk now, not
+  those of the moment: the check cannot see that.
+- The recount uses the rules of the section `recount` of the protocol (the values of `config.py`). It measures no
+  image again: the measures and the answers of the person are reproduction only. A table whose rows are not saved
+  in `results/` is NOT CHECKED, with its reason: `burn_curve_events` and `burn_curve_map` read `data/curves/`, which
+  each run writes again from the store.
 
 Readings and findings of the design (rule findings: the owner decides):
 
@@ -3393,6 +3412,9 @@ Readings and findings of the design (rule findings: the owner decides):
 3. Two fits that agree in the tolerance can put near values in another sequence: their AUC can then differ in the
    last decimal. M7 gives such an AUC as a fact, not as a failure. M6 compares the published AUC with the values of
    the code.
+4. The method gives no rule for a percentile: the steps of section 11.14, and the medians and the 90th percentiles of
+   the tables. The code uses the linear rule of NumPy. The second calculation uses the same function: a reading, not
+   a second implementation.
 
 Limits. The evidence comes from the code that the check tests. The check compares it with the pool, the protocol, the
 model file and a second fit. Trees get no second fit: their check is the model file, the second scores and the

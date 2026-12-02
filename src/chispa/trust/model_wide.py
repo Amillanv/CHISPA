@@ -38,6 +38,17 @@ def rows(case: Case, label: str, model: dict, of_value: dict) -> list[dict]:
     return found
 
 
+def scored(case: Case, rows: list[dict]) -> set[tuple[str, str]]:
+    """Return each (model, value) with a score: an AUC in the column of the value (M8)."""
+    columns = case.task["table"]["columns"]["auc"]
+    return {
+        (row["model"], value)
+        for row in rows
+        for value, name in columns.items()
+        if row.get(name) is not None
+    }
+
+
 def compare(case: Case, second: list[dict], folder: Path) -> dict:
     """Compare each column of each second row with the published row of the same key."""
     spec, printed = case.task["table"], case.protocol["tolerances"]["printed"]

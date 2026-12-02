@@ -74,9 +74,16 @@ def artifact_values(case: Case, saved: dict | None) -> dict:
     """M5. The values of the comparison years, from the model file, against the evidence."""
     if saved is None:
         return not_checked("M1 did not open the model file")
-    largest, failures = 0.0, []
+    largest, failures, absent = 0.0, [], set()
+    for label, model in case.task["models"].items():
+        for name in model.get("combine", [model["name"]]):
+            if saved_model(saved, name)[0] is None:
+                failures.append(f"{label}: the model file has no model {name}")
+                absent.add(label)
     for year in case.protocol["years"]["comparison"]:
         for label, model in case.task["models"].items():
+            if label in absent:
+                continue
             mask = case.rows(model["scored"], [year])
             found = file_values(case, saved, model, mask)
             evidence = case.predicted((label, "model"), year, mask)
@@ -108,12 +115,11 @@ def file_values(case: Case, saved: dict, model: dict, mask: np.ndarray) -> np.nd
     the largest value of the models that it names."""
     found = np.zeros(int(mask.sum()))
     for name in model.get("combine", [model["name"]]):
-        one = saved["models"][name]
+        one, names = saved_model(saved, name)
+        inputs = case.matrix(names, mask)
         if hasattr(one, "predict_proba"):  # Trees saved with no fields (the growth forecast).
-            inputs = case.matrix(_inputs_of(case, name), mask)
             found = np.maximum(found, one.predict_proba(inputs)[:, 1])
             continue
-        inputs = case.matrix(one["inputs"], mask)
         if "weights" in one:
             chance = logistic.probability(one, inputs)
         elif one["trees"] is None:
@@ -124,9 +130,20 @@ def file_values(case: Case, saved: dict, model: dict, mask: np.ndarray) -> np.nd
     return found
 
 
-def _inputs_of(case: Case, name: str) -> list[str]:
-    """Return the inputs of the model of a name, from the evidence."""
-    return next(one["inputs"] for one in case.found["models"].values() if one["name"] == name)
+def saved_model(saved: dict, name: str) -> tuple[object, list[str] | None]:
+    """Return a model of a model file by its name, and its inputs, or (None, None). A file of
+    trees can give its models by (question, hours) with their inputs in `names` (the growth
+    forecast): its name is then the parts joined with "_"."""
+    models = saved.get("models", {})
+    keys = [key for key in models if key == name or _joined(key) == name]
+    if len(keys) != 1:
+        return None, None
+    one = models[keys[0]]
+    return one, one.get("inputs") if isinstance(one, dict) else saved.get("names", {}).get(keys[0])
+
+
+def _joined(key: object) -> str | None:
+    return "_".join(str(part) for part in key) if isinstance(key, tuple) else None
 
 
 def second_fit(case: Case) -> dict:

@@ -47,8 +47,9 @@ def alert_rows(
     for event, observed in pairs:
         last_s[event] = max(observed, last_s.get(event, observed))
     rows = []
-    for _, _, own, chosen in at_moments(detections, merges, {"24": limit_s}):
+    for _, alert, own, chosen in at_moments(detections, merges, {"24": limit_s}):
         found = alert_inputs.alert_facts(alert_detections.of_alert(detections, chosen), layers)
+        found["alert"] = alert
         event = int(detections["event"][own[0]])
         found["severity"] = severity.score(found)[0]
         found["area_ha"] = areas.get(event, 0.0)
@@ -143,13 +144,18 @@ def rank_table(rows: list[dict]) -> list[dict]:
     return table
 
 
-def severity_tables(year: int, store_path: Path, raw_dir: Path) -> dict[str, list[dict]]:
-    """Return the tables of the severity for one fused year."""
+def year_rows(year: int, store_path: Path, raw_dir: Path) -> list[dict]:
+    """Return the facts, the severity and the outcome of each alert of one fused year."""
     detections, pairs, fires, _ = prepare(year, store_path, raw_dir)
     # The newest land cover that exists at the time of an alert is the map of the year before.
     layers = alert_layers.load_places(raw_dir, alert_layers.cover_year(year))
     merges = load_merges(sqlite3.connect(store_path), *year_times(year))
-    rows = alert_rows(detections, merges, outcomes(detections, pairs, fires), layers)
+    return alert_rows(detections, merges, outcomes(detections, pairs, fires), layers)
+
+
+def severity_tables(year: int, store_path: Path, raw_dir: Path) -> dict[str, list[dict]]:
+    """Return the tables of the severity for one fused year."""
+    rows = year_rows(year, store_path, raw_dir)
     if year == config.DEVELOPMENT_YEAR and config.SEVERITY_POWER_STEPS_MW is None:
         return {"severity_inputs": inputs_table(rows)}
     tables = {"severity": score_table(rows), "severity_rank": rank_table(rows)}

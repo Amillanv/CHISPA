@@ -8,6 +8,7 @@ and 1 for each unit with the outcome.
   Two equal values count one half.
 - Observed to expected: the units with the outcome, divided by the sum of the values.
 - Brier skill score: 1 minus the mean square error of the values, divided by that of one constant.
+- Rank correlation (method 11.14): the correlation of the mid-ranks of two sets of numbers.
 
 A negative control needs the AUC that chance gives. `null_aucs` gives it: the AUC of the same
 values against the outcomes in a seeded random sequence, many times.
@@ -34,6 +35,16 @@ def auc(values: np.ndarray, yes: np.ndarray) -> float | None:
     higher = mid_ranks(np.asarray(values, dtype=float))[positive].sum()
     higher -= with_outcome * (with_outcome + 1) / 2
     return float(higher / (with_outcome * without))
+
+
+def rank_correlation(values: np.ndarray, amounts: np.ndarray) -> float | None:
+    """Return the rank correlation of two sets of numbers (Spearman): the correlation of their
+    mid-ranks. None with fewer than two units, or if one set has one value only."""
+    first = mid_ranks(np.asarray(values, dtype=float))
+    second = mid_ranks(np.asarray(amounts, dtype=float))
+    first, second = first - first.mean(), second - second.mean()
+    spread = float(np.sqrt((first**2).sum() * (second**2).sum()))
+    return float((first * second).sum() / spread) if spread else None
 
 
 def average_precision(values: np.ndarray, yes: np.ndarray) -> float | None:

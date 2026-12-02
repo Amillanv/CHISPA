@@ -2,7 +2,9 @@
 
 A claim register is a JSON file that the owner approves with its SHA-256 (`docs/method.md` 11.47).
 Each claim names a document, a sentence of it, and for each number of the sentence its table cell:
-the table file of a year, the values of the key columns of the row, and the column. The check does a
+the table file of a year, the values of the key columns of the row, and the column. A number that
+is the sum of some rows gives the key values of each row (`keys`), and a sum of some columns of a
+row gives each column (`columns`). The check does a
 check that the sentence is in the document (with any spaces), that the number is in the sentence,
 that the cell gives the number at the decimals of the document, and that the second value of this
 run gives it too.
@@ -22,6 +24,7 @@ from chispa.trust.model_protocol import FAIL, NOT_CHECKED, PASS, read_fixed
 AGREES, DIFFERS = "AGREES", "DIFFERS"
 NOT_IN_DOCUMENT, NO_SECOND = "NOT IN THE DOCUMENT", "NO SECOND VALUE"
 LEVEL = {AGREES: PASS, DIFFERS: FAIL, NOT_IN_DOCUMENT: FAIL, NO_SECOND: NOT_CHECKED}
+NONE = object()  # A cell with no second value (a second value can be None).
 
 
 def read_register(path: Path, sha256: str) -> list[dict]:
@@ -53,17 +56,14 @@ def _claim(claim: dict, text: str, tables: tuple, second: dict) -> dict:
         if not re.search(rf"(?<![\w.]){re.escape(wanted)}(?![\w])", sentence):
             problems.append(f"the number {wanted} is not in the sentence")
             continue
-        key = (cell["table"], tuple(sorted(cell["key"].items())), cell["column"])
-        published = _cell(tables, cell)
+        published, mine = _values(cell, tables, second)
+        where = f"{cell['table']} {'+'.join(_columns(cell))}"
         if not _gives(published, wanted):
-            problems.append(
-                f"{cell['table']} {cell['column']}: the table has {published}, the claim {wanted}"
-            )
-        if key not in second:
+            problems.append(f"{where}: the table has {published}, the claim {wanted}")
+        if mine is NONE:
             without += 1
-        elif not _gives(second[key], wanted):
-            text = f"{cell['table']} {cell['column']}: the second value is {second[key]}"
-            problems.append(f"{text}, the claim {wanted}")
+        elif not _gives(mine, wanted):
+            problems.append(f"{where}: the second value is {mine}, the claim {wanted}")
     if problems:
         return _outcome(DIFFERS, problems)
     return _outcome(
@@ -83,16 +83,40 @@ def _outcome(kind: str, notes: list[str]) -> dict:
     }
 
 
-def _cell(tables: tuple, cell: dict) -> str | None:
-    """Return the text of one cell of a published table, or None if the row is absent."""
-    folder, cache = tables
-    if cell["table"] not in cache:
-        with (folder / cell["table"]).open(newline="") as file:
-            cache[cell["table"]] = list(csv.DictReader(file))
-    rows = [
-        row for row in cache[cell["table"]] if all(row.get(k) == v for k, v in cell["key"].items())
+def _values(cell: dict, tables: tuple, second: dict) -> tuple[object, object]:
+    """Return the published value and the second value of a cell, or NONE for no second value.
+    A cell with `keys` (a list of rows) or `columns` gives the sum of those cells."""
+    keys = cell["keys"] if "keys" in cell else [cell["key"]]
+    places = [
+        (cell["table"], tuple(sorted(key.items())), column)
+        for key in keys
+        for column in _columns(cell)
     ]
-    return rows[0].get(cell["column"]) if len(rows) == 1 else None
+    published = _total([_cell(tables, place) for place in places])
+    if not all(place in second for place in places):
+        return published, NONE
+    return published, _total([second[place] for place in places])
+
+
+def _columns(cell: dict) -> list[str]:
+    return cell["columns"] if "columns" in cell else [cell["column"]]
+
+
+def _total(values: list) -> object:
+    """Return the one value, or the sum of the values (None if one of them is absent)."""
+    if len(values) == 1:
+        return values[0]
+    return None if any(one in (None, "") for one in values) else sum(float(v) for v in values)
+
+
+def _cell(tables: tuple, place: tuple) -> str | None:
+    """Return the text of one cell of a published table, or None if the row is absent."""
+    (folder, cache), (table, key, column) = tables, place
+    if table not in cache:
+        with (folder / table).open(newline="") as file:
+            cache[table] = list(csv.DictReader(file))
+    rows = [row for row in cache[table] if all(row.get(k) == v for k, v in key)]
+    return rows[0].get(column) if len(rows) == 1 else None
 
 
 def _gives(value: object, wanted: str) -> bool:

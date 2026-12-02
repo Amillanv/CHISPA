@@ -103,11 +103,14 @@ def _chosen(detections: dict) -> dict[str, np.ndarray]:
     return found
 
 
-def _share(part: float, total: float, decimals: int) -> float | None:
+def share(part: float, total: float, decimals: int) -> float | None:
+    """Return part divided by total at the decimals, or None if the total is zero."""
     return round(float(part) / float(total), decimals) if total else None
 
 
-def _percentile(values: np.ndarray, percent: int, decimals: int) -> float | None:
+def percentile(values: np.ndarray, percent: int, decimals: int) -> float | None:
+    """Return a percentile at the decimals, or None with no value. The method gives no rule
+    for a percentile: this is the reading of the code, the linear rule of NumPy (method 11.47)."""
     return round(float(np.percentile(values, percent)), decimals) if len(values) else None
 
 
@@ -122,10 +125,10 @@ def _measure(name: str, chosen: np.ndarray, data: tuple) -> dict:
     timed = found & fires["isolated"]
     row = {"configuration": name, "detections": int(chosen.sum())}
     row |= {"unmatched_detections": int((chosen & ~matched).sum())}
-    row["unmatched_share"] = _share(row["unmatched_detections"], row["detections"], places["share"])
+    row["unmatched_share"] = share(row["unmatched_detections"], row["detections"], places["share"])
     row |= {"fires": int(counted.sum()), "fires_found": int(found.sum())}
-    row["fire_recall"] = _share(found.sum(), counted.sum(), places["share"])
-    row["area_recall"] = _share(
+    row["fire_recall"] = share(found.sum(), counted.sum(), places["share"])
+    row["area_recall"] = share(
         fires["area_ha"][found].sum(), fires["area_ha"][counted].sum(), places["share"]
     )
     row["delay_fires"] = int(timed.sum())
@@ -133,8 +136,8 @@ def _measure(name: str, chosen: np.ndarray, data: tuple) -> dict:
     for time in ("observed", "available"):
         first = match.first_times(pairs, everything, detections[time], count)[timed]
         delay = (match.first_times(pairs, chosen, detections[time], count)[timed] - first) / 3600
-        row[f"delay_{time}_h_median"] = _percentile(delay, 50, places["percentile"])
-        row[f"delay_{time}_h_p90"] = _percentile(delay, 90, places["percentile"])
+        row[f"delay_{time}_h_median"] = percentile(delay, 50, places["percentile"])
+        row[f"delay_{time}_h_p90"] = percentile(delay, 90, places["percentile"])
     return row
 
 
@@ -170,7 +173,7 @@ def _gain(detections: dict, pairs: tuple, fires: dict, rules: dict) -> list[dict
             row["fires_found_family"] = int((in_class & np.isfinite(alone)).sum())
             row["fires_gained"] = int((in_class & np.isfinite(merged) & ~np.isfinite(alone)).sum())
             row["delay_fires"], row["fires_later"] = int(timed.sum()), int((later > 0).sum())
-            row["later_h_median"] = _percentile(
+            row["later_h_median"] = percentile(
                 later[later > 0], 50, rules["decimals"]["percentile"]
             )
             rows.append(row)

@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 
 import numpy as np
 
+from chispa.trust import model_fits
 from chispa.trust import model_rows as rows
 from chispa.trust.independent import scores
 from chispa.trust.model_case import Case, fit_digest, result
@@ -49,16 +50,16 @@ def inputs(case: Case, saved: dict | None) -> dict:
 
 
 def _all_inputs(case: Case, label: str, model: dict, saved: dict | None) -> set[str]:
-    """Return each input that a model of the task reads: in each fold, in each fitted baseline
-    and in the model file."""
+    """Return each input that a model of the task reads: in each fold, in each fitted baseline of
+    its values and in the model file."""
     names = set(case.found["models"][label]["inputs"])
+    fitted = [spec["fit"] for spec in model["values"].values() if "fit" in spec]
     for fits in case.found["fits"].values():
         names |= set(fits["models"].get(model["name"], {}).get("inputs", []))
-        for baseline in fits.get("baselines", {}).values():
-            names |= set(baseline.get("inputs", []))
+        for name in fitted:
+            names |= set(fits.get("baselines", {}).get(name, {}).get("inputs", []))
     for name in model.get("combine", [model["name"]]) if saved else []:
-        one = saved.get("models", {}).get(name, {})
-        names |= set(one.get("inputs", [])) if isinstance(one, dict) else set()
+        names |= set(model_fits.saved_model(saved, name)[1] or [])
     return names
 
 

@@ -13,7 +13,7 @@ from dotenv import load_dotenv
 
 from chispa import config, engine
 from chispa.evaluation import evidence, live_scores, scores
-from chispa.evaluation.checks import checks
+from chispa.evaluation.checks import checks, severity_evidence
 from chispa.evaluation.forecast import forecast_checks, forecast_evidence, forecast_weather
 from chispa.evaluation.report import write_summary, write_tables
 from chispa.evaluation.run import evaluate
@@ -104,6 +104,8 @@ def add_result_commands(commands: argparse._SubParsersAction) -> None:
         if name == "images":
             look = "1: the first look. 2: the same events again and boxes with no fire."
             check.add_argument("--look", type=int, choices=(1, 2), default=1, help=look)
+        if name == "severity":
+            check.add_argument("--evidence", type=Path, help="Write the rows of the alerts here.")
     for name, text in scores.COMMANDS.items():
         one = commands.add_parser(name, help=text)
         if name == "scores":
@@ -141,6 +143,8 @@ def run(chosen: argparse.Namespace) -> None:
         (checks.run_event_curves if chosen.events else checks.run_curve)(chosen.year, project)
     elif command == "images":
         checks.run_images(chosen.year, project, chosen.look)
+    elif command == "severity" and chosen.evidence is not None:
+        print(severity_evidence.run(chosen.year, chosen.evidence))
     elif command in CHECKS:
         checks.run_table(command, chosen.year)
     elif command in scores.COMMANDS:

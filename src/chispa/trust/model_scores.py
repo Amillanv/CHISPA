@@ -237,7 +237,10 @@ def references(case: Case, rows: list[dict]) -> dict:
     """M8. Each value of the protocol has its scores. Trees get a reference model: a second
     logistic regression on the same inputs, with its mean AUC beside that of the model."""
     failures, notes, fit = [], [], case.protocol["years"]["fit"]
-    scored = {(row["model"], row["value"]) for row in rows if row["rows"]}
+    if "table" in case.task:
+        scored = model_wide.scored(case, rows)
+    else:
+        scored = {(row["model"], row["value"]) for row in rows if row["rows"]}
     for label, model in case.task["models"].items():
         failures += [
             f"{label}: no scores of {value}"
