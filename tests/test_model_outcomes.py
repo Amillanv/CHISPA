@@ -180,6 +180,11 @@ def test_the_outcomes_need_front_hours_and_the_match_rules(tmp_path):
     body["results"], body["outcomes"]["front_hours"] = RESULTS, 0
     with pytest.raises(ProtocolError, match="front hours above 0"):
         read_protocol(path, cases.write_json(path, body))
+    body["outcomes"]["front_hours"] = 24
+    for name, value, message in (("zone_cells", -1, "zone cells"), ("longest_hours", 0, "longest")):
+        body["outcomes"] = OUTCOMES | {"not_checked": {}, name: value}
+        with pytest.raises(ProtocolError, match=message):
+            read_protocol(path, cases.write_json(path, body))
     # The pool column of the front comes from the protocol, not from the configuration of the code.
     assert model_outcomes.front_column({"front_hours": 24}) == "front_24h"
     assert model_outcomes.front_column({"front_hours": 12.0}) == "front_12h"

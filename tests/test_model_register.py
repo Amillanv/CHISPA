@@ -101,3 +101,18 @@ def test_a_finding_with_no_id_stops_the_check(tmp_path):
     files = cases.register(tmp_path / "r.json", [finding("F1", True) | {"id": None}])
     with pytest.raises(ProtocolError, match="needs an id"):
         model_register.read_register(files["findings"], files["findings_sha256"])
+
+
+def test_the_outcomes_and_inputs_of_the_pool_are_checks_of_each_task():
+    report = {"evidence": {"control": None}, "claims": {}}
+    report["tasks"] = {"ember": {"checks": {"M3": {"outcome": PASS}}}}
+    register = {"path": "r.json", "sha256": "0" * 64, "findings": []}
+    report["outcomes"] = {"2024": {"outcome": PASS}, "all": {"outcome": NOT_CHECKED}}
+    found = model_register.acceptance(report, register)["tasks"]["ember"]
+    assert found == {"status": "NOT CHECKED", "reasons": ["outcomes all NOT CHECKED"]}
+    report["inputs"] = {"2024": {"outcome": FAIL}}
+    found = model_register.acceptance(report, register)["tasks"]["ember"]
+    assert found["status"] == "BLOCKED" and found["reasons"][0] == "inputs 2024 FAIL"
+    # With no register, each task and claim is NOT CHECKED, also in the JSON form.
+    found = model_register.acceptance(report, None)["tasks"]["ember"]
+    assert found == {"status": "NOT CHECKED", "reasons": [model_register.NO_REGISTER]}

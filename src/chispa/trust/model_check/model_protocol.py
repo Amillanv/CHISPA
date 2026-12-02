@@ -169,6 +169,11 @@ def _outcomes(found: dict) -> None:
     tolerance = spec["tolerance"]
     _need(0 <= tolerance < math.inf, "outcomes: give a finite tolerance of 0 or more.")
     _need(0 < spec["front_hours"] < math.inf, "outcomes: give front hours above 0.")
+    _need(0 < spec["longest_hours"] < math.inf, "outcomes: give longest hours above 0.")
+    cells = spec["zone_cells"]
+    _need(
+        type(cells) is int and cells >= 0, "outcomes: give zone cells as a whole number, 0 or more."
+    )
     kinds = [kind for group in spec["groups"].values() for kind in group]
     _need(all(len(kind) == 3 for kind in kinds), "outcomes: a kind is a file, a key and a least.")
 

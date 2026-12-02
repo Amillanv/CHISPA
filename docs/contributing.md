@@ -43,9 +43,9 @@ before the training and evaluation runs that it governs (step 3).
      answer of each unit (`evaluation/checks/severity_evidence.py`). Write a second implementation of the rule in
      `trust/independent/`, and an area of the check in `trust/model_check/` (`model_severity.py`). Ask the owner
      first: this is new code of the check.
-   - A fit of a new kind: the check of the model file (M5) reads a logistic regression or a model with the
-     function `predict_proba`. The second fit (M7) exists for a logistic regression only. For a different kind,
-     the protocol says that M7 does not apply, or the owner approves a second fit first.
+   - A fit of a new kind: the protocol accepts the kinds `logistic` and `trees` only. A new kind needs new code
+     of the check first: the kind in `model_protocol.py`, the reading of its model file (M5), and a second fit
+     (M7) or the reason that M7 does not apply. Ask the owner first: this is new code of the check.
 4. Write the module. It has the 17 names of the contract, which the text of `parts/__init__.py` gives. A part
    reads rows only: it imports no store, no source and no module of the evaluation.
 5. Add the module to `PARTS`.

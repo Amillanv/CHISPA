@@ -10,7 +10,10 @@ of the section `results`). For each pool row of the year it then makes `matched`
 from `config.py`. The alert that saw a fire first has the match with the earliest available time,
 and the smaller id for equal times. An outcome yes or no must be equal: the tolerance of the
 protocol is for `size_ha` and the hours only. A pool column `hours_<group>` with no group and no
-reason in the protocol is NOT CHECKED, with that reason. It reads files only.
+reason in the protocol is NOT CHECKED, with that reason. The start of each row does not come from
+the pool: `first_available` comes again from the store (the first time when CHISPA had a detection
+of the alert), and `at` is that time plus the offset of its moment. Both are compared exactly. It
+reads files only.
 """
 
 import math
@@ -39,8 +42,12 @@ PIXELS = """SELECT m.issued_id, CAST(strftime('%s', d.available_at) AS INTEGER)
 FROM detections d JOIN memberships m ON m.detection_id = d.id
 WHERE d.sensor_family = ? AND d.source = ? AND d.observed_at >= ? AND d.observed_at < ?"""
 MERGES = "SELECT CAST(strftime('%s', at) AS INTEGER), absorbed_id, into_id FROM merges"
+STARTS = """SELECT m.issued_id, CAST(strftime('%s', MIN(d.available_at)) AS INTEGER)
+FROM detections d JOIN memberships m ON m.detection_id = d.id
+WHERE m.issued_id >= ? AND m.issued_id < ? GROUP BY m.issued_id"""
 EXAMPLES = 3
 YES_NO = ("matched", "known")  # 0 or 1, and the front: a tolerance would let a wrong value pass.
+TIMES = ("first_available", "at")  # Seconds: equal, or the row has another start.
 
 
 def check(store: Path, pool_dir: Path, protocol: dict) -> dict:
@@ -56,11 +63,40 @@ def check(store: Path, pool_dir: Path, protocol: dict) -> dict:
     found = {}
     for year in spec["years"]:
         rows = np.flatnonzero(pool["year"] == year)
-        second, count = year_outcomes(db, store, year, (pool, rows), (merges, zones, spec, rules))
+        times, offsets = row_times(db, year, pool, rows)
+        reads = (merges, zones, spec, rules)
+        second, count = year_outcomes(db, store, year, (pool | times, rows), reads)
+        for name in TIMES:
+            second = {at: one | {name: float(times[name][at])} for at, one in second.items()}
         found[str(year)] = compare(pool, rows, second, spec)
-        coverage = f"{count} detections of the events of the year in the region"
-        found[str(year)]["notes"].append(coverage)
+        found[str(year)]["notes"].append(
+            f"{count} detections of the events of the year in the region"
+        )
+        found[str(year)]["notes"] += [
+            f"moment {m:g}: at = first_available + {s:g} s" for m, s in offsets
+        ]
     return found | excluded(spec, pool)
+
+
+def row_times(db: object, year: int, pool: dict, rows: np.ndarray) -> tuple[dict, list]:
+    """Return `first_available` and `at` of the rows of a year again: the first time when CHISPA had
+    a detection of the alert (the store), plus the offset of the moment. The offset of a moment is
+    the most common one of its rows in the year; the report gives it, and a row with another offset
+    differs. A shift of each row of a moment is a limit of this check (method 11.47)."""
+    span = (year * config.EVENT_IDS_OF_A_YEAR, (year + 1) * config.EVENT_IDS_OF_A_YEAR)
+    starts = dict(db.execute(STARTS, span).fetchall())
+    found = {name: np.array(pool[name], dtype=float) for name in TIMES}  # Its own arrays.
+    offsets = []
+    for moment in np.unique(pool["moment_h"][rows]).tolist():
+        of_moment = rows[pool["moment_h"][rows] == moment]
+        gaps, counts = np.unique(
+            pool["at"][of_moment] - pool["first_available"][of_moment], return_counts=True
+        )
+        offsets.append((moment, float(gaps[np.argmax(counts)])))
+        for at in of_moment.tolist():
+            found["first_available"][at] = starts.get(int(pool["alert"][at]), math.nan)
+            found["at"][at] = found["first_available"][at] + offsets[-1][1]
+    return found, offsets
 
 
 def front_column(spec: dict) -> str:
@@ -239,7 +275,7 @@ def compare(pool: dict, rows: np.ndarray, second: dict, spec: dict) -> dict:
             own, compared = float(pool[name][at]), compared + 1
             if own == value or (math.isnan(own) and math.isnan(value)):
                 continue
-            exact = name in YES_NO or name == front_column(spec)
+            exact = name in YES_NO or name in TIMES or name == front_column(spec)
             if not exact and abs(own - value) <= spec["tolerance"]:
                 largest = max(largest, abs(own - value))
                 continue

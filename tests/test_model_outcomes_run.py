@@ -100,8 +100,11 @@ def check(world: tuple, row: dict, spec: dict = SPEC) -> dict:
 def test_a_year_of_a_store_and_a_pool_passes_and_a_changed_outcome_fails(world):
     found = check(world, world[1])
     assert (found["2024"]["outcome"], found["2024"]["agreement"]) == (PASS, EXACT)
-    assert found["2024"]["notes"][0] == "1 rows: 5 values compared"
-    assert found["2024"]["notes"][2] == "2 detections of the events of the year in the region"
+    assert found["2024"]["notes"][0] == "1 rows: 7 values compared"
+    assert found["2024"]["notes"][2:] == [
+        "2 detections of the events of the year in the region",
+        "moment 0: at = first_available + 1800 s",
+    ]
     assert found["all"]["outcome"] == NOT_CHECKED
     found = check(world, world[1] | {"size_ha": 49})
     assert found["2024"]["outcome"] == FAIL
@@ -117,3 +120,14 @@ def test_the_front_column_and_the_hours_columns_come_from_the_protocol(world):
     assert found["all"]["notes"] == [
         "not checked: hours_roads: the protocol gives no group and no reason"
     ]
+
+
+def test_a_start_time_that_is_not_that_of_the_store_fails(world):
+    # The store has the first detection of the alert available at 15:00. A pool row that starts an
+    # hour later, with its moment and its front deadline one hour later, differs in both times.
+    _, row = world
+    later = {"first_available": row["first_available"] + 3600, "at": row["at"] + 3600}
+    found = check(world, row | later)
+    failures = found["2024"]["failures"]
+    assert found["2024"]["outcome"] == FAIL
+    assert [text.split(":")[0] for text in failures] == ["at", "first_available"]

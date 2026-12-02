@@ -3352,7 +3352,7 @@ from the pool, and the values of a model again from its parameters and from the 
 | Inputs in time | With `--store`: 200 seeded pool rows of each year and up to 20 rows of each targeted kind (a time boundary of a rule, or a missing value). Each input again from the store, the maps and the weather, with the time rules of the protocol (7.4 rule 3, 11.15, 11.22). | An input that differs; a static input out of its range |
 | Pool outcomes | With `--store`: `matched`, `size_ha`, `known` (11.21), `front_24h` and `hours_<group>` of buildings and protected land (11.42) of each pool row of a year with an annual map, again from the second match rule. | A value that differs |
 | M9 Claims | Each claim of an approved register: its sentence is in the document, and each number is the table cell and the second value of this run, at the decimals of the document. | A cell or a second value that gives another number; a sentence that is not in the document |
-| Live answers (T7) | With `--answers`: the saved answers (11.45), the late answers, and the marks of their model files. An answer file is held out if CHISPA made it at or after its moment and in time, after the time of the test, with the model files of now. T7 compares no value: it is NOT CHECKED, never a pass. The scores of a live test (`chispa score`) have no second implementation. | None: T7 counts and classifies |
+| Live answers (T7) | With `--answers`: the saved answers (11.45), the late answers, and the marks of their model files. An answer file is held out if its alert started after the time of the test (7.4 rule 2), CHISPA made it at or after its moment and in time, and each of its answers is valid and of the model files of now. T7 compares no value: it is NOT CHECKED, never a pass. The scores of a live test (`chispa score`) have no second implementation. | None: T7 counts and classifies |
 
 - The outcomes are PASS, FAIL, NOT CHECKED and NOT APPLICABLE. An agreement is EXACT, or NUMERICAL: in a tolerance of
   the protocol, with each difference in the report. A missing item of the evidence makes each check of its task NOT
@@ -3392,6 +3392,9 @@ from the pool, and the values of a model again from its parameters and from the 
   that names one is a review. With no register, the acceptance is NOT CHECKED. A negative control is not an
   evaluation: it gets no acceptance. A part with no fit (the severity) is a task with its year outcomes. The report
   lists each finding that names no task and no claim of the run.
+- The pool outcomes (T1) and the inputs in time (T2) are the labels and the inputs of each task of the pool
+  protocol. A failure there blocks each such task, and a part that is NOT CHECKED there makes each such task NOT
+  CHECKED. With no register, the report gives each task and each claim NOT CHECKED.
 - The rows of a test year need `--test-run` with a frozen hypothesis, and the report gives its SHA-256. This is a
   procedure, not a control of access: a person can read the pool. The control of access is for the final engineering
   phase. This version gives no check of the scores of a test year: their rows give a review.
@@ -3444,6 +3447,10 @@ from the pool, and the values of a model again from its parameters and from the 
 - The front outcome is the pool column `front_<hours>h` of the front hours of the section: 24 gives `front_24h`. The
   verifier takes the hours from the approved protocol, not from `config.py`. A pool with no such column stops the
   check. A pool column `hours_<group>` with no group and no reason in the section is NOT CHECKED, with that reason.
+- The start of each row does not come from the pool. `first_available` is the first time when CHISPA had a detection
+  of the alert, from the store, and `at` is that time plus the offset of the moment. The offset of a moment is the
+  most common one of its rows in the year, and the report gives it. A row with another start differs. A shift of
+  each row of a moment by the same time is not found: the report gives the offsets for a person.
 - The recount uses the rules of the section `recount` of the protocol (the values of `config.py`). It measures no
   image again: the measures and the answers of the person are reproduction only. A table whose rows are not saved
   in `results/` is NOT CHECKED, with its reason: `burn_curve_events` and `burn_curve_map` read `data/curves/`, which

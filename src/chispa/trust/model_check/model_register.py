@@ -17,6 +17,7 @@ from chispa.trust.raw_manifest import REVIEW, Finding
 
 KINDS = ("SCIENTIFIC", "RULE", "MISSING", "UNSUPPORTED")
 SECTIONS = ("severity",)  # A part with no fit: its year outcomes are its checks.
+DATA_AREAS = ("outcomes", "inputs")  # The labels and the inputs of each task of the pool protocol.
 BLOCKED, NOT_BLOCKED = "BLOCKED", "NOT BLOCKED"
 NO_REGISTER = "not checked: no approved findings register: the scientific acceptance is not known"
 
@@ -56,18 +57,25 @@ def _need(condition: bool, message: str) -> None:
 
 
 def acceptance(report: dict, register: dict | None) -> dict:
-    """Return the scientific acceptance of each task and each claim of a run. A part with no fit
-    (`SECTIONS`, the severity) is a task with its year outcomes. A negative control is not an
-    evaluation: it gets no acceptance. Each finding that names nothing of the run is listed."""
+    """Return the scientific acceptance of each task and each claim of a run. The outcomes and the
+    inputs of the pool (T1, T2) are checks of each task of the run. A part with no fit (`SECTIONS`,
+    the severity) is a task with its year outcomes. A negative control is not an evaluation: it gets
+    no acceptance. With no register, each task and claim is NOT CHECKED. Each finding that names
+    nothing of the run is listed."""
     found = {"register": None, "control": report["evidence"]["control"] is not None}
     found |= {"tasks": {}, "claims": {}, "violations": [], "open": [], "not_in_run": []}
-    if register is not None:
-        found["register"] = {"path": register["path"], "sha256": register["sha256"]}
-    if register is None or found["control"]:
+    if found["control"]:
         return found
-    items = {"tasks": {name: task["checks"] for name, task in report["tasks"].items()}}
+    data = {
+        f"{area} {key}": one for area in DATA_AREAS for key, one in report.get(area, {}).items()
+    }
+    items = {"tasks": {name: task["checks"] | data for name, task in report["tasks"].items()}}
     items["tasks"] |= {name: report[name] for name in SECTIONS if report.get(name)}
     items["claims"] = {name: {"M9": one} for name, one in report["claims"].items()}
+    if register is None:
+        unknown = {"status": NOT_CHECKED, "reasons": [NO_REGISTER]}
+        return found | {kind: dict.fromkeys(names, unknown) for kind, names in items.items()}
+    found["register"] = {"path": register["path"], "sha256": register["sha256"]}
     for kind, outcomes in items.items():
         for name, checks in outcomes.items():
             found[kind][name] = _status(name, kind, checks, register["findings"])
