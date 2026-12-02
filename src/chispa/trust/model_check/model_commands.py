@@ -2,7 +2,7 @@
 
 `chispa scores --evidence DIR` writes the evidence of a run (`evaluation/evidence.py`). This command
 reads it with the pool, the model files and the tables `scores`, against an approved protocol and
-the approved baselines (`docs/method.md` 11.47). Each check of each task gets one outcome: PASS,
+the reference baselines (`docs/method.md` 11.47). Each check of each task gets one outcome: PASS,
 FAIL, NOT CHECKED or NOT APPLICABLE. The protocol says which checks apply. A check that could not
 run is NOT CHECKED, and it is never a pass.
 
@@ -24,7 +24,9 @@ from chispa.trust.model_check import (
     model_areas,
     model_checks,
     model_fits,
+    model_performance,
     model_provenance,
+    model_register,
     model_rows,
     model_scores,
 )
@@ -72,6 +74,9 @@ def add_command(commands: argparse._SubParsersAction) -> None:
     check.add_argument("--store", type=Path, help=copy)
     check.add_argument("--claims", type=Path, help="An approved claim register: check M9.")
     check.add_argument("--claims-sha256", help="Its SHA-256.")
+    register = "An approved findings register: the scientific acceptance of each task and claim."
+    check.add_argument("--findings", type=Path, help=register)
+    check.add_argument("--findings-sha256", help="Its SHA-256.")
     check.add_argument("--documents", type=Path, help="The folder of the documents of the claims.")
     check.add_argument("--answers", type=Path, help="The folder of the saved live answers (T7).")
     rows = "A folder of `chispa severity --evidence`: check the severity (T4)."
@@ -102,6 +107,7 @@ def _approved_file(chosen: argparse.Namespace, name: str, kind: str) -> dict | N
 def check(chosen: argparse.Namespace) -> dict:
     """Return the report of each task in scope."""
     protocol = read_protocol(chosen.protocol, chosen.protocol_sha256)
+    register = model_register.read_register(chosen.findings, chosen.findings_sha256)
     data, approved = (
         _approved_file(chosen, "data", "data"),
         _approved_file(chosen, "approved", "approved"),
@@ -132,7 +138,7 @@ def check(chosen: argparse.Namespace) -> dict:
     report = _head(protocol, head, identities, chosen) | {"tasks": tasks}
     covered = {*protocol["tasks"], *(name for name in SECTIONS if name in protocol)}
     report["unregistered"] = sorted(set(head["registered"]) - covered)
-    report["performance"] = performance(tasks, approved)
+    report["performance"] = model_performance.performance(tasks, approved)
     report["results"] = model_areas.results_area(protocol, chosen)
     report["severity"] = model_areas.severity_area(protocol, chosen, data)
     report["recount"] = model_areas.recount_area(protocol, chosen)
@@ -140,6 +146,7 @@ def check(chosen: argparse.Namespace) -> dict:
     report["outcomes"] = model_areas.outcomes_area(protocol, chosen)
     report["claims"] = model_areas.claims_area(chosen, report, protocol)
     report["answers"] = model_areas.answers_area(protocol, chosen, report)
+    report["acceptance"] = model_register.acceptance(report, register)
     return report | _outcome(report, bool(chosen.candidate))
 
 
@@ -208,38 +215,6 @@ def _skipped(found: dict, skip: dict) -> dict:
     return found
 
 
-def performance(tasks: dict, approved: dict | None) -> list[dict]:
-    """Return each AUC that differs from the approved performance, and each approved AUC with no
-    value now ("now": None): a fact for the owner, not an outcome of a check."""
-    if approved is None:
-        return []
-    found = []
-    for name, task in tasks.items():
-        before = dict(_aucs(approved.get("tasks", {}).get(name, {}).get("scores", [])))
-        now = dict(_aucs(task["scores"]))
-        for key in [*now, *(key for key in before if key not in now)]:
-            if key in before and before[key] != now.get(key):
-                row = {"task": name, "row": list(key), "approved": before[key], "now": now.get(key)}
-                found.append(row)
-    return found
-
-
-def _aucs(rows: list[dict]) -> list[tuple]:
-    """Return (key, AUC) for each AUC of some rows: a row of the table `scores` by its key, and
-    each AUC column of a row of a wide table (`model_wide.py`) by its year, model and column."""
-    found = []
-    for row in rows:
-        if "part" in row:
-            found.append((tuple(row[name] for name in model_scores.TABLE_KEY), row["auc"]))
-        elif "year" in row and "model" in row:
-            found += [
-                ((row["year"], row["model"], column), value)
-                for column, value in row.items()
-                if column.startswith("auc_")
-            ]
-    return found
-
-
 def _outcome(report: dict, candidate: bool) -> dict:
     """Return the findings, the coverage, the exit code and its text."""
     found = []
@@ -255,6 +230,7 @@ def _outcome(report: dict, candidate: bool) -> dict:
                 for text in one["notes"]
                 if text.startswith(("diagnostic", "not checked"))
             ]
+    found += model_register.findings(report["acceptance"])
     if not candidate:
         found += [
             Finding(name, "registered", REVIEW, "no approved protocol for this task")
@@ -292,6 +268,7 @@ def to_text(report: dict) -> str:
     lines.append("Coverage: " + ", ".join(f"{n} {o}" for o, n in report["coverage"].items()))
     differ = f"{len(report['performance'])} AUC values differ or are absent"
     lines.append(f"Performance against the approved: {differ}")
+    lines += model_register.lines(report["acceptance"])
     lines.append(f"Findings: {len(report['findings'])}")
     lines += [
         f"  {one['level']} {one['area']} {one['path']}: {one['text']}" for one in report["findings"]

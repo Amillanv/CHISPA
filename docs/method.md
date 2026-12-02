@@ -65,9 +65,11 @@ Use each term only with this meaning.
 | Model protocol | The JSON file that the owner approves with its SHA-256 before a run of `chispa model-check`. For each task it gives the rows, the outcome, the values and the checks that apply. |
 | Task | One part, or one kind of published result, in a model protocol, with its own rules. |
 | Second implementation | Code that makes a value again from the written rule, with no code of the part that it examines (`trust/independent/`). |
-| Negative control | Evidence of a run with the outcomes in a seeded random sequence. M8 compares the AUC of each model on it with the exact null of its year. A p-value below the limit is a signal to examine: the model can read data that it must not read. |
+| Negative control | Evidence of a run with the outcomes in a seeded random sequence. M8 compares the AUC of each model in each fit year with the permutation distribution of that year. The seeded sequences of the protocol give a Monte Carlo approximation of that distribution, not the exact distribution. A significant result is a finding to examine, not proof of a leak. |
 | Claim register | The JSON file that the owner approves: each published number, its sentence and its table cell. |
-| Approved baseline | One of three files that the owner approves with its SHA-256: the data baseline, the model protocol with the claim register, and the performance baseline. A later check compares with it. |
+| Reference baseline | One of three files that the owner approves with its SHA-256: the data baseline, the model protocol with the claim register, or the performance baseline. Later checks compare with it. It records the verified state, also with its recorded scientific failures. Its approval is not a scientific acceptance. |
+| Findings register | The JSON file that the owner approves with its SHA-256: each finding of the check, its kind, and the tasks and claims that it names. The owner marks a scientific finding with evidence as an established violation. |
+| Scientific acceptance | The decision of the owner that the evaluation of a task or a claim is valid. `chispa model-check` gives BLOCKED, NOT CHECKED or NOT BLOCKED for each. It never accepts. |
 | Candidate | A new model file that `chispa model-check --candidate` examines before the owner approves it. |
 | Sensitivity run | A run with one changed reading of a rule, in a scratch copy and apart from the baselines. It measures the effect on each claim. |
 
@@ -323,8 +325,8 @@ form: its section says which, and `PLAN.md` has the steps that bring each part t
     new outcome needs that column in the row first (`inputs/`, `evaluation/pool_rows.py`). The growth forecast
     is the one part of the unit "front": it has its own step in `answers/` and its own tables in
     `evaluation/forecast/`. A second part of that unit is the time to give the fronts a pool. The check of the models
-    needs a task in the model protocol for a new part, and new code only for a new unit or a part with no fit
-    (section 11.47).
+    needs a task in the model protocol for a new part, which the owner approves before the training and evaluation
+    runs of the part, and new code only for a new unit or a part with no fit (section 11.47).
 15. The gate of an alert. The event record gives the answer of a part only if its name is in
     `config.ALERT_PARTS`. A part that is not there saves its answers also, and `chispa score` scores them: thus
     a new part has a test before a person reads its answer. The record then has a note with the names of the
@@ -3303,10 +3305,12 @@ published results and of each claim. Its code is in `trust/model_check/`, and it
 `trust/independent/`. This section has the rules. The record of the first use (2026-12-01 and 2026-12-02) is outside
 the repository (`PLAN.md` 0d).
 
-A new part and the check. A new part of an alert at a moment, with a fit, needs no new code of the check. The owner
-adds its task to the model protocol. A part with a different unit needs an adapter that writes its evidence in the
-common form, as the growth forecast has. A part with no fit needs a check of its own in `trust/model_check/`, as the
-severity has. [contributing.md](contributing.md) 14.2 gives the steps.
+A new part and the check. The task of a new part in the model protocol is its formal evaluation protocol. The owner
+approves it with its SHA-256 before the training and evaluation runs that it governs (`chispa scores`, `chispa fit`).
+A new part of an alert at a moment, with a fit, then needs no new code of the check. A part with a different unit
+needs an adapter that writes its evidence in the common form, as the growth forecast has. A part with no fit needs a
+check of its own in `trust/model_check/`, as the severity has. [contributing.md](contributing.md) 14.2 gives the
+steps.
 
 The contract. Each model gives these items. `chispa scores --evidence DIR` writes them into a new folder, from the
 names that each part has (section 7.4, rule 14). It changes no table and no model file.
@@ -3341,42 +3345,57 @@ from the pool, and the values of a model again from its parameters and from the 
 | M5 The model file | The values of the comparison years from the model file with the evidence. | A difference above the tolerance; a value that is not finite |
 | M6 Scores | Each cell of the tables `scores` with a second calculation of section 11.21. | A difference that the protocol does not permit; a row two times in the tables; a level that cannot be established |
 | M7 Second fit | Each logistic regression of each fold, fitted again by a second implementation. | A value outside the tolerance, or not finite |
-| M8 References and control | Each baseline has its scores, and trees get a reference logistic regression. In a control run: the AUC of each model in each fit year against the exact null of that year. | No score of a baseline; in a control, a p-value below alpha divided by the number of tests |
+| M8 References and control | Each baseline has its scores, and trees get a reference logistic regression. In a control run: the AUC of each model in each fit year against a Monte Carlo approximation of the permutation distribution of that year. | No score of a baseline; in a control, a Monte Carlo p-value below alpha divided by the number of tests: a finding to examine |
 | Result tables | With `--store` (a copy with `fires/` and `raw/` beside it): the tables `configurations`, `events`, `merge_gain` and `fire_events` of the years of the protocol, made again with a second match rule (11.4). | A cell of a column of the protocol that differs |
 | Severity | With `--severity` (the rows of `chispa severity --evidence`): the points of each alert again from its facts (11.14), and the tables `severity`, `severity_rank` and `severity_inputs` again from the second points. | A point or a cell that differs; a step that is not its percentile of the development year |
 | Recount | With `--recount` (a results folder): the tables of the checks with Sentinel-2 images or a person (11.10, 11.17, 11.19, 11.20), counted again from the rows saved beside each table. | A cell that differs |
 | Inputs in time | With `--store`: 200 seeded pool rows of each year and up to 20 rows of each targeted kind (a time boundary of a rule, or a missing value). Each input again from the store, the maps and the weather, with the time rules of the protocol (7.4 rule 3, 11.15, 11.22). | An input that differs; a static input out of its range |
 | Pool outcomes | With `--store`: `matched`, `size_ha`, `known` (11.21), `front_24h` and `hours_<group>` of buildings and protected land (11.42) of each pool row of a year with an annual map, again from the second match rule. | A value that differs |
 | M9 Claims | Each claim of an approved register: its sentence is in the document, and each number is the table cell and the second value of this run, at the decimals of the document. | A cell or a second value that gives another number; a sentence that is not in the document |
+| Live answers (T7) | With `--answers`: the saved answers (11.45), the late answers, and the marks of their model files. PASS only if a live test exists: an answer file made in time, after the time of the test, with the model files of now, and a known outcome. Else NOT CHECKED: the counts are a census. | None: T7 counts and classifies |
 
 - The outcomes are PASS, FAIL, NOT CHECKED and NOT APPLICABLE. An agreement is EXACT, or NUMERICAL: in a tolerance of
   the protocol, with each difference in the report. A missing item of the evidence makes each check of its task NOT
-  CHECKED. A failure gives the exit code 4. NOT CHECKED, a diagnostic and a registered model with no protocol give 3.
+  CHECKED. A failure and an established violation of the findings register give the exit code 4. NOT CHECKED, a
+  diagnostic, a registered model with no protocol, an open finding of the register and no register give 3.
 - M2 gives the AUC of each input alone. A value outside the limits of the protocol is a diagnostic for a person. It
   is not proof of a leak, and a value in the limits is not proof of no leak.
 - The negative control. `chispa scores --evidence DIR --control SEED` first gives the outcome columns of the pool a
   seeded random sequence in each year and moment. The check makes the same sequence again from the seed of the
   protocol. The outcomes of a year are then independent of the values of that year, which come from the other years.
-  Thus the null of one year (the AUC of the same values against the outcomes of the year in a seeded random sequence)
-  is exact for its number of units. Each model in each fit year is one test. The null of the mean of the years is not
-  exact, because each fold reads the outcomes of the other years: the check does not use it. If the random sequences
-  of the protocol cannot give a p-value below alpha divided by the number of tests, the control is NOT CHECKED. A fit
-  that reads the year that it scores has a signal (`tests/test_model_check_controls.py`).
+  Thus the permutation distribution of one year is the correct null for its units. It is the AUC of the same values
+  against each order of the outcomes of the year. The null of the mean of the years is not correct, because each
+  fold reads the outcomes of the other years: the check does not use it. Each model in each fit year is one test.
+- The p-value of the control is a Monte Carlo approximation, not the exact permutation distribution. The check draws
+  the seeded random sequences of the protocol (`permutations`). It gives p = (1 + the count of null AUC values at or
+  above the AUC) / (sequences + 1). This p-value is never below 1 / (sequences + 1): if that is not below alpha
+  divided by the number of tests, the control is NOT CHECKED. A p-value below the limit is a FAIL of M8 and a
+  finding to examine: it is not proof of a leak. A fit that reads the year that it scores gives such a result
+  (`tests/test_model_check_controls.py`).
 - A pickle file can run code when it is opened. The check opens a model file of pickle form only if its SHA-256 is
   that of the approved model, or the SHA-256 that a person gives with `--candidate-sha256`. Else M1 and M5 are NOT
   CHECKED. A JSON file is data only.
-- The three approved baselines: the data baseline (the pool files), the model protocol with the claim register, and
+- The three reference baselines: the data baseline (the pool files), the model protocol with the claim register, and
   the performance baseline (an approved JSON report of `model-check` with the SHA-256 of each model file and the
   second scores). An approved model must have the approved SHA-256. A candidate must have the SHA-256 that its
   evidence names, and the approved data and protocol. The comparison with the performance baseline is a separate
   part of the report and changes no outcome. It gives each AUC that differs, and each approved AUC with no value now.
-  No command approves a file: only the owner does.
+- A reference baseline records the verified state, also with its recorded scientific failures: the performance
+  baseline of Phase 4 has M7 FAIL (F10). Its approval is not a scientific acceptance. No command approves a file or
+  accepts an evaluation: only the owner does.
+- The scientific acceptance. A check passes or fails in its declared scope, and a scientific finding can be outside
+  that scope: F1 of Phase 4 passes M3 and M4. With `--findings`, the report gives each task and each claim one
+  status, with its reasons. BLOCKED: a check fails, or an established violation of the register names it. NOT
+  CHECKED: a check did not run. NOT BLOCKED: no check fails or did not run, and no established violation names it.
+- Each established violation that names a task or a claim of the run is a failure of the run. Each other finding
+  that names one is a review. With no register, the acceptance is NOT CHECKED. A negative control is not an
+  evaluation: it gets no acceptance.
 - The rows of a test year need `--test-run` with a frozen hypothesis, and the report gives its SHA-256. This is a
   procedure, not a control of access: a person can read the pool. The control of access is for the final engineering
   phase. This version gives no check of the scores of a test year: their rows give a review.
 - The evidence gives the provenance of its own run. It does not say how an older model file was made. M1 gives only
   the history that the model file records: on 2026-12-01 only the file of the forecast has a mark of its fit.
-- Three levels. Routine: `model-check` on the files in use, against the approved baselines. Full reproduction: the
+- Three levels. Routine: `model-check` on the files in use, against the reference baselines. Full reproduction: the
   record script makes the pool, the scores, the fit and the tables again in a scratch copy, two times, then runs
   `model-check`. Retraining: a candidate gets a new fit and then the routine level. It approves nothing.
 

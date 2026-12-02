@@ -33,6 +33,7 @@ KINDS = {
     "data": "chispa data baseline",
     "approved": "chispa model-check report",
     "claims": "chispa claim register",
+    "findings": "chispa findings register",
 }
 OPERATORS = ("equals", "at_least", "at_most", "below", "present")
 SOURCES = ("model", "column", "logistic", "positional")  # Where the values of a row come from.

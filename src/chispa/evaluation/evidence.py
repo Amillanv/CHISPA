@@ -10,7 +10,8 @@ The evidence is not its own proof. `trust/` gets the expected rows and outcomes 
 and an approved protocol, and it calculates the values again from the fitted parameters.
 
 `--control SEED` makes a negative control: the outcomes of the pool first get a random sequence
-in each year and moment. A model must then find no signal: a signal shows a leak.
+in each year and moment. A significant signal of a model is then a finding to examine, not proof
+of a leak.
 """
 
 import argparse

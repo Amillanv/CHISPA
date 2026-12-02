@@ -6,8 +6,10 @@ answers made late (after the moment plus the limit of the protocol: a person did
 the moment), the answers after the time of the test (no fit and no comparison read them), and, for
 each part, the answers whose mark is the mark of the model file of now. An answer with another mark
 tests an older model file, not the file of now. With no pool file of the rows after the time of the
-test, no answer has a known outcome. `docs/method.md` 11.45 and 11.47 give the rules. It reads files
-only, and it scores nothing: the scores of the answers are `chispa score`.
+test, no answer has a known outcome. An answer file is a live test only if CHISPA made it in time,
+after the time of the test, with the model files of now, and a pool file of rows with a known
+outcome exists. With no such file, the check is NOT CHECKED: the counts are a census, not a test.
+`docs/method.md` 11.45 and 11.47 give the rules. It reads files only, and it scores nothing.
 """
 
 import json
@@ -15,8 +17,10 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
-from chispa.trust.model_check.model_case import result
+from chispa.trust.model_check.model_case import not_checked, result
 from chispa.trust.raw_manifest import read_bytes
+
+HELD_OUT = "answer files made in time, after the time of the test, by the model files of now"
 
 
 def check(folder: Path, of_now: dict[str, str], pool: Path, spec: dict) -> dict:
@@ -31,14 +35,28 @@ def check(folder: Path, of_now: dict[str, str], pool: Path, spec: dict) -> dict:
             continue
         moment, made = (datetime.fromisoformat(body[name]) for name in ("moment_at", "made_at"))
         counts["files with answers"] += 1
-        counts["made late"] += (made - moment).total_seconds() > late_s
-        counts["after the time of the test"] += moment >= seen_until
-        for part, answer in body["parts"].items():
-            if isinstance(answer, dict) and "model" in answer:
+        late, after = (made - moment).total_seconds() > late_s, moment >= seen_until
+        counts["made late"] += late
+        counts["after the time of the test"] += after
+        answers = {part: one for part, one in body["parts"].items() if isinstance(one, dict)}
+        for part, answer in answers.items():
+            if "model" in answer:
                 marks[(part, answer["model"])] += 1
+        counts[HELD_OUT] += not late and after and _of_files_now(answers, of_now)
     for (part, mark), count in sorted(marks.items()):
         which = "the model file of now" if mark == of_now.get(part) else f"an older file ({mark})"
         counts[f"{part}: answers of {which}"] += count
     counts["files of rows with a known outcome"] = len(sorted(pool.glob("*_after.csv")))
     notes = [f"{name}: {count}" for name, count in sorted(counts.items())]
+    known = counts["files of rows with a known outcome"]
+    if not counts[HELD_OUT] or not known:
+        reason = f"not checked: no live test: {counts[HELD_OUT]} {HELD_OUT}, {known} files of rows"
+        return not_checked(f"{reason} with a known outcome") | {"counts": dict(counts)}
     return result([], notes) | {"counts": dict(counts)}
+
+
+def _of_files_now(answers: dict, of_now: dict[str, str]) -> bool:
+    """Return True if each answer of a file has the mark of the model file of now of its part."""
+    return bool(answers) and all(
+        one.get("model") == of_now.get(part) for part, one in answers.items()
+    )

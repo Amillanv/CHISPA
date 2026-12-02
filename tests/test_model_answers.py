@@ -30,5 +30,15 @@ def test_the_counts_of_the_saved_answers(tmp_path):
         "ember: answers of the model file of now": 2,
         "ember: answers of an older file (old)": 1,
         "files of rows with a known outcome": 0,
+        model_answers.HELD_OUT: 1,
     }
+    # File a is held out, but no row has a known outcome: a census, not a live test.
+    assert found["outcome"] == "NOT CHECKED"
+    wanted = f"1 {model_answers.HELD_OUT}, 0 files of rows with a known outcome"
+    assert found["notes"] == [f"not checked: no live test: {wanted}"]
+    (tmp_path / "2026_after.csv").write_text("alert,at\n")
+    found = model_answers.check(tmp_path / "answers", {"ember": "now"}, tmp_path, SPEC)
     assert found["outcome"] == "PASS"
+    # With only late answers or answers of older files, no answer is a live test.
+    found = model_answers.check(tmp_path / "answers", {"ember": "other"}, tmp_path, SPEC)
+    assert found["outcome"] == "NOT CHECKED"

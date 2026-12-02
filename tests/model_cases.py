@@ -141,7 +141,13 @@ def world(
     files["data_sha256"] = write_json(
         files["data"], {"kind": "chispa data baseline", "pool": digests}
     )
-    return files
+    return files | register(tmp_path / "findings.json", [])
+
+
+def register(path: Path, findings: list[dict]) -> dict:
+    """Write an approved findings register and return its path and its SHA-256."""
+    body = {"kind": "chispa findings register", "version": 1, "findings": findings}
+    return {"findings": path, "findings_sha256": write_json(path, body)}
 
 
 def approve(tmp_path: Path, files: dict, name: str = "ember") -> dict:
@@ -160,11 +166,13 @@ def chosen(files: dict, **more: object) -> argparse.Namespace:
     found = {"approved": None, "approved_sha256": None, "candidate": None, "test_run": None}
     found["candidate_sha256"] = None
     found |= {"store": None, "claims": None, "claims_sha256": None, "documents": None}
+    found |= {"findings": None, "findings_sha256": None}
     found["answers"] = found["severity"] = found["recount"] = None
     found |= {"json": True, "data": None, "data_sha256": None}
     names = ("evidence", "protocol", "protocol_sha256", "pool", "models", "results", "data")
     found |= {name: files[name] for name in names} | {"data_sha256": files["data_sha256"]}
     found |= {name: files[name] for name in ("approved", "approved_sha256") if name in files}
+    found |= {name: files[name] for name in ("findings", "findings_sha256") if name in files}
     return argparse.Namespace(**(found | more))
 
 
