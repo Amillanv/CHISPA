@@ -4,6 +4,8 @@ CHISPA fuses open satellite fire data into one common base, and it gives modular
 Each part answers one question about a possible fire, and each answer has a test that a reader can run again.
 The aim is alerts that come earlier and that help a brigade decide where to go first.
 
+![CHISPA Demo](src/chispa/service/web/static/demo.gif)
+
 ## What CHISPA is
 
 A brigade gets fire data from many places. Polar-orbit satellites see small fires, but only a few times each day. Geostationary satellites look every 10 minutes, but with large pixels. The same fire can show as many records, and some records are not fires.
@@ -134,4 +136,4 @@ The rules, in short: write the hypothesis before the result, give the baseline, 
 
 ## Language and licence
 
-All text is written to the ASD-STE100 Simplified Technical English writing rules. We do not claim certified compliance. The licence is not decided.
+All text is written to the ASD-STE100 Simplified Technical English writing rules. We do not claim certified compliance. Apache-2.0
