@@ -16,6 +16,7 @@ from types import SimpleNamespace
 from chispa import config
 from chispa.trust import reference
 from chispa.trust.model_check import model_commands
+from chispa.trust.model_check.model_protocol import ProtocolError
 from chispa.trust.raw_manifest import read_bytes
 
 RUNS = ("evidence", "control")
@@ -34,9 +35,31 @@ def needs(of_release: Path, unit: str) -> dict[str, Path]:
     return files if unit == "pool" else {k: v for k, v in files.items() if k != "claims"}
 
 
+def protocol_of(files: dict[str, Path]) -> dict:
+    """Return the protocol of one unit, with the three fields that this stage reads: the tasks,
+    the seed of the control and the years of the severity. Raise `ProtocolError` if the file is
+    not JSON or a field is not valid. `model_check` does the check of the full form."""
+    path = files["protocol"]
+    try:
+        found = json.loads(read_bytes(path))
+        years = found.get("severity", {}).get("years", [])
+        fields = (found["tasks"], found["control"]["seed"], years)
+    except (ValueError, KeyError, TypeError, AttributeError) as error:
+        raise ProtocolError(f"The protocol {path} is not valid: {error!r}") from None
+    valid = isinstance(fields[0], dict) and type(fields[1]) is int and isinstance(years, list)
+    if not valid or not all(type(year) is int for year in years):
+        raise ProtocolError(f"The protocol {path} has no valid tasks, control seed or years.")
+    return found
+
+
+def tasks(files: dict[str, Path]) -> list[str]:
+    """Return the name of each model of the protocol of one unit."""
+    return sorted(protocol_of(files)["tasks"])
+
+
 def prepare(files: dict[str, Path], unit: str, work: Path, writers: dict[str, Callable]) -> None:
     """Make each evidence folder of one unit that the work folder does not have."""
-    protocol = json.loads(read_bytes(files["protocol"]))
+    protocol = protocol_of(files)
     for run in RUNS:
         folder = work / f"{unit}-{run}"
         if not folder.exists():
@@ -67,20 +90,10 @@ def options(files: dict[str, Path], unit: str, run: str, work: Path) -> SimpleNa
     return SimpleNamespace(**chosen)
 
 
-def run_unit(files: dict[str, Path], unit: str, work: Path, only: str | None) -> dict[str, dict]:
-    """Return the report of `model_check` for each run of one unit, by the name of the run.
-
-    `only` is one chosen model: then a run has the checks of that model and no other area.
-    """
-    found = {}
-    for run in RUNS:
-        chosen = options(files, unit, run, work)
-        if only is not None:
-            vars(chosen).update(dict.fromkeys(ONLY_POOL), only=only)
-        found[f"models {unit} {run}"] = model_commands.check(chosen)
-    return found
-
-
-def has_model(files: dict[str, Path], name: str) -> bool:
-    """Say if the protocol of one unit has a model with this name."""
-    return name in json.loads(read_bytes(files["protocol"]))["tasks"]
+def run_one(files: dict[str, Path], unit: str, run: str, chosen: SimpleNamespace) -> dict:
+    """Return the report of `model_check` for one run of one unit. `chosen` has the work folder
+    and one chosen model, or None: with a model, the run has its checks and no other area."""
+    found = options(files, unit, run, chosen.work)
+    if chosen.model is not None:
+        vars(found).update(dict.fromkeys(ONLY_POOL), only=chosen.model)
+    return model_commands.check(found)

@@ -338,8 +338,8 @@ venv/bin/chispa raw-check --manifest PATH/raw-UTC.json --sha256 SHA256 --copy CO
 
 ### 14.6 The checks of the store, the fusion and the models
 
-`chispa verify` is the one command: it does each check of the copy in the current folder, in one run, with one
-report. It reads the approved files of one release of a reference folder (`--reference`, `--release`):
+`chispa verify` is the one command: it does the checks of the four stages on the copy in the current folder, in
+one run, with one report. It reads the approved files of one release of a reference folder (`--reference`, `--release`):
 `releases/<number>/` has the manifest and the known findings of the raw files, the approved report of the store
 and of the fusion, and for each unit of the models (`pool`, `forecast`) its protocol, its data baseline and its
 two approved reports. A new release is a new folder. This version does not authenticate the reference:
@@ -350,7 +350,13 @@ the seal of zerotrust is the next step, and until then the exit code is 3 or mor
 - `--quick` does only the raw files, with no bucket. `--offline` does each check that needs no network. The
   report names each check that a mode omits: an omitted check is not a pass.
 - The command makes the evidence of the models in a work folder (`--work`), and uses an evidence folder that is
-  there. It opens each file of the copy for a read only. For a store in use, make a copy first (step 2 below).
+  there. The work folder must be outside the copy and outside the reference: the command stops if it is not.
+  It opens each file of the copy for a read only. For a store in use, make a copy first (step 2 below).
+- Two comparisons are not in this command, in each mode, and the report names them under "not in this
+  command": a provider copy of the raw files (`raw-check --copy`, section 14.5), and a store made again
+  (`store-check --rebuilt`, step 6 below). Each needs files that a copy does not have.
+- With `--quick` or `--offline`, the bucket objects are "not in this mode", and a known finding of the bucket
+  does not count. `--model NAME` stops the command if no protocol of the release has that model.
 - Each check is `ran`, `did not run` (with the reason), `not in this mode` or `not selected`. A check that did
   not run does not stop the other checks.
 - A finding is established if the approved files of its stage give it with the same area, path, level and text.

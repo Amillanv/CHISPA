@@ -31,13 +31,19 @@ def release(folder: Path, number: int | None) -> Path | None:
     """Return the folder of one release: the release with a number, or the newest release.
     None: the reference folder has no such release."""
     try:
-        numbers = sorted(
-            int(one.name) for one in (folder / "releases").iterdir() if one.name.isdigit()
-        )
+        numbers = sorted(int(one.name) for one in (folder / "releases").iterdir() if _plain(one))
     except OSError:
         return None
     chosen = number if number is not None else (numbers[-1] if numbers else None)
     return folder / "releases" / str(chosen) if chosen in numbers else None
+
+
+def _plain(path: Path) -> bool:
+    """Say if a path is a release: a folder, not a link, with a number from 1 as its name. The
+    name has only the digits 0 to 9 and no zero at its start: one number has one name."""
+    name = path.name
+    plain = name.isascii() and name.isdigit() and not name.startswith("0")
+    return plain and path.is_dir() and not path.is_symlink()
 
 
 def stage_files(of_release: Path, stage: str) -> dict[str, Path]:

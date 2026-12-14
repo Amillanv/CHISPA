@@ -189,12 +189,13 @@ def of_event(folder: Path, found: dict, event_id: int, as_of: datetime) -> dict[
     return saved
 
 
-def why_no_file(folder: Path, found: dict, event_id: int, as_of: datetime, raw_dir: Path) -> str:
+def why_no_file(found: dict, event_id: int, as_of: datetime, raw_dir: Path) -> str:
     """Return the note for an event with no answer of `of_event`, with its one cause.
 
     The causes, in this sequence: the alert did not start in the region, thus it is not a unit
     and gets no file; its first moment did not come; or no pass of the engine made the file by
-    the as-of time. A file that a later pass made is not a file of the as-of time.
+    the as-of time. The note reads no answer file: a file that a later pass made is not a fact
+    of the as-of time, and the same event at the same time must give the same note.
     """
     first = first_of(found, event_id)
     if first is None:
@@ -212,10 +213,7 @@ def why_no_file(folder: Path, found: dict, event_id: int, as_of: datetime, raw_d
     if as_of < due_at:
         cause = f"Its first file is due from {to_text(due_at)}, {wait / 60:.0f} minutes after "
         return NO_FILE + cause + "CHISPA had its first detection."
-    paths = (path_of(folder, moment, first) for moment in models.RECORD_MOMENTS)
-    made = [json.loads(path.read_text())["made_at"] for path in paths if path.exists()]
-    later = f" A later pass made it at {min(made)}." if made else ""
-    return NO_FILE + "No pass of the engine made the file by this time." + later
+    return NO_FILE + "No pass of the engine made the file by this time."
 
 
 def record_fields(saved: dict[str, dict], has_front: bool, as_of: datetime) -> tuple[dict, list]:

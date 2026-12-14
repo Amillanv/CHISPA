@@ -45,7 +45,8 @@ def read_known(path, areas: Iterable[str] | None = None) -> dict:
 
 def of_report(path) -> dict:
     """Return the known findings that an approved report of a stage gives: each of its findings
-    to act on. The evidence of each is the report. Raise `ManifestError` if it has no findings."""
+    to act on. The evidence of each is the report. Raise `ManifestError` if it has no list of
+    findings, or a finding with no area, path, level and text."""
     try:
         data = files.read_bytes(path)
         found = json.loads(data).get("findings")
@@ -53,6 +54,8 @@ def of_report(path) -> dict:
         raise ManifestError(f"The approved report {path} cannot be read: {error}") from error
     if not isinstance(found, list):
         raise ManifestError(f"The approved report {path} has no list 'findings'.")
+    if not all(isinstance(one, dict) and _named(one) for one in found):
+        raise ManifestError(f"The approved report {path} has a finding with no {list(KEYS)}.")
     sha256 = hashlib.sha256(data).hexdigest()
     evidence = f"the approved report {getattr(path, 'name', path)} (SHA-256 {sha256})"
     items = [
@@ -61,6 +64,10 @@ def of_report(path) -> dict:
         if one.get("level") in (REVIEW, FAIL)
     ]
     return {"path": str(path), "sha256": sha256, "known": items}
+
+
+def _named(finding: dict) -> bool:
+    return all(isinstance(finding.get(key), str) for key in KEYS)
 
 
 def _valid(item: object, areas: list[str] | None) -> bool:

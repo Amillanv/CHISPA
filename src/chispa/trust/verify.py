@@ -7,7 +7,10 @@ current folder, against the approved files of one release of the reference folde
 new. A check that cannot run is "did not run": it is never a pass, and it does not stop the other
 checks. The exit code is 0 if each check of the run passed, 3 if a check did not run or a finding
 needs a person, and 4 for a failure. This version does not authenticate the reference: thus its
-code is 3 or more. The command opens each file of the copy for a read only.
+code is 3 or more. The command opens each file of the copy for a read only, and the work folder
+of the evidence must be outside the copy and outside the reference. Two comparisons need the
+diagnostic command of their stage, and the report names them: a provider copy of the raw files,
+and a store made again.
 """
 
 import argparse
@@ -16,6 +19,7 @@ import os
 import sqlite3
 import tempfile
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 
 from chispa import config
@@ -30,6 +34,12 @@ QUICK = ("raw",)  # The stages of the quick mode. It does no check of the bucket
 RAN, NOT_RUN = "ran", "did not run"
 NOT_IN_MODE, NOT_SELECTED = "not in this mode", "not selected"
 NO_SEAL = "NOT DONE: this version does not examine the seal of the release"
+BUCKET = "raw: the bucket objects"  # The part of the raw stage that needs the network.
+# The comparisons that this command does not do: each needs more files than a copy has.
+DIAGNOSTICS = {
+    "raw": "raw: the comparison with a provider copy (`raw-check --copy`)",
+    "store": "store: the comparison with a store made again (`store-check --rebuilt`)",
+}
 # What a stage raises when it cannot run: an approved file, a store or a folder is absent or bad.
 FAILED = (ManifestError, ProtocolError, sqlite3.Error, OSError, RuntimeError)
 HELP = {
@@ -64,6 +74,11 @@ def run(chosen: argparse.Namespace, writers: dict[str, Callable]) -> None:
     function of the evaluation that writes each kind of evidence of the models."""
     if chosen.work is None:
         chosen.work = Path(tempfile.gettempdir()) / f"chispa-verify-{os.getpid()}"
+    work = chosen.work.resolve()
+    for folder in (Path.cwd(), config.DATA_DIR, config.RESULTS_DIR, chosen.reference):
+        if folder.resolve() in (work, *work.parents):
+            text = f"The work folder {work} is in {folder.resolve()}. Give a folder outside the"
+            raise SystemExit(f"{text} copy and outside the reference: the command changes neither.")
     found = check(chosen, writers)
     print(json.dumps(found, indent=1, sort_keys=True) if chosen.json else to_text(found))
     raise SystemExit(found["code"])
@@ -74,6 +89,8 @@ def check(chosen: argparse.Namespace, writers: dict[str, Callable]) -> dict:
     asked = [stage for stage in STAGES if getattr(chosen, stage)]
     selected = ["models"] if chosen.model else asked or list(STAGES)
     of_release = reference.release(chosen.reference, chosen.release)
+    if chosen.model and of_release is not None:
+        _need_model(of_release, chosen.model)
     checks: dict[str, dict] = {}
     for stage in STAGES:
         names = verify_models.names() if stage == "models" else [stage]
@@ -87,12 +104,13 @@ def check(chosen: argparse.Namespace, writers: dict[str, Callable]) -> dict:
         elif stage == "models":
             checks |= models_stage(of_release, chosen, writers)
         else:
-            checks[stage] = _attempt(lambda stage=stage: STAGE[stage](of_release, chosen))
+            checks[stage] = _attempt(partial(STAGE[stage], of_release, chosen))
     mode = "quick" if chosen.quick else "offline" if chosen.offline else "full"
     seal = {"path": str(chosen.reference), "authentication": NO_SEAL}
     seal["release"] = None if of_release is None else int(of_release.name)
     report = {"kind": KIND, "version": 1, "mode": mode, "reference": seal, "checks": checks}
-    return report | _summary(checks)
+    report["not in this command"] = [DIAGNOSTICS[one] for one in selected if one in DIAGNOSTICS]
+    return report | _summary(checks, [BUCKET] if "raw" in selected and mode != "full" else [])
 
 
 def raw_stage(of_release: Path, chosen: argparse.Namespace) -> dict:
@@ -104,7 +122,10 @@ def raw_stage(of_release: Path, chosen: argparse.Namespace) -> dict:
     found = raw_check.run(config.RAW_DIR, files["manifest"], approved, bucket)
     if isinstance(found, str):
         raise ManifestError(found)
-    return known.mark(found, known.read_known(files["known"], raw_check.AREAS))
+    listed = known.read_known(files["known"], raw_check.AREAS)
+    ran = {area for area, status in found["areas"].items() if not status.startswith("not done")}
+    listed["known"] = [one for one in listed["known"] if one["area"] in ran]
+    return known.mark(found, listed)
 
 
 def store_stage(of_release: Path, chosen: argparse.Namespace) -> dict:
@@ -137,22 +158,40 @@ def models_stage(of_release: Path, chosen: argparse.Namespace, writers: dict) ->
     found = {}
     for unit in reference.UNITS:
         names = [f"models {unit} {run}" for run in verify_models.RUNS]
-        try:
-            files = _need(verify_models.needs(of_release, unit))
-            if chosen.model and not verify_models.has_model(files, chosen.model):
+        files = verify_models.needs(of_release, unit)
+        try:  # The protocol says if the unit has the chosen model: no other file is necessary.
+            if chosen.model and chosen.model not in verify_models.tasks(files):
                 found |= dict.fromkeys(names, _status(NOT_SELECTED))
                 continue
-            verify_models.prepare(files, unit, chosen.work, writers)
-            reports = verify_models.run_unit(files, unit, chosen.work, chosen.model)
+            verify_models.prepare(_need(files), unit, chosen.work, writers)
         except FAILED as error:
             found |= dict.fromkeys(names, _status(NOT_RUN, str(error)))
             continue
         for run, name in zip(verify_models.RUNS, names, strict=True):
-            listed = known.of_report(files["report" if run == "evidence" else "control"])
-            if chosen.model:
-                listed["known"] = [one for one in listed["known"] if one["area"] == chosen.model]
-            found[name] = _ran(known.mark(reports[name], listed))
+            found[name] = _attempt(partial(model_run, files, unit, run, chosen))
     return found
+
+
+def model_run(files: dict[str, Path], unit: str, run: str, chosen: argparse.Namespace) -> dict:
+    """One run of the model check of one unit, with the findings of its approved report."""
+    listed = known.of_report(files["report" if run == "evidence" else "control"])
+    if chosen.model:
+        listed["known"] = [one for one in listed["known"] if one["area"] == chosen.model]
+    return known.mark(verify_models.run_one(files, unit, run, chosen), listed)
+
+
+def _need_model(of_release: Path, name: str) -> None:
+    """Stop if no protocol of the release has the chosen model. A protocol that cannot be read
+    gives no answer here: its unit says the cause in the report."""
+    found = []
+    for unit in reference.UNITS:
+        try:
+            found += verify_models.tasks(verify_models.needs(of_release, unit))
+        except FAILED:
+            return
+    if name not in found:
+        models = ", ".join(sorted(found))
+        raise SystemExit(f"The release has no model {name}. Its models: {models}.")
 
 
 def _need(files: dict[str, Path]) -> dict[str, Path]:
@@ -176,14 +215,16 @@ def _status(status: str, reason: str | None = None) -> dict:
     return {"status": status, "reason": reason, "code": None, "known": None, "report": None}
 
 
-def _summary(checks: dict[str, dict]) -> dict:
+def _summary(checks: dict[str, dict], partial: list[str]) -> dict:
     """Return the counts of the findings, the checks of each status, the exit code and its text.
-    A check that did not run, and a reference with no authentication, give 3 or more."""
+    A check that did not run, and a reference with no authentication, give 3 or more. `partial`
+    has each part of a check that ran which the mode omits."""
     done = [one for one in checks.values() if one["status"] == RAN]
     names = {
         status: sorted(name for name, one in checks.items() if one["status"] == status)
         for status in (NOT_RUN, NOT_IN_MODE, NOT_SELECTED)
     }
+    names[NOT_IN_MODE] = sorted([*names[NOT_IN_MODE], *partial])
     counts = {key: sum(one["known"][key] for one in done) for key in ("found", "absent")}
     # The review of an established finding that is absent is not a new finding of the copy.
     counts["new"] = sum(one["known"]["unexpected"] for one in done) - counts["absent"]
@@ -221,7 +262,7 @@ def to_text(report: dict) -> str:
         for x in one["report"]["findings"]
         if x["level"] in (REVIEW, FAIL) and x.get("known") is None and ABSENT not in x["text"]
     ]
-    omitted = report["statuses"][NOT_IN_MODE]
+    omitted, other = report["statuses"][NOT_IN_MODE], report["not in this command"]
     lines += ["", *new] if new else []
     lines += [
         "",
@@ -229,6 +270,7 @@ def to_text(report: dict) -> str:
         f"New findings: {counts['new']}",
         f"Did not run: {len(report['statuses'][NOT_RUN])}",
         f"Not in this mode: {len(omitted)}" + (f" ({', '.join(omitted)})" if omitted else ""),
+        f"Not in this command: {len(other)}" + (f" ({'; '.join(other)})" if other else ""),
         f"Result: {report['result']} Exit code {report['code']}.",
     ]
     return "\n".join(lines)

@@ -195,7 +195,7 @@ def test_record_with_no_answer_gives_the_one_cause(tmp_path, monkeypatch):
     found, minute = event_of_the_alert(), timedelta(minutes=1)
 
     def why(as_of: datetime) -> str:
-        return alert_answers.why_no_file(tmp_path, found, FIRST_ID, as_of, tmp_path)
+        return alert_answers.why_no_file(found, FIRST_ID, as_of, tmp_path)
 
     # The first file is due 30 minutes after CHISPA had the first detection.
     assert f"due from {to_text(AVAILABLE + 30 * minute)}, 30 minutes" in why(
@@ -205,9 +205,9 @@ def test_record_with_no_answer_gives_the_one_cause(tmp_path, monkeypatch):
     assert why(AVAILABLE + 30 * minute).endswith(
         "No pass of the engine made the file by this time."
     )
-    made = AVAILABLE + timedelta(hours=5)
+    before, made = why(AVAILABLE + timedelta(hours=2)), AVAILABLE + timedelta(hours=5)
     alert_answers.save(saved_parts("0", made), tmp_path, made)
-    assert why(AVAILABLE + timedelta(hours=2)).endswith(f"A later pass made it at {to_text(made)}.")
+    assert why(AVAILABLE + timedelta(hours=2)) == before  # A later file changes no earlier note.
     # The region ends at lat -18 here, and this alert started at lat -19.5: it gets no file.
     north = np.array(
         [(-60.0, -15.0), (-55.0, -15.0), (-55.0, -18.0), (-60.0, -18.0), (-60.0, -15.0)]
@@ -216,7 +216,7 @@ def test_record_with_no_answer_gives_the_one_cause(tmp_path, monkeypatch):
     found |= {"lat": found["lat"] - 2.0}
     assert "is not in the Pantanal biome" in why(AVAILABLE + 29 * minute)
     assert "has no detection of that alert" in alert_answers.why_no_file(
-        tmp_path, found, FIRST_ID + 5, made, tmp_path
+        found, FIRST_ID + 5, made, tmp_path
     )
 
 

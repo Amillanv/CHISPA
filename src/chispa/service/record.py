@@ -202,8 +202,8 @@ def _add_answers(record: dict, found: dict, ids: list[int], as_of: datetime, raw
             "before the record gives them."
         )
     if not saved:
-        folder, alert = config.ANSWERS_DIR, record["event_id"]
-        record["notes"].append(alert_answers.why_no_file(folder, found, alert, as_of, raw_dir))
+        alert = record["event_id"]
+        record["notes"].append(alert_answers.why_no_file(found, alert, as_of, raw_dir))
     return record
 
 

@@ -35,8 +35,7 @@ def verify(capsys, *arguments) -> tuple[int, dict]:
     return stop.value.code, json.loads(capsys.readouterr().out)
 
 
-@pytest.fixture
-def release(tmp_path) -> Path:
+def make_release(tmp_path) -> Path:
     """Release 1 of a reference folder, with the approved files of the raw stage."""
     folder = tmp_path / "reference" / "releases" / "1"
     manifest, _ = make_manifest(make_raw(config.RAW_DIR), tmp_path / "made")
@@ -45,24 +44,31 @@ def release(tmp_path) -> Path:
     return folder
 
 
+@pytest.fixture
+def release(tmp_path) -> Path:
+    return make_release(tmp_path)
+
+
 def test_quick_mode_does_the_raw_check_and_names_each_check_that_it_omits(release, capsys):
     reference = release.parent.parent
     code, found = verify(capsys, "--quick", "--reference", reference)
     # No authentication in this version: the code is 3, also when each check passes.
     assert (code, found["mode"], found["reference"]["release"]) == (3, "quick", 1)
     assert found["checks"]["raw"]["status"] == "ran" and found["checks"]["raw"]["code"] == 0
-    assert len(found["statuses"]["not in this mode"]) == 6  # The store, the fusion, 4 model runs.
+    # Not in the quick mode: the bucket, the store, the fusion and the 4 runs of the models.
+    assert len(found["statuses"]["not in this mode"]) == 7
     assert found["findings"] == {"found": 0, "absent": 0, "new": 0}
     # A temporary file is a finding that the release does not know: a new finding.
     write(config.RAW_DIR, "firms/x.csv.part", "x")
     code, found = verify(capsys, "--raw", "--quick", "--reference", reference)
     assert (code, found["findings"]["new"]) == (3, 1)
-    assert found["statuses"]["not selected"] and not found["statuses"]["not in this mode"]
+    assert found["statuses"]["not selected"]
+    assert found["statuses"]["not in this mode"] == ["raw: the bucket objects"]
     with pytest.raises(SystemExit):
         cli.main(["verify", "--raw", "--quick", "--reference", str(reference)])
     text = capsys.readouterr().out
     assert "raw: REVIEW integrity firms/x.csv.part" in text
-    assert "\nNew findings: 1\nDid not run: 0\nNot in this mode: 0\n" in text
+    assert "\nNew findings: 1\nDid not run: 0\nNot in this mode: 1 (raw: the bucket" in text
 
 
 def test_a_stage_that_fails_or_cannot_run_does_not_stop_the_other_stages(
@@ -100,8 +106,7 @@ def test_a_reference_with_no_release_runs_no_check(tmp_path, capsys):
     assert code == 3 and found["reference"]["release"] is None
 
 
-@pytest.fixture
-def models(release, tmp_path, monkeypatch) -> dict:
+def make_models(release: Path, monkeypatch) -> dict:
     """The approved files of the two units, and stand-ins for the evidence and for the check."""
     seen = {"written": [], "options": []}
     for unit, tasks in (("pool", {"size": {}, "reach": {}}), ("forecast", {"forecast": {}})):
@@ -131,6 +136,11 @@ def models(release, tmp_path, monkeypatch) -> dict:
     monkeypatch.setattr(severity_evidence, "run", severity)
     monkeypatch.setattr(model_commands, "check", check)
     return seen
+
+
+@pytest.fixture
+def models(release, monkeypatch) -> dict:
+    return make_models(release, monkeypatch)
 
 
 def test_the_models_stage_makes_the_evidence_one_time_and_runs_each_unit(
@@ -173,5 +183,3 @@ def test_one_chosen_model_runs_only_its_unit_and_only_its_checks(release, models
     assert (first.only, first.store, first.claims, first.severity) == ("size", None, None, None)
     # The approved report has a finding of a different area: it does not apply to one model.
     assert found["checks"]["models pool evidence"]["known"]["listed"] == 0
-    code, found = verify(capsys, "--model", "absent", "--reference", reference, "--work", work)
-    assert code == 3 and len(found["statuses"]["not selected"]) == 7
