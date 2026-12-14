@@ -131,3 +131,15 @@ def test_a_start_time_that_is_not_that_of_the_store_fails(world):
     failures = found["2024"]["failures"]
     assert found["2024"]["outcome"] == FAIL
     assert [text.split(":")[0] for text in failures] == ["at", "first_available"]
+
+
+def test_a_pool_with_no_column_or_no_row_of_a_year_never_stops_in_a_check(world):
+    # A pool with no column `known` stops with the name of the column. A year with no pool row is
+    # NOT CHECKED, and the check reads no store and no grid of that year.
+    _, row = world
+    with pytest.raises(ProtocolError, match="no column known"):
+        check(world, {name: value for name, value in row.items() if name != "known"})
+    (world[0] / "fires" / "2024.npz").unlink()
+    found = check(world, row | {"year": 2023})
+    assert found["2024"]["outcome"] == NOT_CHECKED
+    assert found["2024"]["notes"] == ["not checked: 0 pool rows of the year, no value compared"]
