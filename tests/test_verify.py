@@ -69,7 +69,8 @@ def test_a_stage_that_fails_or_cannot_run_does_not_stop_the_other_stages(
     release, capsys, monkeypatch
 ):
     reference = release.parent.parent
-    write(release, "store/report.json", json.dumps(stand_in([OLD, NOTE], 4)))
+    again = OLD | {"path": "rebuilt: detections"}  # A finding of the store made again.
+    write(release, "store/report.json", json.dumps(stand_in([OLD, NOTE, again], 4)))
     monkeypatch.setattr(store_commands, "check", lambda *paths: stand_in([OLD, NEW, NOTE], 4))
     monkeypatch.setattr(fusion_commands, "check", lambda *paths: stand_in([], 0))
     code, found = verify(
@@ -79,6 +80,7 @@ def test_a_stage_that_fails_or_cannot_run_does_not_stop_the_other_stages(
     # The failure of the store is established, and the review is new. The code is the highest.
     assert (code, store["status"], store["code"]) == (4, "ran", 4)
     assert (store["known"]["found"], store["known"]["unexpected"]) == (1, 1)
+    assert found["findings"] == {"found": 1, "absent": 0, "new": 1}
     assert found["checks"]["raw"]["status"] == "ran"
     # The release has no approved report of the fusion: that check did not run. It is no pass.
     assert fusion["status"] == "did not run" and "report.json" in fusion["reason"]
@@ -86,7 +88,8 @@ def test_a_stage_that_fails_or_cannot_run_does_not_stop_the_other_stages(
     # With the report, the fusion runs. An established finding that is absent is a review.
     write(release, "fusion/report.json", json.dumps(stand_in([OLD], 4)))
     code, found = verify(capsys, "--fusion", "--reference", reference)
-    assert (code, found["checks"]["fusion"]["code"], found["findings"]["absent"]) == (3, 3, 1)
+    assert (code, found["checks"]["fusion"]["code"]) == (3, 3)
+    assert found["findings"] == {"found": 0, "absent": 1, "new": 0}
 
 
 def test_a_reference_with_no_release_runs_no_check(tmp_path, capsys):

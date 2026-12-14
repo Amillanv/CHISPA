@@ -20,6 +20,7 @@ from pathlib import Path
 
 from chispa import config
 from chispa.trust import fusion_commands, known, raw_check, reference, store_commands, verify_models
+from chispa.trust.known import ABSENT
 from chispa.trust.model_check.model_protocol import ProtocolError
 from chispa.trust.raw_manifest import FAIL, REVIEW, ManifestError
 
@@ -108,10 +109,15 @@ def raw_stage(of_release: Path, chosen: argparse.Namespace) -> dict:
 
 def store_stage(of_release: Path, chosen: argparse.Namespace) -> dict:
     """The tables of the store, and each raw row against it. The comparison with a store made
-    again is a diagnostic (`store-check --rebuilt`): its known findings do not apply here."""
+    again is a diagnostic (`store-check --rebuilt`): the known findings of that comparison and
+    of the store made again do not apply here."""
     files = _need(reference.stage_files(of_release, "store"))
     listed = known.of_report(files["report"])
-    listed["known"] = [one for one in listed["known"] if one["area"] != "comparison"]
+    listed["known"] = [
+        one
+        for one in listed["known"]
+        if one["area"] != "comparison" and not one["path"].startswith("rebuilt: ")
+    ]
     return known.mark(store_commands.check(config.STORE_PATH, None, config.RAW_DIR), listed)
 
 
@@ -179,7 +185,8 @@ def _summary(checks: dict[str, dict]) -> dict:
         for status in (NOT_RUN, NOT_IN_MODE, NOT_SELECTED)
     }
     counts = {key: sum(one["known"][key] for one in done) for key in ("found", "absent")}
-    counts["new"] = sum(one["known"]["unexpected"] for one in done)
+    # The review of an established finding that is absent is not a new finding of the copy.
+    counts["new"] = sum(one["known"]["unexpected"] for one in done) - counts["absent"]
     code = max([3, *(one["code"] for one in done)])
     return {"findings": counts, "statuses": names, "code": code, "result": RESULTS[code]}
 
@@ -201,8 +208,9 @@ def to_text(report: dict) -> str:
     for name, one in report["checks"].items():
         if one["status"] == RAN:
             listed = one["known"]
+            new = listed["unexpected"] - listed["absent"]
             text = f"exit {one['code']}: {listed['found']} of {listed['listed']} established"
-            text += f" findings found, {listed['absent']} absent, {listed['unexpected']} new"
+            text += f" findings found, {listed['absent']} absent, {new} new"
         else:
             text = one["status"] + (f": {one['reason']}" if one["reason"] else "")
         lines.append(f"  {name:25} {text}")
@@ -211,7 +219,7 @@ def to_text(report: dict) -> str:
         for name, one in report["checks"].items()
         if one["status"] == RAN
         for x in one["report"]["findings"]
-        if x["level"] in (REVIEW, FAIL) and x.get("known") is None
+        if x["level"] in (REVIEW, FAIL) and x.get("known") is None and ABSENT not in x["text"]
     ]
     omitted = report["statuses"][NOT_IN_MODE]
     lines += ["", *new] if new else []
