@@ -193,9 +193,10 @@ def why_no_file(found: dict, event_id: int, as_of: datetime, raw_dir: Path) -> s
     """Return the note for an event with no answer of `of_event`, with its one cause.
 
     The causes, in this sequence: the alert did not start in the region, thus it is not a unit
-    and gets no file; its first moment did not come; or no pass of the engine made the file by
-    the as-of time. The note reads no answer file: a file that a later pass made is not a fact
-    of the as-of time, and the same event at the same time must give the same note.
+    and gets no file; or its first moment did not come. Else the note says what was found: the
+    folder has no file that was complete by the as-of time, and the cause is not known here.
+    The note reads no answer file: a file that a later pass made is not a fact of the as-of
+    time, and the same event at the same time must give the same note.
     """
     first = first_of(found, event_id)
     if first is None:
@@ -213,7 +214,8 @@ def why_no_file(found: dict, event_id: int, as_of: datetime, raw_dir: Path) -> s
     if as_of < due_at:
         cause = f"Its first file is due from {to_text(due_at)}, {wait / 60:.0f} minutes after "
         return NO_FILE + cause + "CHISPA had its first detection."
-    return NO_FILE + "No pass of the engine made the file by this time."
+    cause = "The alert started in the biome, and its first moment came. "
+    return NO_FILE + cause + "The folder of the answers has no file that was complete by this time."
 
 
 def record_fields(saved: dict[str, dict], has_front: bool, as_of: datetime) -> tuple[dict, list]:

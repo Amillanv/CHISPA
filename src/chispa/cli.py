@@ -128,8 +128,7 @@ def run(chosen: argparse.Namespace) -> None:
     elif command == "build":
         run_build(chosen.offline)
     elif command in trust_commands.NAMES:
-        writers = {"pool": evidence.run, "forecast": forecast_evidence.run}
-        trust_commands.run(chosen, writers | {"severity": severity_evidence.run})
+        run_trust(chosen)
     elif command == "fuse":
         print(engine.fuse_year(open_store(config.STORE_PATH), chosen.year))
     elif command == "evaluate":
@@ -180,6 +179,21 @@ def run_scores(chosen: argparse.Namespace) -> None:
         raise SystemExit("--control is for --evidence only.")
     else:
         print(scores.run(chosen.command))
+
+
+def run_trust(chosen: argparse.Namespace) -> None:
+    """Run a command of the checks. The trust layer writes no file: the evidence of the models
+    that `verify` reads is made here. The check gets the error of each writer that failed, by
+    the path that the writer did not make, and says it as the cause."""
+    writers = {"pool": evidence.run, "forecast": forecast_evidence.run}
+    writers["severity"] = severity_evidence.run
+    chosen.failed = {}
+    for writer, arguments, path in trust_commands.evidence(chosen):
+        try:
+            writers[writer](*arguments)
+        except (RuntimeError, OSError, ValueError) as error:
+            chosen.failed[str(path)] = str(error)
+    trust_commands.run(chosen)
 
 
 def run_watch() -> None:

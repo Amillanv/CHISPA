@@ -203,7 +203,7 @@ def test_record_with_no_answer_gives_the_one_cause(tmp_path, monkeypatch):
     )
     # From that time, the cause is a pass that did not make the file.
     assert why(AVAILABLE + 30 * minute).endswith(
-        "No pass of the engine made the file by this time."
+        "The folder of the answers has no file that was complete by this time."
     )
     before, made = why(AVAILABLE + timedelta(hours=2)), AVAILABLE + timedelta(hours=5)
     alert_answers.save(saved_parts("0", made), tmp_path, made)

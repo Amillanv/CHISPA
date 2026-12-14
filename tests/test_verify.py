@@ -151,8 +151,8 @@ def test_the_models_stage_makes_the_evidence_one_time_and_runs_each_unit(
     assert code == 4 and len(found["checks"]) == 7
     assert models["written"] == [
         ("pool-evidence", None),
-        ("pool-control", 7),
         ("severity", 2023),
+        ("pool-control", 7),
         ("forecast-evidence", None),
         ("forecast-control", 7),
     ]

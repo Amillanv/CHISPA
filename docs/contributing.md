@@ -349,8 +349,9 @@ the seal of zerotrust is the next step, and until then the exit code is 3 or mor
   `--model NAME` does only the checks M1 to M8 of one model.
 - `--quick` does only the raw files, with no bucket. `--offline` does each check that needs no network. The
   report names each check that a mode omits: an omitted check is not a pass.
-- The command makes the evidence of the models in a work folder (`--work`), and uses an evidence folder that is
-  there. The work folder must be outside the copy and outside the reference: the command stops if it is not.
+- The command line makes the evidence of the models in a work folder (`--work`) before the checks, and uses an
+  evidence folder that is there. The trust layer only names the evidence that is absent: it writes no file. The
+  work folder must be outside the copy and outside the reference: the command stops if it is not.
   It opens each file of the copy for a read only. For a store in use, make a copy first (step 2 below).
 - Two comparisons are not in this command, in each mode, and the report names them under "not in this
   command": a provider copy of the raw files (`raw-check --copy`, section 14.5), and a store made again
@@ -358,7 +359,8 @@ the seal of zerotrust is the next step, and until then the exit code is 3 or mor
 - With `--quick` or `--offline`, the bucket objects are "not in this mode", and a known finding of the bucket
   does not count. `--model NAME` stops the command if no protocol of the release has that model.
 - Each check is `ran`, `did not run` (with the reason), `not in this mode` or `not selected`. A check that did
-  not run does not stop the other checks.
+  not run does not stop the other checks. Each of the two runs of a unit of the models has its own approved
+  files and its own evidence. A stage flag with `--model NAME` keeps its stage.
 - A finding is established if the approved files of its stage give it with the same area, path, level and text.
   Each other finding is new. An established finding that a run does not find is a review.
 - The exit code is 4 for a failure, and 3 if a check did not run or a finding needs a person. Else it is 0.

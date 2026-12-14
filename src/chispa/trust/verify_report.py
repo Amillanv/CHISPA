@@ -1,0 +1,73 @@
+"""The report of `chispa verify`: the summary of the checks, and the text for a person.
+
+A check has one status: it ran, it did not run, it is not in the mode of the run, or it is not
+selected. The summary counts the established findings that the run found, those that are absent,
+and the new findings. The last lines of the text have a fixed form: a program can read them.
+"""
+
+from chispa.trust.known import ABSENT
+from chispa.trust.raw_manifest import FAIL, REVIEW
+
+RAN, NOT_RUN = "ran", "did not run"
+NOT_IN_MODE, NOT_SELECTED = "not in this mode", "not selected"
+
+
+def summary(checks: dict[str, dict], partial: list[str]) -> dict:
+    """Return the counts of the findings, the checks of each status, the exit code and its text.
+    A check that did not run, and a reference with no authentication, give 3 or more. `partial`
+    has each part of a check that ran which the mode omits."""
+    done = [one for one in checks.values() if one["status"] == RAN]
+    names = {
+        status: sorted(name for name, one in checks.items() if one["status"] == status)
+        for status in (NOT_RUN, NOT_IN_MODE, NOT_SELECTED)
+    }
+    names[NOT_IN_MODE] = sorted([*names[NOT_IN_MODE], *partial])
+    counts = {key: sum(one["known"][key] for one in done) for key in ("found", "absent")}
+    # The review of an established finding that is absent is not a new finding of the copy.
+    counts["new"] = sum(one["known"]["unexpected"] for one in done) - counts["absent"]
+    code = max([3, *(one["code"] for one in done)])
+    return {"findings": counts, "statuses": names, "code": code, "result": RESULTS[code]}
+
+
+RESULTS = {
+    3: "INCOMPLETE: no failure, but a check did not run or a person must examine a finding.",
+    4: "FAIL: a check found a failure.",
+}
+
+
+def to_text(report: dict) -> str:
+    """Return the report as lines for a person. The last lines have a fixed form."""
+    seal, counts = report["reference"], report["findings"]
+    lines = [
+        f"chispa verify: {report['mode']} mode. It changes no file of the copy.",
+        f"Reference: {seal['path']}, release {seal['release']}. Authentication: "
+        f"{seal['authentication']}.",
+    ]
+    for name, one in report["checks"].items():
+        if one["status"] == RAN:
+            listed = one["known"]
+            new = listed["unexpected"] - listed["absent"]
+            text = f"exit {one['code']}: {listed['found']} of {listed['listed']} established"
+            text += f" findings found, {listed['absent']} absent, {new} new"
+        else:
+            text = one["status"] + (f": {one['reason']}" if one["reason"] else "")
+        lines.append(f"  {name:25} {text}")
+    new = [
+        f"  {name}: {x['level'].upper()} {x['area']} {x['path']}: {x['text']}"
+        for name, one in report["checks"].items()
+        if one["status"] == RAN
+        for x in one["report"]["findings"]
+        if x["level"] in (REVIEW, FAIL) and x.get("known") is None and ABSENT not in x["text"]
+    ]
+    omitted, other = report["statuses"][NOT_IN_MODE], report["not in this command"]
+    lines += ["", *new] if new else []
+    lines += [
+        "",
+        f"Established findings: {counts['found']} found, {counts['absent']} absent",
+        f"New findings: {counts['new']}",
+        f"Did not run: {len(report['statuses'][NOT_RUN])}",
+        f"Not in this mode: {len(omitted)}" + (f" ({', '.join(omitted)})" if omitted else ""),
+        f"Not in this command: {len(other)}" + (f" ({'; '.join(other)})" if other else ""),
+        f"Result: {report['result']} Exit code {report['code']}.",
+    ]
+    return "\n".join(lines)

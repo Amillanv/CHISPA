@@ -7,7 +7,6 @@ files. The command line calls this module only.
 """
 
 import argparse
-from collections.abc import Callable
 
 from chispa import config
 from chispa.trust import fusion_commands, raw_commands, store_commands, verify
@@ -26,11 +25,17 @@ def add_commands(commands: argparse._SubParsersAction) -> None:
         module.add_command(commands)
 
 
-def run(chosen: argparse.Namespace, writers: dict[str, Callable]) -> None:
-    """Run one command of the checks. `writers` has the function that writes each kind of
-    evidence of the models: only `verify` uses them."""
+def evidence(chosen: argparse.Namespace) -> list:
+    """Return the evidence of the models that `verify` reads and the work folder does not have.
+    The command line makes it before `run`: no module of this layer writes a file. A diagnostic
+    command reads the evidence that a person gives: it has no item here."""
+    return verify.plan(chosen) if chosen.command == "verify" else []
+
+
+def run(chosen: argparse.Namespace) -> None:
+    """Run one command of the checks."""
     if chosen.command == "verify":
-        verify.run(chosen, writers)
+        verify.run(chosen)
     elif chosen.command in DIAGNOSTICS:
         DIAGNOSTICS[chosen.command].run(chosen)
     else:

@@ -1,15 +1,15 @@
 """The stage of the models of `chispa verify`: the runs of the model check of each unit.
 
 A unit is one model protocol of the release: the parts of the pool, and the growth forecast. Each
-unit has two runs of `model_check`: its evidence, and its negative control. The evidence exists
-only for the check: a writer of the command line makes each folder that the work folder does not
-have, thus this module writes no file and imports no evaluation. The run of the evidence of the
-pool also has the result tables, the severity, the recount, the claims and the live answers. With
-one chosen model, a run has only the checks M1 to M8 of that model.
+unit has two runs of `model_check`: its evidence, and its negative control. Each run has its own
+approved files and its own evidence: a run that cannot start does not stop a different run. The
+evidence exists only for the check. This module names the evidence that a run reads, and the
+command line makes what is absent: thus this layer writes no file and imports no evaluation. The
+run of the evidence of the pool also has the result tables, the severity, the recount, the claims
+and the live answers. With one chosen model, a run has only the checks M1 to M8 of that model.
 """
 
 import json
-from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -17,11 +17,14 @@ from chispa import config
 from chispa.trust import reference
 from chispa.trust.model_check import model_commands
 from chispa.trust.model_check.model_protocol import ProtocolError
-from chispa.trust.raw_manifest import read_bytes
+from chispa.trust.raw_manifest import ManifestError, read_bytes
 
 RUNS = ("evidence", "control")
 # The options of `model_check` that only the run of the evidence of the pool has.
 ONLY_POOL = ("store", "claims", "claims_sha256", "documents", "answers", "severity", "recount")
+# One item of evidence: the name of its writer of the command line, the arguments of the writer,
+# and the folder or the file that the writer makes.
+Evidence = tuple[str, tuple, Path]
 
 
 def names() -> list[str]:
@@ -29,10 +32,13 @@ def names() -> list[str]:
     return [f"models {unit} {run}" for unit in reference.UNITS for run in RUNS]
 
 
-def needs(of_release: Path, unit: str) -> dict[str, Path]:
-    """Return the approved files that the runs of one unit read. Only the pool has claims."""
+def needs(of_release: Path, unit: str, run: str, model: str | None) -> dict[str, Path]:
+    """Return the approved files that one run of one unit reads, by their role. `model` is one
+    chosen model, or None: only the full run of the evidence of the pool reads the claims."""
     files = reference.unit_files(of_release, unit)
-    return files if unit == "pool" else {k: v for k, v in files.items() if k != "claims"}
+    roles = ["protocol", "data", "findings", "report" if run == "evidence" else "control"]
+    roles += ["claims"] if (unit, run, model) == ("pool", "evidence", None) else []
+    return {role: files[role] for role in roles}
 
 
 def protocol_of(files: dict[str, Path]) -> dict:
@@ -57,43 +63,54 @@ def tasks(files: dict[str, Path]) -> list[str]:
     return sorted(protocol_of(files)["tasks"])
 
 
-def prepare(files: dict[str, Path], unit: str, work: Path, writers: dict[str, Callable]) -> None:
-    """Make each evidence folder of one unit that the work folder does not have."""
-    protocol = protocol_of(files)
-    for run in RUNS:
-        folder = work / f"{unit}-{run}"
-        if not folder.exists():
-            writers[unit](folder, protocol["control"]["seed"] if run == "control" else None)
-    for year in protocol.get("severity", {}).get("years", []):
-        if not (work / "severity" / f"{year}.csv").exists():
-            writers["severity"](year, work / "severity")
+def evidence(files: dict[str, Path], unit: str, run: str, chosen: SimpleNamespace) -> list:
+    """Return each item of evidence that one run reads. The forecast has its own pool, the
+    fronts, in its evidence folder: its control reads that folder also. The full run of the
+    evidence of the pool reads the rows of the severity of each year of the protocol."""
+    protocol, work = protocol_of(files), chosen.work
+    found: list[Evidence] = []
+    if run == "evidence" or unit == "forecast":
+        found.append((unit, (work / f"{unit}-evidence", None), work / f"{unit}-evidence"))
+    if run == "control":
+        seed = protocol["control"]["seed"]
+        found.append((unit, (work / f"{unit}-control", seed), work / f"{unit}-control"))
+    if (unit, run, chosen.model) == ("pool", "evidence", None):
+        for year in protocol.get("severity", {}).get("years", []):
+            rows = work / "severity" / f"{year}.csv"
+            found.append(("severity", (year, work / "severity"), rows))
+    return found
 
 
-def options(files: dict[str, Path], unit: str, run: str, work: Path) -> SimpleNamespace:
+def options(
+    files: dict[str, Path], unit: str, run: str, chosen: SimpleNamespace
+) -> SimpleNamespace:
     """Return the options of `model_check` for one run of one unit, from the release, the work
     folder and the folders of the copy. The control reads the approved report of the control."""
-    approved = files["report" if run == "evidence" else "control"]
-    chosen = {"evidence": work / f"{unit}-{run}", "approved": approved}
-    chosen |= {name: files[name] for name in ("protocol", "data", "findings")}
-    chosen |= {"pool": config.POOL_DIR, "models": config.MODELS_DIR, "results": config.RESULTS_DIR}
-    chosen |= {"candidate": None, "candidate_sha256": None, "test_run": None, "only": None}
-    chosen |= dict.fromkeys(ONLY_POOL)
-    if unit == "forecast":  # The forecast has its own pool: the fronts, beside its evidence.
-        chosen["pool"] = work / "forecast-evidence" / "fronts"
-    elif run == "evidence":
-        chosen |= {"store": config.STORE_PATH, "claims": files["claims"], "documents": Path(".")}
-        chosen |= {"answers": config.ANSWERS_DIR, "recount": config.RESULTS_DIR}
-        chosen["severity"] = work / "severity"
+    work = chosen.work
+    found = {"evidence": work / f"{unit}-{run}", "only": chosen.model}
+    found["approved"] = files["report" if run == "evidence" else "control"]
+    found |= {name: files[name] for name in ("protocol", "data", "findings")}
+    found |= {"pool": config.POOL_DIR, "models": config.MODELS_DIR, "results": config.RESULTS_DIR}
+    found |= {"candidate": None, "candidate_sha256": None, "test_run": None}
+    found |= dict.fromkeys(ONLY_POOL)
+    if unit == "forecast":
+        found["pool"] = work / "forecast-evidence" / "fronts"
+    elif run == "evidence" and chosen.model is None:
+        found |= {"store": config.STORE_PATH, "claims": files["claims"], "documents": Path(".")}
+        found |= {"answers": config.ANSWERS_DIR, "recount": config.RESULTS_DIR}
+        found["severity"] = work / "severity"
     for name in ("protocol", "data", "approved", "findings", "claims"):
-        path = chosen.get(name)
-        chosen[f"{name}_sha256"] = None if path is None else reference.sha256(path)
-    return SimpleNamespace(**chosen)
+        path = found.get(name)
+        found[f"{name}_sha256"] = None if path is None else reference.sha256(path)
+    return SimpleNamespace(**found)
 
 
 def run_one(files: dict[str, Path], unit: str, run: str, chosen: SimpleNamespace) -> dict:
-    """Return the report of `model_check` for one run of one unit. `chosen` has the work folder
-    and one chosen model, or None: with a model, the run has its checks and no other area."""
-    found = options(files, unit, run, chosen.work)
-    if chosen.model is not None:
-        vars(found).update(dict.fromkeys(ONLY_POOL), only=chosen.model)
-    return model_commands.check(found)
+    """Return the report of `model_check` for one run of one unit. `chosen` has the work folder,
+    one chosen model or None, and the error of each writer that failed, by its path. Raise
+    `ManifestError` if an item of the evidence of the run is absent."""
+    for _, _, path in evidence(files, unit, run, chosen):
+        if not path.exists():
+            cause = getattr(chosen, "failed", {}).get(str(path))
+            raise ManifestError(f"the evidence {path} is absent" + (f": {cause}" if cause else ""))
+    return model_commands.check(options(files, unit, run, chosen))

@@ -1,14 +1,17 @@
-"""Tests for the findings of the review of pull request 68: the command `chispa verify`.
+"""Tests for the findings of the two reviews of pull request 68: the command `chispa verify`.
 
-Each test fails on the code of commit ff1153e. A small report stands in for the check of the
-store, of the fusion and of the models, as in `test_verify.py`.
+Each test of the first review fails on the code of commit ff1153e. A small report stands in for
+the check of the store, of the fusion and of the models, as in `test_verify.py`.
 """
 
+import argparse
 import json
 
 import pytest
 
 from chispa import cli, config
+from chispa.evaluation import evidence as evidence_writer
+from chispa.trust import commands as trust_commands
 from chispa.trust import fusion_commands, reference, store_commands
 from chispa.trust.model_check import model_commands
 from chispa.trust.model_check.model_protocol import ProtocolError
@@ -150,3 +153,88 @@ def test_a_release_is_a_folder_with_a_plain_number(tmp_path):
     assert reference.release(tmp_path, 2) is None and reference.release(tmp_path, 9) is None
     (releases / "10").mkdir()
     assert reference.release(tmp_path, None) == releases / "10"
+
+
+# The second review of pull request 68. Each test below fails on the code of commit c97870f.
+
+
+def test_a_missing_control_report_keeps_the_failure_of_the_evidence(
+    release, models, tmp_path, capsys
+):
+    (release / "models" / "pool" / "control-report.json").unlink()
+    arguments = ("--models", "--reference", release.parent.parent, "--work", tmp_path / "work")
+    code, found = verify(capsys, *arguments)
+    evidence, control = (found["checks"][f"models pool {run}"] for run in ("evidence", "control"))
+    assert (evidence["status"], evidence["code"]) == ("ran", 4)
+    assert control["status"] == "did not run" and "control-report.json" in control["reason"]
+    assert code == 4
+
+
+def test_a_writer_that_fails_stops_only_the_run_of_its_evidence(
+    release, models, tmp_path, capsys, monkeypatch
+):
+    def writer(folder, seed) -> None:
+        if seed is not None:
+            raise RuntimeError("The pool has no rows. Run `chispa pool` first.")
+        folder.mkdir(parents=True)
+
+    monkeypatch.setattr(evidence_writer, "run", writer)
+    arguments = ("--models", "--reference", release.parent.parent, "--work", tmp_path / "work")
+    code, found = verify(capsys, *arguments)
+    evidence, control = (found["checks"][f"models pool {run}"] for run in ("evidence", "control"))
+    assert (evidence["status"], code) == ("ran", 4)
+    assert control["status"] == "did not run" and "Run `chispa pool` first" in control["reason"]
+
+
+def test_one_chosen_model_does_not_need_the_claims(release, models, tmp_path, capsys):
+    (release / "models" / "claims.json").unlink()
+    arguments = ("--reference", release.parent.parent, "--work", tmp_path / "work")
+    code, found = verify(capsys, "--model", "size", *arguments)
+    assert found["checks"]["models pool evidence"]["status"] == "ran"
+    assert found["checks"]["models pool control"]["status"] == "ran" and code == 4
+    # With no chosen model, the run of the evidence reads the claims: only that run stops.
+    code, found = verify(capsys, "--models", *arguments)
+    assert found["checks"]["models pool evidence"]["status"] == "did not run"
+    assert found["checks"]["models pool control"]["status"] == "ran"
+
+
+def test_a_stage_flag_with_one_chosen_model_keeps_its_stage(release, models, tmp_path, capsys):
+    arguments = ("--reference", release.parent.parent, "--work", tmp_path / "work")
+    code, found = verify(capsys, "--raw", "--model", "size", *arguments)
+    assert found["checks"]["raw"]["status"] == "ran"
+    assert found["checks"]["models pool evidence"]["status"] == "ran"
+    assert found["statuses"]["not selected"] == [
+        "fusion",
+        "models forecast control",
+        "models forecast evidence",
+        "store",
+    ]
+
+
+def test_the_trust_layer_makes_no_evidence(release, models, tmp_path, capsys):
+    reference_dir, work = release.parent.parent, tmp_path / "work"
+    chosen = cli_options("--models", "--json", "--reference", reference_dir, "--work", work)
+    with pytest.raises(SystemExit) as stop:
+        trust_commands.run(chosen)
+    found = json.loads(capsys.readouterr().out)
+    # With no call of the command line, no writer runs: each run says that its evidence is absent.
+    assert models["written"] == [] and not work.exists() and stop.value.code == 3
+    for name in found["statuses"]["did not run"]:
+        assert "is absent" in found["checks"][name]["reason"], name
+    assert len(found["statuses"]["did not run"]) == 4
+    # The plan names what the command line must make, in the sequence of the runs.
+    assert [(writer, path.name) for writer, _, path in trust_commands.evidence(chosen)] == [
+        ("pool", "pool-evidence"),
+        ("severity", "2023.csv"),
+        ("pool", "pool-control"),
+        ("forecast", "forecast-evidence"),
+        ("forecast", "forecast-control"),
+    ]
+
+
+def cli_options(*arguments):
+    """The options of `chispa verify`, as the command line reads them."""
+    parser = argparse.ArgumentParser()
+    commands = parser.add_subparsers(dest="command")
+    trust_commands.add_commands(commands)
+    return parser.parse_args(["verify", *map(str, arguments)])
