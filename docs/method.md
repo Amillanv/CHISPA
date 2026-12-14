@@ -327,7 +327,8 @@ form: its section says which, and `PLAN.md` has the steps that bring each part t
     is the one part of the unit "front": it has its own step in `answers/` and its own tables in
     `evaluation/forecast/`. A second part of that unit is the time to give the fronts a pool. The check of the models
     needs a task in the model protocol for a new part, which the owner approves before the training and evaluation
-    runs of the part, and new code only for a new unit or a part with no fit (section 11.47).
+    runs of the part. New code of the check is needed only for a new unit, a part with no fit, or a fit of a kind
+    other than a logistic regression or trees (section 11.47).
 15. The gate of an alert. The event record gives the answer of a part only if its name is in
     `config.ALERT_PARTS`. A part that is not there saves its answers also, and `chispa score` scores them: thus
     a new part has a test before a person reads its answer. The record then has a note with the names of the
@@ -3475,7 +3476,11 @@ Readings and findings of the design (rule findings: the owner decides):
    a second implementation.
 
 Limits. The evidence comes from the code that the check tests. The check compares it with the pool, the protocol, the
-model file and a second fit. Trees get no second fit: their check is the model file, the second scores and the
+model file and a second fit. Two known limits of the check wait for the next version of the model protocol. First, T1
+takes the offset of each moment from the pool rows that it checks: a shift of each row of a moment by the same time
+passes, and only the offsets in the report show it. The protocol must give the offsets. Second, a protocol with no
+section `outcomes` or `inputs` runs no T1 or T2, and the acceptance cannot see that. The protocol must say which units
+have no such section. Trees get no second fit: their check is the model file, the second scores and the
 control. The second implementations use our reading of the method: an error in that reading passes the check. A
 check of the scores does not show that a model is useful for a brigade.
 
