@@ -168,8 +168,9 @@ The event is the event as it was at that time (`fusion/issued.py`), not the even
 - `confidence`, `size_if_fire`, `reach` and `front_chance` come from the answer files of the alert that
   started the event (section 11.43): one file for each of its two moments, 30 minutes and 24 hours after CHISPA
   had its first detection. Each has `moment_at`, `made_at` and the mark of its saved part (`model`). An answer
-  does not change between the two moments. A field is `None` with no file at the as-of time: the alert did not
-  start in the biome, or its first moment did not come, or it is older than the first files (2026-10-30).
+  does not change between the two moments. A field is `None` with no file at the as-of time, and a note gives
+  the one cause: the alert did not start in the biome, or its first moment did not come, or no pass of the
+  engine made the file by that time. An alert older than the first files (2026-10-30) is an example of the last.
   A note gives the reason for a moment with no answer.
 - `confidence` is that of the newest moment with a file (`model_moment_h`). It has `chance`, `rank`,
   `reference_alerts`, `factor` and `largest_effects`. `chance` is `None` for an alert near an earlier alert and

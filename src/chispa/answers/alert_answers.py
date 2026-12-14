@@ -14,6 +14,8 @@ import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import numpy as np
+
 from chispa import config, parts
 from chispa.fusion.store import to_text
 from chispa.inputs import alert_inputs, alert_layers, alert_moments, pool
@@ -23,6 +25,9 @@ from chispa.sources import weather_fetch
 # The form of the time of the first detection in the name of a file, in UTC.
 FIRST = "%Y%m%dT%H%M%S"
 OLD_PART = "the saved part is not that of the question of now: run `chispa fit`"
+# The start of the note of an event record with no answer. `why_no_file` adds the one cause.
+NO_FILE = "The alert that started the event has no answer file at this time: no confidence, "
+NO_FILE += "no size and no reach. "
 
 
 def read_span(store: sqlite3.Connection, raw_dir: Path, now: datetime) -> alert_moments.Span:
@@ -182,6 +187,35 @@ def of_event(folder: Path, found: dict, event_id: int, as_of: datetime) -> dict[
         if datetime.fromisoformat(answer["made_at"]) <= as_of:
             saved[moment] = {key: value for key, value in answer.items() if key != "inputs"}
     return saved
+
+
+def why_no_file(folder: Path, found: dict, event_id: int, as_of: datetime, raw_dir: Path) -> str:
+    """Return the note for an event with no answer of `of_event`, with its one cause.
+
+    The causes, in this sequence: the alert did not start in the region, thus it is not a unit
+    and gets no file; its first moment did not come; or no pass of the engine made the file by
+    the as-of time. A file that a later pass made is not a file of the as-of time.
+    """
+    first = first_of(found, event_id)
+    if first is None:
+        return NO_FILE + "The event has no detection of that alert."
+    try:
+        rings = alert_layers.region_rings(raw_dir)
+    except FileNotFoundError:
+        cause = "The cause is not known: the file of the border of the biome is absent. "
+        return NO_FILE + cause + "Run `chispa fetch border`."
+    if not alert_layers.in_region(rings, np.array([first[2]]), np.array([first[3]]))[0]:
+        cause = "Its first detection is not in the Pantanal biome of Brazil. "
+        return NO_FILE + cause + "The parts answer only for an alert that started in the biome."
+    wait = min(alert_moments.moment_seconds().values())
+    due_at = datetime.fromtimestamp(first[0] + wait, UTC)
+    if as_of < due_at:
+        cause = f"Its first file is due from {to_text(due_at)}, {wait / 60:.0f} minutes after "
+        return NO_FILE + cause + "CHISPA had its first detection."
+    paths = (path_of(folder, moment, first) for moment in models.RECORD_MOMENTS)
+    made = [json.loads(path.read_text())["made_at"] for path in paths if path.exists()]
+    later = f" A later pass made it at {min(made)}." if made else ""
+    return NO_FILE + "No pass of the engine made the file by this time." + later
 
 
 def record_fields(saved: dict[str, dict], has_front: bool, as_of: datetime) -> tuple[dict, list]:
