@@ -22,8 +22,7 @@ from chispa.fusion.store import open_store
 from chispa.service import watch
 from chispa.service.web import server
 from chispa.sources import bucket, fetch, firms, live, scars
-from chispa.trust import fusion_commands, raw_commands, store_commands
-from chispa.trust.model_check import model_commands
+from chispa.trust import commands as trust_commands
 
 # The commands that make results. A test year needs `--test-run` for them.
 RESULTS = ("evaluate", "burn", "candidates", "curve", "pixels", "advance", "images")
@@ -74,10 +73,7 @@ def add_record_commands(commands: argparse._SubParsersAction) -> None:
     get.add_argument("--push", action="store_true", help="Also copy new files to the bucket.")
     build = commands.add_parser("build", help="Make the store from the raw files.")
     build.add_argument("--offline", action="store_true", help="Do not get files from the bucket.")
-    raw_commands.add_commands(commands)
-    store_commands.add_command(commands)
-    fusion_commands.add_command(commands)
-    model_commands.add_command(commands)
+    trust_commands.add_commands(commands)
     fusion = commands.add_parser("fuse", help="Replay one year of detections into events.")
     fusion.add_argument("--year", type=int, required=True)
     poll = commands.add_parser("poll", help="Do one pass of the live poller: record the new rows.")
@@ -131,8 +127,9 @@ def run(chosen: argparse.Namespace) -> None:
         run_fetch(chosen.source, chosen.year, chosen.push)
     elif command == "build":
         run_build(chosen.offline)
-    elif command in ("verify", "manifest", "store-check", "fusion-check", "model-check"):
-        run_trust(chosen)
+    elif command in trust_commands.NAMES:
+        writers = {"pool": evidence.run, "forecast": forecast_evidence.run}
+        trust_commands.run(chosen, writers | {"severity": severity_evidence.run})
     elif command == "fuse":
         print(engine.fuse_year(open_store(config.STORE_PATH), chosen.year))
     elif command == "evaluate":
@@ -183,18 +180,6 @@ def run_scores(chosen: argparse.Namespace) -> None:
         raise SystemExit("--control is for --evidence only.")
     else:
         print(scores.run(chosen.command))
-
-
-def run_trust(chosen: argparse.Namespace) -> None:
-    """Run a command of the checks of the data: the raw files, or a copy of the store."""
-    if chosen.command == "store-check":
-        store_commands.run(chosen)
-    elif chosen.command == "fusion-check":
-        fusion_commands.run(chosen)
-    elif chosen.command == "model-check":
-        model_commands.run(chosen)
-    else:
-        raw_commands.run(chosen, config.RAW_DIR)
 
 
 def run_watch() -> None:

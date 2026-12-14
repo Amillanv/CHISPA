@@ -29,7 +29,9 @@ RESULTS = {
 
 def add_command(commands: argparse._SubParsersAction) -> None:
     """Add the command store-check to the command line."""
-    check = commands.add_parser("store-check", help="Do a check of a copy of the store.")
+    check = commands.add_parser(
+        "store-check"
+    )  # A diagnostic of one stage: `chispa verify` is the command.
     check.add_argument("store", type=Path, help="A backup of the store, made with the SQLite API.")
     rebuilt = "A store that `build --offline` and `fuse` made again from the same raw files."
     check.add_argument("--rebuilt", type=Path, help=rebuilt)

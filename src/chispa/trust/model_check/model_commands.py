@@ -54,7 +54,9 @@ AREAS = ("results", "severity", "recount", "inputs", "outcomes", "claims", "answ
 
 def add_command(commands: argparse._SubParsersAction) -> None:
     """Add the command model-check to the command line."""
-    check = commands.add_parser("model-check", help="Do a check of the models and their scores.")
+    check = commands.add_parser(
+        "model-check"
+    )  # A diagnostic of one stage: `chispa verify` is the command.
     check.add_argument("evidence", type=Path, help="A folder of `chispa scores --evidence`.")
     for name, text in (("protocol", "approved protocol"), ("data", "approved data baseline")):
         check.add_argument(f"--{name}", type=Path, required=name == "protocol", help=f"The {text}.")
@@ -122,9 +124,10 @@ def check(chosen: argparse.Namespace) -> dict:
         spec = protocol["control"]
         groups = spec.get("groups", ["year", "moment_h"])
         pool = model_rows.controlled(pool, head["control"], spec["columns"], groups)
-    names = [chosen.candidate] if chosen.candidate else sorted(protocol["tasks"])
-    if chosen.candidate and chosen.candidate not in protocol["tasks"]:
-        raise ProtocolError(f"The protocol has no task {chosen.candidate}: a task needs one first.")
+    one = chosen.candidate or getattr(chosen, "only", None)  # `only`: one chosen model.
+    names = [one] if one else sorted(protocol["tasks"])
+    if one and one not in protocol["tasks"]:
+        raise ProtocolError(f"The protocol has no task {one}: a task needs one first.")
     files = {"pool": digests, "used": head["provenance"]["pool"], "data": data}
     files |= {"models": chosen.models, "results": chosen.results}
     files["control"] = head["control"] is not None
@@ -159,6 +162,8 @@ def _head(protocol: dict, head: dict, identities: dict, chosen: argparse.Namespa
         "control": head["control"],
     }
     found["reproduced"] = head["provenance"]
+    one = chosen.candidate or getattr(chosen, "only", None)
+    found["not_selected"] = sorted(set(protocol["tasks"]) - {one}) if one else []
     if chosen.test_run is not None:
         digest = hashlib.sha256(read_bytes(chosen.test_run)).hexdigest()
         found["test_run"] = {"hypothesis": str(chosen.test_run), "sha256": digest}

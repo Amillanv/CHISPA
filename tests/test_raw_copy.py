@@ -271,5 +271,5 @@ def test_the_command_needs_a_copy_and_a_scope_together(tmp_path):
     if not config.RAW_DIR.resolve().is_relative_to(tmp_path.resolve()):
         raise RuntimeError(f"config.RAW_DIR is {config.RAW_DIR}: not in the folder of the test.")
     with pytest.raises(SystemExit) as stop:
-        cli.main(["verify", "--manifest", str(tmp_path / "m.json"), "--copy", str(tmp_path)])
+        cli.main(["raw-check", "--manifest", str(tmp_path / "m.json"), "--copy", str(tmp_path)])
     assert stop.value.code == "Give --copy and --scope together."

@@ -34,8 +34,8 @@ MEASURES = ("current", "written")  # The readings with a test; the other variant
 def add_command(commands: argparse._SubParsersAction) -> None:
     """Add the command fusion-check to the command line."""
     check = commands.add_parser(
-        "fusion-check", help="Do a check of the fusion, the replay and the fires of a store copy."
-    )
+        "fusion-check"
+    )  # A diagnostic of one stage: `chispa verify` is the command.
     check.add_argument("store", type=Path, help="A backup of the store, made with the SQLite API.")
     check.add_argument("--raw", type=Path, required=True, help="The raw folder of the same cutoff.")
     check.add_argument("--json", action="store_true", help="Give the report as JSON.")

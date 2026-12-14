@@ -618,6 +618,8 @@ POOL_DIR = DATA_DIR / "pool"
 MODELS_DIR = DATA_DIR / "models"
 # One file for each alert at each moment, with the answer of each part as we gave it.
 ANSWERS_DIR = DATA_DIR / "answers"
+# The reference folder: the approved files of each release (`trust/reference.py`).
+REFERENCE_DIR = DATA_DIR / "reference"
 # The log of the engine: one file for each day, with one row for each step of each pass
 # (`engine.py`).
 ENGINE_LOG_DIR = DATA_DIR / "engine"

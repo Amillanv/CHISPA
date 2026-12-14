@@ -246,8 +246,8 @@ def test_the_command_gives_the_report_and_its_exit_code(tmp_path, capsys):
     make_raw(config.RAW_DIR)
     path, fingerprint = make_manifest(config.RAW_DIR, tmp_path / "trust")
     with pytest.raises(SystemExit) as stop:
-        cli.main(["verify", "--manifest", str(path), "--sha256", fingerprint, "--json"])
+        cli.main(["raw-check", "--manifest", str(path), "--sha256", fingerprint, "--json"])
     assert stop.value.code == 0 and json.loads(capsys.readouterr().out)["code"] == 0
     with pytest.raises(SystemExit) as stop:
-        cli.main(["verify", "--manifest", str(path), "--sha256", "0" * 64])
+        cli.main(["raw-check", "--manifest", str(path), "--sha256", "0" * 64])
     assert "Do not use this manifest" in str(stop.value.code)

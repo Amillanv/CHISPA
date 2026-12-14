@@ -40,7 +40,7 @@ Each folder of `src/chispa/` is one layer with one rule, and a test does a check
 | `answers/` | Asks each part for its answer, and saves one file that never changes. | It imports no module of the evaluation. |
 | `evaluation/` | Makes the outcomes, one table of scores for the parts, and the score of the saved answers. | The layers above never import it. |
 | `service/` | Gives the event record, the tools and the dashboard. | Only the command line imports it. |
-| `trust/` | Does the checks of the data: the raw files against a manifest, the bucket and a provider copy (`chispa verify`). | It writes no file but one candidate manifest. Only the command line imports it. |
+| `trust/` | Does the checks of the data, the store, the fusion and the models. `chispa verify` runs each check against a reference release. | It writes no file but one candidate manifest. Only the command line imports it. |
 
 **One form for each question.** A part answers a question of this form:
 
@@ -87,8 +87,8 @@ The commands, in groups. `venv/bin/chispa --help` gives each of them.
 
 | Group | Commands | What they do |
 |---|---|---|
-| Record | `fetch`, `build`, `verify`, `store-check`, `fusion-check`, `fuse`, `poll` | Get raw files, make the store, do a check of the raw files against a manifest, do a check of a copy of the store and of its fusion, make the events, record the live rows |
-| Trust of the models | `scores --evidence`, `model-check` | Write the evidence of the models, and do a check of the models, their predictions and their scores against an approved protocol |
+| Record | `fetch`, `build`, `fuse`, `poll` | Get raw files, make the store, make the events, record the live rows |
+| Trust | `verify` | Do each check of this copy against a reference release: the raw files, the store, the fusion and the models. `docs/contributing.md` section 14.6 has its modes and the diagnostic command of each stage |
 | Live | `update`, `watch`, `serve` | One pass of the engine, the texts to the owner, the dashboard on this computer |
 | Parts | `pool`, `scores`, `fit`, `score`, `forecast` | Make the rows, score each part, save each part, score the saved answers |
 | Checks | `evaluate`, `burn`, `images`, `visibility`, `growth`, `severity`, `reach`, `fronts` and more | Make the result tables of one year |

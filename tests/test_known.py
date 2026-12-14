@@ -10,7 +10,7 @@ import json
 import pytest
 
 from chispa import cli, config
-from chispa.trust import raw_check, raw_known
+from chispa.trust import known, raw_check
 from chispa.trust.raw_manifest import ManifestError
 from tests.test_raw_check import FIRMS
 from tests.test_raw_files import make_manifest, make_raw, write
@@ -27,12 +27,12 @@ def raw(tmp_path):
 
 
 def entry(finding: dict, **change) -> dict:
-    return {key: finding[key] for key in raw_known.KEYS} | {"evidence": EVIDENCE} | change
+    return {key: finding[key] for key in known.KEYS} | {"evidence": EVIDENCE} | change
 
 
 def mark(found: dict, tmp_path, entries: list[dict]) -> dict:
     path = write(tmp_path, "known.json", json.dumps({"known": entries}))
-    return raw_known.mark(found, raw_known.read_known(path))
+    return known.mark(found, known.read_known(path))
 
 
 def to_act_on(found: dict) -> list[dict]:
@@ -82,7 +82,7 @@ def test_only_the_exact_finding_is_known_and_a_known_finding_that_is_absent_is_a
     [review] = to_act_on(found)
     marked = mark(found, tmp_path, [entry(review, **change)])
     assert marked["known"]["absent"] == 1 and marked["known"]["unexpected"] == 2
-    [absent] = [one for one in marked["findings"] if one["text"].startswith(raw_known.ABSENT)]
+    [absent] = [one for one in marked["findings"] if one["text"].startswith(known.ABSENT)]
     assert absent["level"] == "review" and absent["known"] is None and EVIDENCE in absent["text"]
     assert review | {"known": None} in marked["findings"] and marked["code"] == 3
 
@@ -102,7 +102,7 @@ GOOD = {"area": "structure", "path": "p", "level": "review", "text": "t", "evide
     "body",
     [
         {},
-        {"known": [{key: GOOD[key] for key in raw_known.KEYS}]},  # No evidence.
+        {"known": [{key: GOOD[key] for key in known.KEYS}]},  # No evidence.
         {"known": [GOOD | {"evidence": " "}]},
         {"known": [GOOD | {"level": "info"}]},  # A note is not a finding to act on.
         {"known": [GOOD | {"area": "structures"}]},  # An area that the report does not have.
@@ -112,7 +112,7 @@ GOOD = {"area": "structure", "path": "p", "level": "review", "text": "t", "evide
 )
 def test_a_bad_file_of_known_findings_stops_the_check(tmp_path, body):
     with pytest.raises(ManifestError, match="known findings"):
-        raw_known.read_known(write(tmp_path, "known.json", json.dumps(body)))
+        known.read_known(write(tmp_path, "known.json", json.dumps(body)), raw_check.AREAS)
 
 
 def test_the_command_marks_the_known_findings_and_keeps_its_exit_code(tmp_path, capsys):
@@ -120,7 +120,7 @@ def test_the_command_marks_the_known_findings_and_keeps_its_exit_code(tmp_path, 
         raise RuntimeError(f"config.RAW_DIR is {config.RAW_DIR}: not in the folder of the test.")
     write(make_raw(config.RAW_DIR), TEMPORARY, "x")
     path, fingerprint = make_manifest(config.RAW_DIR, tmp_path / "trust")
-    command = ["verify", "--manifest", str(path), "--sha256", fingerprint]
+    command = ["raw-check", "--manifest", str(path), "--sha256", fingerprint]
     with pytest.raises(SystemExit):
         cli.main([*command, "--json"])
     [review] = to_act_on(json.loads(capsys.readouterr().out))
