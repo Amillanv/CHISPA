@@ -237,12 +237,12 @@ venv/bin/chispa fetch settlements
 - `chispa severity` needs the three layers, and the land cover of the year before the events. They are not in the bucket. `chispa pool` also needs the weather: `fetch weather --year`, for each year from 2018. It reads Earth Engine for approximately 4 minutes for each year, and it is not in the bucket. It also needs `fetch burned --year` for each year from 2008, approximately 2 minutes for each year, `fetch monitor --year 2026` and `fetch burnday --year 2026` for the year with no annual map, `fetch buildings` (Earth Engine, 7 minutes) and `fetch osm` (the Overpass API, 5 minutes). `chispa reach` needs the two last. `chispa pool` runs approximately 8 minutes and needs 7 GB of memory. Then `chispa scores` (3 minutes) and `chispa fit`. `chispa forecast --weather` needs `fetch openmeteo --year 2025` and `--year 2026`: 85 requests to the free API of Open-Meteo, approximately 12 minutes. A run that stops continues from the files on disk.
 - `fetch scars` and `fetch burnday` read from Earth Engine. Then run `venv/bin/chispa build` to make the store again.
 
-A check of the raw files compares them with an approved manifest ([method.md](method.md) section 6). The owner
+`chispa raw-check` compares the raw files with an approved manifest ([method.md](method.md) section 6). The owner
 makes each manifest, and keeps it and the record of its SHA-256 outside the repository. The check needs no key.
 
 ```
-venv/bin/chispa verify --manifest PATH/raw-UTC.json --sha256 SHA256-OF-THE-APPROVAL-RECORD
-venv/bin/chispa verify --manifest PATH/raw-UTC.json --sha256 SHA256-OF-THE-APPROVAL-RECORD --bucket --json
+venv/bin/chispa raw-check --manifest PATH/raw-UTC.json --sha256 SHA256-OF-THE-APPROVAL-RECORD
+venv/bin/chispa raw-check --manifest PATH/raw-UTC.json --sha256 SHA256-OF-THE-APPROVAL-RECORD --bucket --json
 ```
 
 - The command writes, deletes, downloads and uploads no file. It does not follow a symlink. It does not make or
@@ -310,7 +310,7 @@ A second copy from the providers tests that an acquisition repeats. Make it in t
    separate file, and do not change the earlier evidence.
 
 ```
-venv/bin/chispa verify --manifest PATH/raw-UTC.json --sha256 SHA256 --copy COPY/data/raw --scope PROTOCOL.json --json
+venv/bin/chispa raw-check --manifest PATH/raw-UTC.json --sha256 SHA256 --copy COPY/data/raw --scope PROTOCOL.json --json
 ```
 
 - Each file of the scope gets one outcome:
@@ -337,6 +337,36 @@ venv/bin/chispa verify --manifest PATH/raw-UTC.json --sha256 SHA256 --copy COPY/
   That needs a direct comparison with a reader that does not use the CHISPA code ([sources.md](sources.md) section 8.24).
 
 ### 14.6 The checks of the store, the fusion and the models
+
+`chispa verify` is the one command: it does the checks of the four stages on the copy in the current folder, in
+one run, with one report. It reads the approved files of one release of a reference folder (`--reference`, `--release`):
+`releases/<number>/` has the manifest and the known findings of the raw files, the approved report of the store
+and of the fusion, and for each unit of the models (`pool`, `forecast`) its protocol, its data baseline and its
+two approved reports. A new release is a new folder. This version does not authenticate the reference:
+the seal of zerotrust is the next step, and until then the exit code is 3 or more.
+
+- `--raw`, `--store`, `--fusion` and `--models` choose stages, alone or together. With no stage, each stage runs.
+  `--model NAME` does only the checks M1 to M8 of one model.
+- `--quick` does only the raw files, with no bucket. `--offline` does each check that needs no network. The
+  report names each check that a mode omits: an omitted check is not a pass.
+- The command line makes the evidence of the models in a work folder (`--work`) before the checks, and uses an
+  evidence folder that is there. The trust layer only names the evidence that is absent: it writes no file. The
+  work folder must be outside the copy and outside the reference: the command stops if it is not.
+  It opens each file of the copy for a read only. For a store in use, make a copy first (step 2 below).
+- Two comparisons are not in this command, in each mode, and the report names them under "not in this
+  command": a provider copy of the raw files (`raw-check --copy`, section 14.5), and a store made again
+  (`store-check --rebuilt`, step 6 below). Each needs files that a copy does not have.
+- With `--quick` or `--offline`, the bucket objects are "not in this mode", and a known finding of the bucket
+  does not count. `--model NAME` stops the command if no protocol of the release has that model.
+- Each check is `ran`, `did not run` (with the reason), `not in this mode` or `not selected`. A check that did
+  not run does not stop the other checks. Each of the two runs of a unit of the models has its own approved
+  files and its own evidence. A stage flag with `--model NAME` keeps its stage.
+- A finding is established if the approved files of its stage give it with the same area, path, level and text.
+  Each other finding is new. An established finding that a run does not find is a review.
+- The exit code is 4 for a failure, and 3 if a check did not run or a finding needs a person. Else it is 0.
+
+`raw-check` (section 14.5), `store-check`, `fusion-check` and `model-check` are the diagnostic commands of one
+stage, with each of its options. The steps below use them. They are not in the list of `chispa --help`.
 
 `chispa store-check` does a check of a copy of the store. It opens each store for a read only, and it writes no
 file. Do the steps in a scratch folder outside the repository, under the write-denial sandbox, with the code of one

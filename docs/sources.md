@@ -412,7 +412,7 @@ Known errors of the ground truth:
 13. The store is a result. Do not edit it by hand. Change the parser or the raw files, then build again.
 14. The file `README.txt` in the bucket gives the terms of each source. Update it when a source is added.
 15. Each raw file is in one file family, with one role (`trust/raw_files.py`). The role says how a file can
-    change after its first write, and what `chispa verify` wants ([contributing.md](contributing.md) section 14.5):
+    change after its first write, and what `chispa raw-check` wants ([contributing.md](contributing.md) section 14.5):
 
 | Role | How a file of the role changes | What the check wants |
 |---|---|---|
@@ -424,7 +424,7 @@ Known errors of the ground truth:
 | retired | Written one time. No code writes or reads it now. | The SHA-256 of the manifest. A new file goes to a person. |
 | ignored | `.DS_Store`, a file of the operating system. | No check. |
 
-Checked on 2026-12-01 with `chispa verify --bucket`: the bucket has 5003 raw objects. Each has an MD5 and a CRC32C,
+Checked on 2026-12-01 with `chispa raw-check --bucket`: the bucket has 5003 raw objects. Each has an MD5 and a CRC32C,
 and each has the size and the MD5 of its local file. The standard library of Python has no CRC32C, thus the check
 uses the MD5 only.
 
@@ -527,7 +527,7 @@ Checked 2026-11-24 from 20:15 to 21:00 UTC with live requests.
 
 Checked 2026-12-01, read only, with the live logs, the poll logs and the git history: the acquisition defects of
 2026-11-21 to 2026-11-24. The poller code changed each day in that period. The logs keep each defect: do not
-correct the files. `chispa verify` reports each defect, and it reports a new defect of the same kind in the same way.
+correct the files. `chispa raw-check` reports each defect, and it reports a new defect of the same kind in the same way.
 
 | Defect | Cause | Observations |
 |---|---|---|
@@ -977,7 +977,7 @@ the laptop only; they stay outside the repository and are not changed.
 | The times of section 8.10 | `R2/temporal.py`, `temporal_rows.py`, `temporal_alerts.py` | `R2/temporal*.json` |
 | The check of the installed candidate | `R2/final2/verify_candidate.py` | `R2/final2/verify-candidate.json` |
 
-- `run_d.sh` runs `chispa verify --copy` with the code of the repository. On 2026-12-01 it made run 1 again after the
+- `run_d.sh` runs `chispa raw-check --copy` (`chispa verify --copy` in the commits of that day) with the code of the repository. On 2026-12-01 it made run 1 again after the
   move of the checks to `trust/`: each file had the same outcome and the same difference digest.
 - The parts B and D of `R1/direct_firms_inpe.py` (raw rows against the store) are now `trust/independent/rows.py`, with
   no request to a provider and no CHISPA code. The original script stays in the record.
@@ -985,7 +985,7 @@ the laptop only; they stay outside the repository and are not changed.
   `R2/review-2/protocol_d*.py` the commit `08ec8b4`. The move to `trust/` changed the path of their import. The
   direct readers import no CHISPA code.
 
-The repeat acquisition, `chispa verify --copy` (run 1: 63 seconds for 5711 copy files of 3.7 GB; run 2: 31 seconds for
+The repeat acquisition, `chispa raw-check --copy` (run 1: 63 seconds for 5711 copy files of 3.7 GB; run 2: 31 seconds for
 3028 files of 0.7 GB):
 
 | Source | Years | Outcome | Rows or values read |
@@ -1084,7 +1084,7 @@ and `phase2-report.md`.
   in 4 seconds with no change of the store or of `data/raw`. The backup has other bytes than the store, and the same
   SQLite `.sha3sum --schema` (`47c31074...`). Each of the 51 live logs has the size that the store read. One file that
   `build` reads changed after the build of 2026-11-25 06:26 UTC: a file restored with its manifest SHA-256.
-- `chispa verify --known` on the raw copy: integrity and structure pass; the 4 known GOES reviews; no unexpected finding.
+- `chispa raw-check --known` on the raw copy: integrity and structure pass; the 4 known GOES reviews; no unexpected finding.
 - The rebuild, with the code of `b6cde91`: `build --offline` in 402 s with 9.8 GiB of memory, and `fuse` for 2019 to
   2026 in 266 s (the longest, 2024: 124 s and 1.3 GiB).
 - The store in use: SQLite `integrity_check` is "ok", the tables and indexes are those of `fusion/store.py`, no key
@@ -1102,7 +1102,7 @@ and `phase2-report.md`.
 
 - The cause of the `live_logs` difference: `build` records no log size. Limit: after a build, the next `update` reads
   each live log again. The store ignores each detection that it holds, and the marks of the years make their fusion
-  again. A cut log is then not seen against an earlier size: `chispa verify` does that check of the raw files.
+  again. A cut log is then not seen against an earlier size: `chispa raw-check` does that check of the raw files.
 - The raw rows against the store, each row of each file, with the readers of `trust/independent/`:
 
 | Family | Raw rows | Kept and agree | Repeated key | Not used, outside the box |

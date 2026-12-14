@@ -178,14 +178,14 @@ def event_record(store: sqlite3.Connection, event_id: int, as_of: datetime, raw_
     record["severity"] = None
     if severity.NAME in config.ALERT_PARTS:
         _add_severity(record, found, raw_dir)
-    return _add_answers(record, found, replay.ids(event_id), as_of)
+    return _add_answers(record, found, replay.ids(event_id), as_of, raw_dir)
 
 
-def _add_answers(record: dict, found: dict, ids: list[int], as_of: datetime) -> dict:
+def _add_answers(record: dict, found: dict, ids: list[int], as_of: datetime, raw_dir: Path) -> dict:
     """Add what the parts of an alert said: the confidence, the size and the reach if it is a
     fire, and the forecast of the fronts or the chance of a front (`answers/alert_answers.py`).
-    The answers
-    are those of the alert that started the event, from its saved files."""
+    The answers are those of the alert that started the event, from its saved files. With no
+    file, a note gives the one cause."""
     saved = alert_answers.of_event(config.ANSWERS_DIR, found, record["event_id"], as_of)
     front = (found["family"] == fronts.SENSOR_FAMILY) & (found["source"] == fronts.SOURCE)
     fields, notes = alert_answers.record_fields(saved, bool(front.any()), as_of)
@@ -202,11 +202,8 @@ def _add_answers(record: dict, found: dict, ids: list[int], as_of: datetime) -> 
             "before the record gives them."
         )
     if not saved:
-        record["notes"].append(
-            "The alert that started the event has no answer file at this time: no confidence, "
-            "no size and no reach. A file is for an alert that started in the Pantanal biome of "
-            "Brazil, from 30 minutes after its first detection."
-        )
+        alert = record["event_id"]
+        record["notes"].append(alert_answers.why_no_file(found, alert, as_of, raw_dir))
     return record
 
 

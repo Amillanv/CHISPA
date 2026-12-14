@@ -103,7 +103,7 @@ def test_event_record_says_what_it_cannot_give(store):
     found = tools.event_record(100, as_of=T0 + timedelta(hours=6))
     assert (found["severity"], found["confidence"], found["goes_view"]) == (None, None, None)
     assert (found["size_if_fire"], found["reach"], found["forecast"]) == (None, None, None)
-    assert "no answer file" in found["notes"][1]
+    assert "no answer file" in found["notes"][1] and "fetch border" in found["notes"][1]
     assert found["viirs_passes_after_last_detection"] is None
     assert (found["growth"], found["growth_steps"]) == (None, [])  # one VIIRS pass only
     assert "chispa fetch" in found["notes"][0]
