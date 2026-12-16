@@ -69,6 +69,10 @@ Use each term only with this meaning.
 | Claim register | The JSON file that the owner approves: each published number, its sentence and its table cell. |
 | Reference baseline | One of three files that the owner approves with its SHA-256: the data baseline, the model protocol with the claim register, or the performance baseline. Later checks compare with it. It records the verified state, also with its recorded scientific failures. Its approval is not a scientific acceptance. |
 | Findings register | The JSON file that the owner approves with its SHA-256: each finding of the check, its kind, and the tasks and claims that it names. The owner marks a scientific finding with evidence as an established violation. |
+| Reference release | One folder `releases/<number>/` of the reference folder, with the approved files of each stage of `chispa verify` in fixed places. A new release is a new folder. |
+| Seal | The signature of the owner on the hashes of the files of the reference folder, made by the program zerotrust. A seal has a number. `chispa verify` reads only a reference whose newest seal agrees with its files and with the key of the owner. |
+| Anchor | The folder of zerotrust with the public key of the owner and each seal. It is outside the reference folder. |
+| Established finding | A finding of a run that the approved files of its stage give, with the same area, path, level and text. Each other finding is a new finding. An established finding is not a pass. |
 | Scientific acceptance | The decision of the owner that the evaluation of a task or a claim is valid. `chispa model-check` gives BLOCKED, NOT CHECKED or NOT BLOCKED for each. It never accepts. |
 | Candidate | A new model file that `chispa model-check --candidate` examines before the owner approves it. |
 | Sensitivity run | A run with one changed reading of a rule, in a scratch copy and apart from the baselines. It measures the effect on each claim. |

@@ -1,17 +1,18 @@
 """The command `chispa verify`: each check of a copy of CHISPA in one run, with one report.
 
-The stages are the raw files, the store, the fusion and the models. Each stage does the check of
-its own command (`raw-check`, `store-check`, `fusion-check`, `model-check`) on the copy in the
-current folder, against the approved files of one release of the reference folder
-(`reference.py`). A finding is established if the approved files of its stage give it, else it is
-new. A check that cannot run is "did not run": it is never a pass, and it does not stop the other
-checks. The exit code is 0 if each check of the run passed, 3 if a check did not run or a finding
-needs a person, and 4 for a failure (`verify_report.py` has the report). This version does not
-authenticate the reference: thus its code is 3 or more. The command opens each file of the copy
-for a read only. `plan` names the evidence of the models that is absent, and the command line
-makes it: the work folder must be outside the copy and outside the reference. Two comparisons
-need the diagnostic command of their stage, and the report names them: a provider copy of the
-raw files, and a store made again.
+The seal of zerotrust comes first (`seal.py`): only a reference that the owner approved is read,
+and a seal that fails gives the exit code 4. Then the stages: the raw files, the store, the
+fusion and the models. Each stage does the check of its own command (`raw-check`, `store-check`,
+`fusion-check`, `model-check`) on the copy in the current folder, against the approved files of
+one release of the reference folder (`reference.py`). A finding is established if the approved
+files of its stage give it, else it is new. A check that cannot run is "did not run": it is never
+a pass, and it does not stop the other checks. The exit code is 0 if each check of the run
+passed, 3 if a check did not run or a finding needs a person, and 4 for a failure
+(`verify_report.py` has the report). The command opens each file of the copy for a read only.
+`plan` names the evidence of the models that is absent, and the command line makes it: the work
+folder must be outside the copy and outside the reference. Two comparisons need the diagnostic
+command of their stage, and the report names them: a provider copy of the raw files, and a store
+made again.
 """
 
 import argparse
@@ -24,7 +25,15 @@ from functools import partial
 from pathlib import Path
 
 from chispa import config
-from chispa.trust import fusion_commands, known, raw_check, reference, store_commands, verify_models
+from chispa.trust import (
+    fusion_commands,
+    known,
+    raw_check,
+    reference,
+    seal,
+    store_commands,
+    verify_models,
+)
 from chispa.trust.model_check.model_protocol import ProtocolError
 from chispa.trust.raw_manifest import ManifestError
 from chispa.trust.verify_report import NOT_IN_MODE, NOT_RUN, NOT_SELECTED, RAN, summary, to_text
@@ -32,7 +41,6 @@ from chispa.trust.verify_report import NOT_IN_MODE, NOT_RUN, NOT_SELECTED, RAN, 
 KIND = "chispa verify report"
 STAGES = ("raw", "store", "fusion", "models")
 QUICK = ("raw",)  # The stages of the quick mode. It does no check of the bucket.
-NO_SEAL = "NOT DONE: this version does not examine the seal of the release"
 BUCKET = "raw: the bucket objects"  # The part of the raw stage that needs the network.
 # The comparisons that this command does not do: each needs more files than a copy has.
 DIAGNOSTICS = {
@@ -63,6 +71,8 @@ def add_command(commands: argparse._SubParsersAction) -> None:
     check.add_argument("--release", type=int, help="The number of a release. Default: the newest.")
     folder = "The reference folder, with its releases."
     check.add_argument("--reference", type=Path, default=config.REFERENCE_DIR, help=folder)
+    anchor = "The anchor of zerotrust with the seals. Default: ZEROTRUST_ANCHOR, then the config."
+    check.add_argument("--anchor", type=Path, help=anchor)
     work = "A folder for the evidence of the models. An evidence folder that is there is used."
     check.add_argument("--work", type=Path, help=work)
     check.add_argument("--json", action="store_true", help="Give the report as JSON.")
@@ -81,8 +91,10 @@ def plan(chosen: argparse.Namespace) -> list[verify_models.Evidence]:
     not have. The command line makes them before the checks: this layer writes no file. A run
     that cannot start gives no item here: its check says the cause in the report."""
     _set_work(chosen)
-    of_release = reference.release(chosen.reference, chosen.release)
-    if of_release is None or chosen.quick or "models" not in _selected(chosen):
+    if chosen.quick or "models" not in _selected(chosen):
+        return []
+    of_release = _approved(chosen)[1]
+    if of_release is None:
         return []
     if chosen.model:
         _need_model(of_release, chosen.model)
@@ -100,8 +112,22 @@ def plan(chosen: argparse.Namespace) -> list[verify_models.Evidence]:
     return found
 
 
+def _approved(chosen: argparse.Namespace) -> tuple[dict, Path | None]:
+    """Return the verdict of the seal of the reference folder, and the folder of the release.
+    None: the seal gives no PASS, or the folder has no such release. Only an approved reference
+    is read."""
+    sealed = seal.examine(chosen.reference, chosen.anchor)
+    if sealed["verdict"] != seal.PASS:
+        return sealed, None
+    return sealed, reference.release(chosen.reference, chosen.release)
+
+
 def _set_work(chosen: argparse.Namespace) -> None:
-    """Give the work folder its default place, and stop if it is in the copy or the reference."""
+    """Give the work folder and the anchor their default places, and stop if the work folder is
+    in the copy or in the reference."""
+    if chosen.anchor is None:
+        named = os.environ.get("ZEROTRUST_ANCHOR")
+        chosen.anchor = Path(named) if named else config.REFERENCE_ANCHOR_DIR
     if chosen.work is None:
         chosen.work = Path(tempfile.gettempdir()) / f"chispa-verify-{os.getpid()}"
     work = chosen.work.resolve()
@@ -121,7 +147,7 @@ def _selected(chosen: argparse.Namespace) -> list[str]:
 def check(chosen: argparse.Namespace) -> dict:
     """Return the report: each check of each stage with its status, and the summary."""
     selected = _selected(chosen)
-    of_release = reference.release(chosen.reference, chosen.release)
+    sealed, of_release = _approved(chosen)
     if chosen.model and of_release is not None:
         _need_model(of_release, chosen.model)
     checks: dict[str, dict] = {}
@@ -133,22 +159,25 @@ def check(chosen: argparse.Namespace) -> dict:
             checks |= dict.fromkeys(names, _status(NOT_IN_MODE))
         elif of_release is None:
             reason = f"the reference folder {chosen.reference} has no such release"
+            if sealed["verdict"] != seal.PASS:
+                reason = f"the reference is not approved: {sealed['lines'][0]}"
             checks |= dict.fromkeys(names, _status(NOT_RUN, reason))
         elif stage == "models":
             checks |= models_stage(of_release, chosen)
         else:
             checks[stage] = _attempt(partial(STAGE[stage], of_release, chosen))
     mode = "quick" if chosen.quick else "offline" if chosen.offline else "full"
-    seal = {"path": str(chosen.reference), "authentication": NO_SEAL}
-    seal["release"] = None if of_release is None else int(of_release.name)
-    report = {"kind": KIND, "version": 1, "mode": mode, "reference": seal, "checks": checks}
+    used = {"path": str(chosen.reference), "anchor": str(chosen.anchor), "seal": sealed}
+    used["release"] = None if of_release is None else int(of_release.name)
+    report = {"kind": KIND, "version": 1, "mode": mode, "reference": used, "checks": checks}
     report["not in this command"] = [DIAGNOSTICS[one] for one in selected if one in DIAGNOSTICS]
-    return report | summary(checks, [BUCKET] if "raw" in selected and mode != "full" else [])
+    omitted = [BUCKET] if "raw" in selected and mode != "full" else []
+    return report | summary(checks, omitted, seal.CODES[sealed["verdict"]])
 
 
 def raw_stage(of_release: Path, chosen: argparse.Namespace) -> dict:
     """The raw files against the manifest of the release, with its file of known findings. The
-    seal approves the manifest: its own SHA-256 is the SHA-256 of the approval here."""
+    seal approved the manifest before this check: thus its SHA-256 is that of the approval."""
     files = _need(reference.stage_files(of_release, "raw"))
     bucket = not (chosen.quick or chosen.offline)
     approved = reference.sha256(files["manifest"])
