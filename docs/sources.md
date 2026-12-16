@@ -405,7 +405,8 @@ Known errors of the ground truth:
 6. Keep the attribution text that each source requires in `README.md`.
 7. `data/` is not in git. A reader must be able to make it again with the command `chispa build`.
 8. A network error must stop the run with a clear message. Do not continue with partial data in silence.
-9. The bucket `gs://chispa_raw` holds raw files only. Never put the store, code or a key in it.
+9. The bucket `gs://chispa_raw` holds raw files, and the sealed reference of `chispa verify` below `reference/`
+   (owner, 2026-12-14). Never put the store, code or a private key in it.
 10. A file in the bucket never changes. To correct a raw file, give the new file a new name.
 11. The code reads the bucket with plain HTTPS and no login. Only the function `push` uses a Google login.
 12. Do not use `--push` for a new source until the owner agrees. The owner agreed for each source that is in the bucket now.

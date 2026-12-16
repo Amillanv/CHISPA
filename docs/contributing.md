@@ -202,7 +202,7 @@ external source.
 7. For a source of detections, `fusion/build.py` reads its raw files into the store. For a live source,
    `sources/live.py` reads its new rows in each pass of the poller, and it records the time of the first view.
 8. Add the terms and the attribution text of the source to [sources.md](sources.md) and to `README.md`. Do not
-   use `--push` before the terms are confirmed. The bucket holds raw files only: no store, no code, no key.
+   use `--push` before the terms are confirmed. The bucket holds raw files and the sealed reference: no store, no code, no private key.
 
 ### 14.5 The raw files and the bucket
 
@@ -215,7 +215,9 @@ public bucket  --build-->  data/raw/  --build-->  data/chispa.sqlite
 ```
 
 The bucket `gs://chispa_raw` is a public copy of the raw files, with no change. A file in the bucket never
-changes: an upload of a file that exists fails.
+changes: an upload of a file that exists fails. The bucket also has the sealed reference of `chispa verify`
+(section 14.6): the reference folder below `reference/folder/`, and the anchor of its seals below
+`reference/anchor/`. `chispa build` gets the two with the raw files. The bucket does not approve them: the seal does.
 
 ```
 venv/bin/chispa fetch firms --year 2024 --push

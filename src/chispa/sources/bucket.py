@@ -1,4 +1,4 @@
-"""The public bucket that holds a copy of all raw files.
+"""The public bucket that holds a copy of all raw files, and the sealed reference folder.
 
 The sources are slow, have gaps and can change. The bucket gives each person the same raw files.
 A person reads the bucket with no key. Only a person with a Google login that has
@@ -18,18 +18,23 @@ from chispa import config
 
 API = "https://storage.googleapis.com"
 PREFIX = "raw/"  # The folder in the bucket that is a copy of the local raw folder.
+# The folder in the bucket with the reference folder of `chispa verify` and the anchor of its
+# seals, by the name of the local folder of each.
+REFERENCE = "reference/"
+REFERENCE_PARTS = ("folder/", "anchor/")
 WRITE_SCOPE = "https://www.googleapis.com/auth/devstorage.read_write"
 
 
-def list_objects() -> dict[str, dict]:
+def list_objects(prefix: str = PREFIX) -> dict[str, dict]:
     """Return each raw file in the bucket: path below the raw folder -> its size, MD5, CRC32C
-    and generation. A raw file never changes, thus each object has one generation."""
+    and generation. A raw file never changes, thus each object has one generation. With a
+    different prefix, each file below that folder of the bucket."""
     objects, page = {}, None
     while True:
         answer = requests.get(
             f"{API}/storage/v1/b/{config.BUCKET}/o",
             params={
-                "prefix": PREFIX,
+                "prefix": prefix,
                 "pageToken": page,
                 "fields": "items(name,size,md5Hash,crc32c,generation),nextPageToken",
             },
@@ -38,7 +43,7 @@ def list_objects() -> dict[str, dict]:
         answer.raise_for_status()
         body = answer.json()
         for item in body.get("items", []):
-            objects[item["name"].removeprefix(PREFIX)] = item
+            objects[item["name"].removeprefix(prefix)] = item
         page = body.get("nextPageToken")
         if not page:
             return objects
@@ -52,12 +57,30 @@ def pull(raw_dir: Path) -> int:
     return len(absent)
 
 
-def _download(name: str, item: dict, path: Path) -> None:
+def pull_reference(folder: Path, anchor: Path) -> int:
+    """Download each file of the reference folder and of its anchor that is absent here, and
+    return the count. The download compares only the bytes with the bucket: the seal says if a
+    file is a file that the owner approved (`trust/seal.py`)."""
+    found = sorted(list_objects(REFERENCE).items())
+    for name, _ in found:  # Each name first: a bad name stops the download before a file comes.
+        if not name.startswith(REFERENCE_PARTS) or ".." in name.split("/") or name.endswith("/"):
+            raise RuntimeError(f"The bucket has the name {name!r} in {REFERENCE}: do not use it.")
+    places, count = dict(zip(REFERENCE_PARTS, (folder, anchor), strict=True)), 0
+    for name, item in found:
+        part = name.split("/")[0] + "/"
+        path = places[part] / name.removeprefix(part)
+        if not path.exists():
+            _download(name, item, path, REFERENCE)
+            count += 1
+    return count
+
+
+def _download(name: str, item: dict, path: Path, prefix: str = PREFIX) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     part = path.with_name(path.name + ".part")
     digest = hashlib.md5()
     with requests.get(
-        f"{API}/{config.BUCKET}/{quote(PREFIX + name)}", stream=True, timeout=300
+        f"{API}/{config.BUCKET}/{quote(prefix + name)}", stream=True, timeout=300
     ) as answer:
         answer.raise_for_status()
         with part.open("wb") as file:
