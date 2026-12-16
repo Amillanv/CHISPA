@@ -371,6 +371,11 @@ copy of the anchor cannot approve itself.
   (`store-check --rebuilt`, step 6 below). Each needs files that a copy does not have.
 - With `--quick` or `--offline`, the bucket objects are "not in this mode", and a known finding of the bucket
   does not count. `--model NAME` stops the command if no protocol of the release has that model.
+- The report gives the identity of the copy (`trust/identity.py`): the source files against `source.json` of
+  the release, and the pool, the model files and the store against the data baselines. A difference is a fact,
+  not a finding, and it does not change the exit code: a person changes the source on purpose, and new live
+  data changes the store. If a file of the verifier differs (`trust/`, `sources/`, `config.py`), the report
+  says NOT AUTHORITATIVE: only a run with the verifier of the release is the check that the owner approved.
 - Each check is `ran`, `did not run` (with the reason), `not in this mode` or `not selected`. A check that did
   not run does not stop the other checks. Each of the two runs of a unit of the models has its own approved
   files and its own evidence. A stage flag with `--model NAME` keeps its stage.

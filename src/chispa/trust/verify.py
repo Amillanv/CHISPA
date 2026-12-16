@@ -27,6 +27,7 @@ from pathlib import Path
 from chispa import config
 from chispa.trust import (
     fusion_commands,
+    identity,
     known,
     raw_check,
     reference,
@@ -170,6 +171,11 @@ def check(chosen: argparse.Namespace) -> dict:
     used = {"path": str(chosen.reference), "anchor": str(chosen.anchor), "seal": sealed}
     used["release"] = None if of_release is None else int(of_release.name)
     report = {"kind": KIND, "version": 1, "mode": mode, "reference": used, "checks": checks}
+    report["identity"] = None
+    if of_release is not None:  # The files of the copy against the names of the release.
+        reads = [one for one in selected if one in QUICK or not chosen.quick]
+        files = identity.data(of_release, reads)
+        report["identity"] = {"source": identity.source(of_release), "data": files}
     report["not in this command"] = [DIAGNOSTICS[one] for one in selected if one in DIAGNOSTICS]
     omitted = [BUCKET] if "raw" in selected and mode != "full" else []
     return report | summary(checks, omitted, seal.CODES[sealed["verdict"]])

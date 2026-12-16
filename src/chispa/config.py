@@ -625,7 +625,7 @@ REFERENCE_DIR = DATA_DIR / "reference"
 # owner, as `ssh-keygen -l` shows it. None: no release is sealed yet, and `chispa verify` reads
 # no reference. The seal number is the lowest number that the newest seal can have.
 REFERENCE_ANCHOR_DIR = DATA_DIR / "reference-anchor"
-REFERENCE_KEY: str | None = None
+REFERENCE_KEY: str | None = "SHA256:WOujMk03GiAHHCgCfCGcuJZ9e8SM06MGl05BJAQ2UJo"
 REFERENCE_SEAL = 1
 ZEROTRUST = "zerotrust"  # The program, by its name in the PATH.
 ZEROTRUST_SECONDS = 600  # zerotrust gets this long for its verdict.
