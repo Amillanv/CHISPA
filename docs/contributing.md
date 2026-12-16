@@ -353,7 +353,8 @@ the fingerprint of the key of the owner (`config.REFERENCE_KEY`) and the lowest 
 (`config.REFERENCE_SEAL`). The fingerprint and the number come from the configuration, not from the anchor: a
 copy of the anchor cannot approve itself.
 
-- PASS: the files of the reference folder are those of the newest seal of the owner. The checks run.
+- PASS: the files of the reference folder are those of the newest seal of the owner. The checks run. The seal
+  is examined again after the checks: a reference file that changed during the run gives the exit code 4.
 - FAIL: a file changed, a file is absent or new, the key is a different key, or the seal is too old. The exit
   code is 4, and no check reads the reference.
 - NOT DONE: zerotrust gave no verdict: the program or the anchor is absent, or the configuration has no

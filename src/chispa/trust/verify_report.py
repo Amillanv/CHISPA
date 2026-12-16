@@ -36,6 +36,14 @@ RESULTS = {
 }
 
 
+def _after(sealed: dict) -> list[str]:
+    """The line of the second verdict of the seal, if it is not a PASS."""
+    after = sealed.get("after")
+    if after is None or after["verdict"] == "PASS":
+        return []
+    return [f"Seal after the checks: {after['verdict']}: {after['lines'][0]}. A file changed."]
+
+
 def _identity(found: dict | None) -> list[str]:
     """The lines of the identity of the copy: its source files and its data files against the
     names of the release. A difference is a fact for a person, not a finding."""
@@ -71,6 +79,7 @@ def to_text(report: dict) -> str:
         f"chispa verify: {report['mode']} mode. It changes no file of the copy.",
         f"Reference: {seal['path']}, release {seal['release']}. Anchor: {seal['anchor']}.",
         f"Seal: {seal['seal']['verdict']}: {seal['seal']['lines'][0]}",
+        *_after(seal["seal"]),
     ]
     lines += _identity(report["identity"])
     for name, one in report["checks"].items():

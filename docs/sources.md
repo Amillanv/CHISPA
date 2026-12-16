@@ -1130,3 +1130,21 @@ and `phase2-report.md`.
   again on the same copy and rebuild (`review-60/revalidation.json`, 443 s): each outcome, count and finding is the
   same. Only the count of the schema objects (15 on each side) and the names of two fire checks changed, and the new
   check of the merges of a joined event finds 0 rows in the two stores (`review-60/revalidation-diff.txt`).
+
+### 8.26 The program zerotrust, for the seal of the reference folder
+
+zerotrust is a separate program of the owner (https://github.com/Amillanv/zerotrust). `trust/seal.py` starts
+`zerotrust verify` and reads the verdict from the exit status. Checked on 2026-12-15 with the release
+`0.1.0-alpha.1` on macOS, on a scratch copy of the reference folder with a throwaway key (the record:
+`~/CHISPA-verification/20261214-verify/seal-smoke.txt`, and the session of that day):
+
+- The command: `zerotrust verify --anchor <folder> --fingerprint <fingerprint> --seal-at-least <number>`, started
+  in the folder that has `zerotrust.yaml`. With no `--key`, it starts no other program.
+- Status 0, and a line `PASS seal <number> <fingerprint>`: each protected file agrees with the newest seal.
+- Status 1, and one line `FAIL ...` for each difference: a file changed, is absent or is new, the key of the
+  anchor has a different fingerprint, or the number of the newest seal is below the lowest number.
+- Status 2, and a line `ERROR ...`: the anchor is not a folder, or the anchor is in the folder of the policy.
+- CHISPA uses each other status as "no verdict". A later release of zerotrust needs this check again: until then
+  its statuses are `UNVERIFIED`.
+- Limits that the specification of zerotrust gives: it finds a change, it does not stop it, and it does not find a
+  change that is taken back before it reads the file. CHISPA examines the seal before and after its checks.

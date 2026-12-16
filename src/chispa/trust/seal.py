@@ -29,9 +29,15 @@ def examine(folder: Path, anchor: Path) -> dict:
     if key is None:
         text = "`config.REFERENCE_KEY` has no fingerprint of the key of the owner: no release"
         return _found(NOT_DONE, [f"{text} is sealed yet"])
-    program = shutil.which(config.ZEROTRUST)
-    if program is None:
+    named = shutil.which(config.ZEROTRUST)
+    if named is None:
         text = f"the program `{config.ZEROTRUST}` is not in the PATH: install zerotrust"
+        return _found(NOT_DONE, [text])
+    # The full path, found before the child starts in the reference folder: a name of the PATH
+    # with no full path must not become a file of that folder. An agent can write that folder.
+    program = str(Path(named).resolve())
+    if folder.resolve() in Path(program).parents:
+        text = f"the program {program} is in the reference folder: zerotrust must be outside it"
         return _found(NOT_DONE, [text])
     command = [program, "verify", "--anchor", str(anchor.resolve()), "--fingerprint", key]
     command += ["--seal-at-least", str(lowest)]

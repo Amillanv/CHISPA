@@ -1,8 +1,9 @@
 """The command `chispa verify`: each check of a copy of CHISPA in one run, with one report.
 
 The seal of zerotrust comes first (`seal.py`): only a reference that the owner approved is read,
-and a seal that fails gives the exit code 4. Then the stages: the raw files, the store, the
-fusion and the models. Each stage does the check of its own command (`raw-check`, `store-check`,
+and a seal that fails gives the exit code 4. The seal is examined again after the checks. Then
+the identity of the copy (`identity.py`), and the stages: the raw files, the store, the fusion
+and the models. Each stage does the check of its own command (`raw-check`, `store-check`,
 `fusion-check`, `model-check`) on the copy in the current folder, against the approved files of
 one release of the reference folder (`reference.py`). A finding is established if the approved
 files of its stage give it, else it is new. A check that cannot run is "did not run": it is never
@@ -123,6 +124,17 @@ def _approved(chosen: argparse.Namespace) -> tuple[dict, Path | None]:
     return sealed, reference.release(chosen.reference, chosen.release)
 
 
+def _sealed_after(chosen: argparse.Namespace, sealed: dict) -> int:
+    """Return the code of the seal. After a PASS, the seal is examined a second time when the
+    checks are complete: a reference file that changed during the run is a failure, because a
+    check can have read bytes that the owner did not approve."""
+    if sealed["verdict"] != seal.PASS:
+        return seal.CODES[sealed["verdict"]]
+    after = seal.examine(chosen.reference, chosen.anchor)
+    sealed["after"] = {"verdict": after["verdict"], "lines": after["lines"]}
+    return seal.CODES[seal.PASS if after["verdict"] == seal.PASS else seal.FAIL]
+
+
 def _set_work(chosen: argparse.Namespace) -> None:
     """Give the work folder and the anchor their default places, and stop if the work folder is
     in the copy or in the reference."""
@@ -170,7 +182,7 @@ def check(chosen: argparse.Namespace) -> dict:
     mode = "quick" if chosen.quick else "offline" if chosen.offline else "full"
     used = {"path": str(chosen.reference), "anchor": str(chosen.anchor), "seal": sealed}
     used["release"] = None if of_release is None else int(of_release.name)
-    report = {"kind": KIND, "version": 1, "mode": mode, "reference": used, "checks": checks}
+    report = {"kind": KIND, "version": 2, "mode": mode, "reference": used, "checks": checks}
     report["identity"] = None
     if of_release is not None:  # The files of the copy against the names of the release.
         reads = [one for one in selected if one in QUICK or not chosen.quick]
@@ -178,7 +190,7 @@ def check(chosen: argparse.Namespace) -> dict:
         report["identity"] = {"source": identity.source(of_release), "data": files}
     report["not in this command"] = [DIAGNOSTICS[one] for one in selected if one in DIAGNOSTICS]
     omitted = [BUCKET] if "raw" in selected and mode != "full" else []
-    return report | summary(checks, omitted, seal.CODES[sealed["verdict"]])
+    return report | summary(checks, omitted, _sealed_after(chosen, sealed))
 
 
 def raw_stage(of_release: Path, chosen: argparse.Namespace) -> dict:
