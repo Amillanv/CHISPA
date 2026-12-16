@@ -14,13 +14,25 @@ from chispa import cli, config
 from chispa.evaluation import evidence
 from chispa.evaluation.checks import severity_evidence
 from chispa.evaluation.forecast import forecast_evidence
-from chispa.trust import fusion_commands, store_commands
+from chispa.trust import fusion_commands, seal, store_commands
 from chispa.trust.model_check import model_commands
 from tests.test_raw_files import make_manifest, make_raw, write
 
 OLD = {"area": "database", "path": "detections", "level": "fail", "text": "12 rows break a rule"}
 NEW = {"area": "sources", "path": "firms", "level": "review", "text": "1 row has no detection"}
 NOTE = {"area": "sources", "path": "inpe", "level": "info", "text": "70 repeated rows"}
+
+
+def approve(monkeypatch) -> None:
+    """The owner approved the reference of a test. `test_seal.py` has the tests of the seal."""
+    found = {"verdict": seal.PASS, "lines": ["PASS seal 1 SHA256:test"], "more_lines": 0}
+    found |= {"key": "SHA256:test", "seal_at_least": 1, "program": "zerotrust", "status": 0}
+    monkeypatch.setattr(seal, "examine", lambda folder, anchor: found)
+
+
+@pytest.fixture(autouse=True)
+def approved(monkeypatch) -> None:
+    approve(monkeypatch)
 
 
 def stand_in(findings: list[dict], code: int) -> dict:
@@ -52,8 +64,8 @@ def release(tmp_path) -> Path:
 def test_quick_mode_does_the_raw_check_and_names_each_check_that_it_omits(release, capsys):
     reference = release.parent.parent
     code, found = verify(capsys, "--quick", "--reference", reference)
-    # No authentication in this version: the code is 3, also when each check passes.
-    assert (code, found["mode"], found["reference"]["release"]) == (3, "quick", 1)
+    assert (code, found["mode"], found["reference"]["release"]) == (0, "quick", 1)
+    assert found["reference"]["seal"]["verdict"] == "PASS" and found["result"].startswith("PASS")
     assert found["checks"]["raw"]["status"] == "ran" and found["checks"]["raw"]["code"] == 0
     # Not in the quick mode: the bucket, the store, the fusion and the 4 runs of the models.
     assert len(found["statuses"]["not in this mode"]) == 7

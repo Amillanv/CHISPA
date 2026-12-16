@@ -16,9 +16,14 @@ from chispa.trust import fusion_commands, reference, store_commands
 from chispa.trust.model_check import model_commands
 from chispa.trust.model_check.model_protocol import ProtocolError
 from tests.test_raw_files import write
-from tests.test_verify import OLD, make_models, make_release, stand_in, verify
+from tests.test_verify import OLD, approve, make_models, make_release, stand_in, verify
 
 BUCKET = {"area": "bucket", "path": "firms/a.csv", "level": "review", "text": "no MD5"}
+
+
+@pytest.fixture(autouse=True)
+def approved(monkeypatch):
+    approve(monkeypatch)
 
 
 @pytest.fixture

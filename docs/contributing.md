@@ -342,8 +342,21 @@ venv/bin/chispa raw-check --manifest PATH/raw-UTC.json --sha256 SHA256 --copy CO
 one run, with one report. It reads the approved files of one release of a reference folder (`--reference`, `--release`):
 `releases/<number>/` has the manifest and the known findings of the raw files, the approved report of the store
 and of the fusion, and for each unit of the models (`pool`, `forecast`) its protocol, its data baseline and its
-two approved reports. A new release is a new folder. This version does not authenticate the reference:
-the seal of zerotrust is the next step, and until then the exit code is 3 or more.
+two approved reports. A new release is a new folder.
+
+The seal comes first. The owner approves the reference folder with a seal of the program zerotrust
+(`trust/seal.py`, and the glossary of [method.md](method.md)). `chispa verify` starts `zerotrust verify` in the
+reference folder, with the anchor (`--anchor`, or the variable `ZEROTRUST_ANCHOR`, or `config.REFERENCE_ANCHOR_DIR`),
+the fingerprint of the key of the owner (`config.REFERENCE_KEY`) and the lowest number of the newest seal
+(`config.REFERENCE_SEAL`). The fingerprint and the number come from the configuration, not from the anchor: a
+copy of the anchor cannot approve itself.
+
+- PASS: the files of the reference folder are those of the newest seal of the owner. The checks run.
+- FAIL: a file changed, a file is absent or new, the key is a different key, or the seal is too old. The exit
+  code is 4, and no check reads the reference.
+- NOT DONE: zerotrust gave no verdict: the program or the anchor is absent, or the configuration has no
+  fingerprint. The exit code is 3, and no check reads the reference.
+
 
 - `--raw`, `--store`, `--fusion` and `--models` choose stages, alone or together. With no stage, each stage runs.
   `--model NAME` does only the checks M1 to M8 of one model.

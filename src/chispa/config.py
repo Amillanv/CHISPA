@@ -620,6 +620,15 @@ MODELS_DIR = DATA_DIR / "models"
 ANSWERS_DIR = DATA_DIR / "answers"
 # The reference folder: the approved files of each release (`trust/reference.py`).
 REFERENCE_DIR = DATA_DIR / "reference"
+# The seal of the reference folder (`trust/seal.py`). The anchor is the folder of zerotrust with
+# the seals: it is outside the reference folder. The key is the fingerprint of the key of the
+# owner, as `ssh-keygen -l` shows it. None: no release is sealed yet, and `chispa verify` reads
+# no reference. The seal number is the lowest number that the newest seal can have.
+REFERENCE_ANCHOR_DIR = DATA_DIR / "reference-anchor"
+REFERENCE_KEY: str | None = None
+REFERENCE_SEAL = 1
+ZEROTRUST = "zerotrust"  # The program, by its name in the PATH.
+ZEROTRUST_SECONDS = 600  # zerotrust gets this long for its verdict.
 # The log of the engine: one file for each day, with one row for each step of each pass
 # (`engine.py`).
 ENGINE_LOG_DIR = DATA_DIR / "engine"
