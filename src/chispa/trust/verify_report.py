@@ -36,6 +36,42 @@ RESULTS = {
 }
 
 
+def _after(sealed: dict) -> list[str]:
+    """The line of the second verdict of the seal, if it is not a PASS."""
+    after = sealed.get("after")
+    if after is None or after["verdict"] == "PASS":
+        return []
+    return [f"Seal after the checks: {after['verdict']}: {after['lines'][0]}. A file changed."]
+
+
+def _identity(found: dict | None) -> list[str]:
+    """The lines of the identity of the copy: its source files and its data files against the
+    names of the release. A difference is a fact for a person, not a finding."""
+    if found is None:
+        return []
+    source, files = found["source"], found["data"]
+    if source["status"] != "read":
+        lines = [f"Source: not compared: {source['reason']}"]
+    else:
+        counts = ", ".join(f"{len(source[kind])} {kind}" for kind in ("differs", "absent", "new"))
+        text = f"Source: {source['same']} of {source['files']} files are those of the release"
+        lines = [f"{text} (commit {source['commit']}): {counts}."]
+        if source["verifier"]:
+            names = ", ".join(source["verifier"])
+            lines.append(
+                f"  NOT AUTHORITATIVE: files of the verifier are not those of the release: {names}"
+            )
+    other = [f"{name} {state}" for name, state in files.items() if state != "same"]
+    same = len(files) - len(other)
+    if files:
+        lines.append(
+            f"Data: {same} of {len(files)} files are those of the release"
+            + (f"; {', '.join(other)}" if other else "")
+            + "."
+        )
+    return lines
+
+
 def to_text(report: dict) -> str:
     """Return the report as lines for a person. The last lines have a fixed form."""
     seal, counts = report["reference"], report["findings"]
@@ -43,7 +79,9 @@ def to_text(report: dict) -> str:
         f"chispa verify: {report['mode']} mode. It changes no file of the copy.",
         f"Reference: {seal['path']}, release {seal['release']}. Anchor: {seal['anchor']}.",
         f"Seal: {seal['seal']['verdict']}: {seal['seal']['lines'][0]}",
+        *_after(seal["seal"]),
     ]
+    lines += _identity(report["identity"])
     for name, one in report["checks"].items():
         if one["status"] == RAN:
             listed = one["known"]

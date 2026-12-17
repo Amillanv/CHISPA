@@ -102,9 +102,9 @@ Each folder of `src/chispa/` is one layer with one rule (`tests/test_layers.py`)
 - `service/`: the event record, the tools and the dashboard. The record gives a part only if it is in the gate, `config.ALERT_PARTS`.
 - `trust/`: the checks of the data, and of the models in `trust/model_check/`. It reads the sources only, writes no file but one candidate manifest, opens a store for a read only, and only `cli.py` imports it.
 - `chispa fetch` gets raw files from a source. `--push` copies new files to the bucket.
-- `chispa build` gets absent raw files from the bucket and makes a new store.
+- `chispa build` gets absent raw files and the sealed reference from the bucket and makes a new store.
 - The store is a result. Do not edit it. Change the parser or the raw files, then build again.
-- The bucket holds raw files only: no store, no code, no key. A file in the bucket never changes.
+- The bucket holds raw files and the sealed reference: no store, no code, no private key. A file never changes.
 - The MCP server, the agent and the dashboard contain no logic. They call the tools module.
 - All thresholds and estimates are in `config.py` and in no other file.
 - The same inputs and the same configuration must give the same outputs.

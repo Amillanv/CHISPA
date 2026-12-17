@@ -405,7 +405,8 @@ Known errors of the ground truth:
 6. Keep the attribution text that each source requires in `README.md`.
 7. `data/` is not in git. A reader must be able to make it again with the command `chispa build`.
 8. A network error must stop the run with a clear message. Do not continue with partial data in silence.
-9. The bucket `gs://chispa_raw` holds raw files only. Never put the store, code or a key in it.
+9. The bucket `gs://chispa_raw` holds raw files, and the sealed reference of `chispa verify` below `reference/`
+   (owner, 2026-12-14). Never put the store, code or a private key in it.
 10. A file in the bucket never changes. To correct a raw file, give the new file a new name.
 11. The code reads the bucket with plain HTTPS and no login. Only the function `push` uses a Google login.
 12. Do not use `--push` for a new source until the owner agrees. The owner agreed for each source that is in the bucket now.
@@ -1129,3 +1130,21 @@ and `phase2-report.md`.
   again on the same copy and rebuild (`review-60/revalidation.json`, 443 s): each outcome, count and finding is the
   same. Only the count of the schema objects (15 on each side) and the names of two fire checks changed, and the new
   check of the merges of a joined event finds 0 rows in the two stores (`review-60/revalidation-diff.txt`).
+
+### 8.26 The program zerotrust, for the seal of the reference folder
+
+zerotrust is a separate program of the owner (https://github.com/Amillanv/zerotrust). `trust/seal.py` starts
+`zerotrust verify` and reads the verdict from the exit status. Checked on 2026-12-15 with the release
+`0.1.0-alpha.1` on macOS, on a scratch copy of the reference folder with a throwaway key (the record:
+`~/CHISPA-verification/20261214-verify/seal-smoke.txt`, and the session of that day):
+
+- The command: `zerotrust verify --anchor <folder> --fingerprint <fingerprint> --seal-at-least <number>`, started
+  in the folder that has `zerotrust.yaml`. With no `--key`, it starts no other program.
+- Status 0, and a line `PASS seal <number> <fingerprint>`: each protected file agrees with the newest seal.
+- Status 1, and one line `FAIL ...` for each difference: a file changed, is absent or is new, the key of the
+  anchor has a different fingerprint, or the number of the newest seal is below the lowest number.
+- Status 2, and a line `ERROR ...`: the anchor is not a folder, or the anchor is in the folder of the policy.
+- CHISPA uses each other status as "no verdict". A later release of zerotrust needs this check again: until then
+  its statuses are `UNVERIFIED`.
+- Limits that the specification of zerotrust gives: it finds a change, it does not stop it, and it does not find a
+  change that is taken back before it reads the file. CHISPA examines the seal before and after its checks.

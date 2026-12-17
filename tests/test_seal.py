@@ -55,6 +55,7 @@ def test_a_seal_that_passes_lets_the_checks_read_the_reference(
         "seal_at_least": 3,
         "program": None,
         "status": 0,
+        "after": {"verdict": "PASS", "lines": [line]},  # The second verdict, after the checks.
     }
     # zerotrust gets the anchor, the fingerprint and the lowest number of the configuration. It
     # starts in the reference folder, with no variable of the shell.
@@ -102,3 +103,41 @@ def test_no_key_and_no_program_give_no_verdict(reference, tmp_path, capsys, monk
     assert "REFERENCE_KEY" in found["checks"]["raw"]["reason"]
     assert not (tmp_path / "seen.txt").exists()
     assert seal.examine(tmp_path / "absent", tmp_path / "anchor")["verdict"] == "NOT DONE"
+
+
+# The review of pull request 69. Each test below fails on the code of commit e9ab3ca.
+
+
+def test_the_program_has_an_absolute_path_and_is_not_in_the_reference(
+    reference, tmp_path, capsys, monkeypatch
+):
+    line = f"PASS seal 3 {KEY}"
+    program(tmp_path, line, 0)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(config, "ZEROTRUST", "./zerotrust-stand-in")  # A name with no full path.
+    code, found = verify(capsys, reference, tmp_path / "anchor")
+    assert (code, found["reference"]["seal"]["verdict"]) == (0, "PASS")
+    assert found["reference"]["seal"]["program"] == str((tmp_path / "zerotrust-stand-in").resolve())
+    # A program in the reference folder is a file that an agent can write there: it gets no start.
+    inside = program(reference, line, 0)
+    monkeypatch.setattr(config, "ZEROTRUST", str(inside))
+    code, found = verify(capsys, reference, tmp_path / "anchor")
+    assert (code, found["reference"]["seal"]["verdict"]) == (3, "NOT DONE")
+    assert "is in the reference folder" in found["checks"]["raw"]["reason"]
+
+
+def test_a_reference_that_changes_during_the_checks_is_a_failure(
+    reference, tmp_path, capsys, monkeypatch
+):
+    # The first verdict is PASS. The second verdict, after the checks, finds a changed file.
+    count, line = tmp_path / "count.txt", "FAIL releases/1/raw/manifest.json: changed, block 1"
+    text = f'#!/bin/sh\necho x >> {count}\nif [ "$(wc -l < {count})" -gt 1 ]; then\n'
+    text += f'  echo "{line}"\n  exit 1\nfi\necho "PASS seal 3 {KEY}"\nexit 0\n'
+    path = write(tmp_path, "zerotrust-two-verdicts", text)
+    path.chmod(0o755)
+    monkeypatch.setattr(config, "ZEROTRUST", str(path))
+    code, found = verify(capsys, reference, tmp_path / "anchor")
+    assert found["checks"]["raw"]["status"] == "ran" and code == 4
+    assert found["reference"]["seal"]["verdict"] == "PASS"
+    assert found["reference"]["seal"]["after"] == {"verdict": "FAIL", "lines": [line]}
+    assert found["version"] == 2

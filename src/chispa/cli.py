@@ -182,9 +182,8 @@ def run_scores(chosen: argparse.Namespace) -> None:
 
 
 def run_trust(chosen: argparse.Namespace) -> None:
-    """Run a command of the checks. The trust layer writes no file: the evidence of the models
-    that `verify` reads is made here. The check gets the error of each writer that failed, by
-    the path that the writer did not make, and says it as the cause."""
+    """Run a command of the checks. The trust layer writes no file: the evidence of `verify` is
+    made here, and the check gets the error of each writer that failed, by its path."""
     writers = {"pool": evidence.run, "forecast": forecast_evidence.run}
     writers["severity"] = severity_evidence.run
     chosen.failed = {}
@@ -256,9 +255,11 @@ def run_fetch(source: str, year: int | None, push: bool) -> None:
 
 
 def run_build(offline: bool) -> None:
-    """Get absent raw files from the bucket, then make the store again."""
+    """Get absent raw files and reference files from the bucket, then make the store again."""
     if not offline:
         print(f"Bucket: {bucket.pull(config.RAW_DIR)} files downloaded.")
+        folders = (config.REFERENCE_DIR, config.REFERENCE_ANCHOR_DIR)
+        print(f"Reference: {bucket.pull_reference(*folders)} files downloaded.")
     for source, (files, detections, rejected) in build_store(
         config.RAW_DIR, config.STORE_PATH
     ).items():

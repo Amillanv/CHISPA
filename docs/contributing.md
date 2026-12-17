@@ -202,7 +202,7 @@ external source.
 7. For a source of detections, `fusion/build.py` reads its raw files into the store. For a live source,
    `sources/live.py` reads its new rows in each pass of the poller, and it records the time of the first view.
 8. Add the terms and the attribution text of the source to [sources.md](sources.md) and to `README.md`. Do not
-   use `--push` before the terms are confirmed. The bucket holds raw files only: no store, no code, no key.
+   use `--push` before the terms are confirmed. The bucket holds raw files and the sealed reference: no store, no code, no private key.
 
 ### 14.5 The raw files and the bucket
 
@@ -215,7 +215,9 @@ public bucket  --build-->  data/raw/  --build-->  data/chispa.sqlite
 ```
 
 The bucket `gs://chispa_raw` is a public copy of the raw files, with no change. A file in the bucket never
-changes: an upload of a file that exists fails.
+changes: an upload of a file that exists fails. The bucket also has the sealed reference of `chispa verify`
+(section 14.6): the reference folder below `reference/folder/`, and the anchor of its seals below
+`reference/anchor/`. `chispa build` gets the two with the raw files. The bucket does not approve them: the seal does.
 
 ```
 venv/bin/chispa fetch firms --year 2024 --push
@@ -351,7 +353,8 @@ the fingerprint of the key of the owner (`config.REFERENCE_KEY`) and the lowest 
 (`config.REFERENCE_SEAL`). The fingerprint and the number come from the configuration, not from the anchor: a
 copy of the anchor cannot approve itself.
 
-- PASS: the files of the reference folder are those of the newest seal of the owner. The checks run.
+- PASS: the files of the reference folder are those of the newest seal of the owner. The checks run. The seal
+  is examined again after the checks: a reference file that changed during the run gives the exit code 4.
 - FAIL: a file changed, a file is absent or new, the key is a different key, or the seal is too old. The exit
   code is 4, and no check reads the reference.
 - NOT DONE: zerotrust gave no verdict: the program or the anchor is absent, or the configuration has no
@@ -371,6 +374,11 @@ copy of the anchor cannot approve itself.
   (`store-check --rebuilt`, step 6 below). Each needs files that a copy does not have.
 - With `--quick` or `--offline`, the bucket objects are "not in this mode", and a known finding of the bucket
   does not count. `--model NAME` stops the command if no protocol of the release has that model.
+- The report gives the identity of the copy (`trust/identity.py`): the source files against `source.json` of
+  the release, and the pool, the model files and the store against the data baselines. A difference is a fact,
+  not a finding, and it does not change the exit code: a person changes the source on purpose, and new live
+  data changes the store. If a file of the verifier differs (`trust/`, `sources/`, `config.py`), the report
+  says NOT AUTHORITATIVE: only a run with the verifier of the release is the check that the owner approved.
 - Each check is `ran`, `did not run` (with the reason), `not in this mode` or `not selected`. A check that did
   not run does not stop the other checks. Each of the two runs of a unit of the models has its own approved
   files and its own evidence. A stage flag with `--model NAME` keeps its stage.
