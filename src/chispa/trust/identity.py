@@ -46,11 +46,12 @@ def source(of_release: Path) -> dict:
 
 def listed() -> dict[str, str]:
     """Return the SHA-256 of each source file of the code that runs, by its name in the package.
-    The administrator writes this list into `source.json` of a new release."""
+    The administrator writes this list into `source.json` of a new release. A hidden file is
+    not a source file: a file manager writes one into a folder, as `.DS_Store`."""
     return {
         path.relative_to(PACKAGE).as_posix(): _sha256(path)
         for path in sorted(PACKAGE.rglob("*"))
-        if path.is_file() and "__pycache__" not in path.parts
+        if path.is_file() and "__pycache__" not in path.parts and not path.name.startswith(".")
     }
 
 

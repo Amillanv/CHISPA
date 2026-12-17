@@ -23,6 +23,7 @@ def package(tmp_path, monkeypatch) -> Path:
     for name in ("cli.py", "parts/size.py", "trust/verify.py", "new.py"):
         write(folder, name, f"the text of {name}")
     write(folder, "__pycache__/cli.pyc", "not a source file")
+    write(folder, "trust/.DS_Store", "a hidden file of the file manager: not a source file")
     monkeypatch.setattr(identity, "PACKAGE", folder)
     return folder
 
