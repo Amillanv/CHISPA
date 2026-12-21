@@ -124,15 +124,15 @@ def _approved(chosen: argparse.Namespace) -> tuple[dict, Path | None]:
     return sealed, reference.release(chosen.reference, chosen.release)
 
 
-def _sealed_after(chosen: argparse.Namespace, sealed: dict) -> int:
-    """Return the code of the seal. After a PASS, the seal is examined a second time when the
-    checks are complete: a reference file that changed during the run is a failure, because a
-    check can have read bytes that the owner did not approve."""
+def _sealed_after(chosen: argparse.Namespace, sealed: dict) -> tuple[int, list[str]]:
+    """Return the code of the seal, and the name of its second examination if that gave no
+    verdict. After a PASS, the seal is examined again when the checks are complete: a FAIL then
+    is a failure, because a check can have read bytes that the owner did not approve."""
     if sealed["verdict"] != seal.PASS:
-        return seal.CODES[sealed["verdict"]]
-    after = seal.examine(chosen.reference, chosen.anchor)
-    sealed["after"] = {"verdict": after["verdict"], "lines": after["lines"]}
-    return seal.CODES[seal.PASS if after["verdict"] == seal.PASS else seal.FAIL]
+        return seal.CODES[sealed["verdict"]], []
+    sealed["after"] = seal.again(chosen.reference, chosen.anchor, sealed)
+    verdict = sealed["after"]["verdict"]
+    return seal.CODES[verdict], [seal.AFTER] if verdict == seal.NOT_DONE else []
 
 
 def _set_work(chosen: argparse.Namespace) -> None:
@@ -190,7 +190,7 @@ def check(chosen: argparse.Namespace) -> dict:
         report["identity"] = {"source": identity.source(of_release), "data": files}
     report["not in this command"] = [DIAGNOSTICS[one] for one in selected if one in DIAGNOSTICS]
     omitted = [BUCKET] if "raw" in selected and mode != "full" else []
-    return report | summary(checks, omitted, _sealed_after(chosen, sealed))
+    return report | summary(checks, omitted, *_sealed_after(chosen, sealed))
 
 
 def raw_stage(of_release: Path, chosen: argparse.Namespace) -> dict:

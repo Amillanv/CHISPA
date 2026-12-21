@@ -26,6 +26,16 @@ def program(tmp_path: Path, line: str, status: int) -> Path:
     return path
 
 
+def two_verdicts(tmp_path: Path, line: str, status: int) -> Path:
+    """A program that gives PASS the first time, and this line and status each later time."""
+    count = tmp_path / "count.txt"
+    text = f'#!/bin/sh\necho x >> {count}\nif [ "$(wc -l < {count})" -gt 1 ]; then\n'
+    text += f'  echo "{line}"\n  exit {status}\nfi\necho "PASS seal 3 {KEY}"\nexit 0\n'
+    path = write(tmp_path, "zerotrust-two-verdicts", text)
+    path.chmod(0o755)
+    return path
+
+
 @pytest.fixture
 def reference(tmp_path, monkeypatch) -> Path:
     monkeypatch.setattr(config, "REFERENCE_KEY", KEY)
@@ -130,14 +140,38 @@ def test_a_reference_that_changes_during_the_checks_is_a_failure(
     reference, tmp_path, capsys, monkeypatch
 ):
     # The first verdict is PASS. The second verdict, after the checks, finds a changed file.
-    count, line = tmp_path / "count.txt", "FAIL releases/1/raw/manifest.json: changed, block 1"
-    text = f'#!/bin/sh\necho x >> {count}\nif [ "$(wc -l < {count})" -gt 1 ]; then\n'
-    text += f'  echo "{line}"\n  exit 1\nfi\necho "PASS seal 3 {KEY}"\nexit 0\n'
-    path = write(tmp_path, "zerotrust-two-verdicts", text)
-    path.chmod(0o755)
-    monkeypatch.setattr(config, "ZEROTRUST", str(path))
+    line = "FAIL releases/1/raw/manifest.json: changed, block 1"
+    monkeypatch.setattr(config, "ZEROTRUST", str(two_verdicts(tmp_path, line, 1)))
     code, found = verify(capsys, reference, tmp_path / "anchor")
     assert found["checks"]["raw"]["status"] == "ran" and code == 4
     assert found["reference"]["seal"]["verdict"] == "PASS"
     assert found["reference"]["seal"]["after"] == {"verdict": "FAIL", "lines": [line]}
     assert found["version"] == 2
+
+
+# The review of pull request 70. Each test below fails on the code of commit d47c98e.
+
+
+def test_a_different_seal_after_the_checks_is_a_failure(reference, tmp_path, capsys, monkeypatch):
+    # A new seal comes during the checks: zerotrust gives PASS two times, for two seals.
+    monkeypatch.setattr(config, "ZEROTRUST", str(two_verdicts(tmp_path, f"PASS seal 4 {KEY}", 0)))
+    code, found = verify(capsys, reference, tmp_path / "anchor")
+    text = f"a different seal: PASS seal 3 {KEY} before the checks, PASS seal 4 {KEY} after them"
+    assert code == 4 and found["checks"]["raw"]["status"] == "ran"
+    assert found["reference"]["seal"]["after"] == {"verdict": "FAIL", "lines": [text]}
+
+
+def test_no_second_verdict_is_a_check_that_did_not_run(reference, tmp_path, capsys, monkeypatch):
+    line = "ERROR the anchor is not a folder"
+    monkeypatch.setattr(config, "ZEROTRUST", str(two_verdicts(tmp_path, line, 2)))
+    code, found = verify(capsys, reference, tmp_path / "anchor")
+    # No verdict is not a failure and not a pass: the exit code is 3, and the count says why.
+    assert (code, found["reference"]["seal"]["after"]["verdict"]) == (3, "NOT DONE")
+    assert found["statuses"]["did not run"] == ["the seal after the checks"]
+    (tmp_path / "count.txt").unlink()
+    arguments = ["verify", "--raw", "--quick", "--reference", str(reference)]
+    with pytest.raises(SystemExit):
+        cli.main([*arguments, "--anchor", str(tmp_path / "anchor")])
+    text = capsys.readouterr().out
+    assert f"Seal after the checks: NOT DONE: {line}" in text and "Did not run: 1" in text
+    assert "A file changed" not in text  # The run does not know that.

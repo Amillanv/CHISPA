@@ -1147,4 +1147,5 @@ zerotrust is a separate program of the owner (https://github.com/Amillanv/zerotr
 - CHISPA uses each other status as "no verdict". A later release of zerotrust needs this check again: until then
   its statuses are `UNVERIFIED`.
 - Limits that the specification of zerotrust gives: it finds a change, it does not stop it, and it does not find a
-  change that is taken back before it reads the file. CHISPA examines the seal before and after its checks.
+  change that is taken back before it reads the file. CHISPA examines the seal before and after its checks,
+  and it compares the two PASS lines: a different seal number or key after the checks is a failure.

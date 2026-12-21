@@ -80,3 +80,12 @@ def test_a_name_out_of_the_two_folders_stops_the_download(served, tmp_path, name
     with pytest.raises(RuntimeError, match="do not use it"):
         bucket.pull_reference(tmp_path / "reference", tmp_path / "anchor")
     assert not (tmp_path / "outside").exists() and not (tmp_path / "anchor").exists()
+
+
+def test_a_name_with_an_empty_part_writes_no_file_out_of_the_folder(served, tmp_path):
+    # The review of pull request 70: this test fails on the code of commit d47c98e. The name
+    # `folder//x` gave the path `/x`, which starts at the root of the disk.
+    served[f"folder/{tmp_path}/outside"] = b"x"
+    with pytest.raises(RuntimeError, match="do not use it"):
+        bucket.pull_reference(tmp_path / "reference", tmp_path / "anchor")
+    assert not (tmp_path / "outside").exists() and not (tmp_path / "anchor").exists()

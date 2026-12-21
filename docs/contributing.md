@@ -354,7 +354,9 @@ the fingerprint of the key of the owner (`config.REFERENCE_KEY`) and the lowest 
 copy of the anchor cannot approve itself.
 
 - PASS: the files of the reference folder are those of the newest seal of the owner. The checks run. The seal
-  is examined again after the checks: a reference file that changed during the run gives the exit code 4.
+  is examined again after the checks. A FAIL then, or a PASS for a different seal, gives the exit code 4. No
+  second verdict is a check that did not run, with the exit code 3. The two examinations are two moments:
+  they do not find a file that changed and came back between them (`docs/sources.md` 8.26).
 - FAIL: a file changed, a file is absent or new, the key is a different key, or the seal is too old. The exit
   code is 4, and no check reads the reference.
 - NOT DONE: zerotrust gave no verdict: the program or the anchor is absent, or the configuration has no
@@ -377,8 +379,9 @@ copy of the anchor cannot approve itself.
 - The report gives the identity of the copy (`trust/identity.py`): the source files against `source.json` of
   the release, and the pool, the model files and the store against the data baselines. A difference is a fact,
   not a finding, and it does not change the exit code: a person changes the source on purpose, and new live
-  data changes the store. If a file of the verifier differs (`trust/`, `sources/`, `config.py`), the report
-  says NOT AUTHORITATIVE: only a run with the verifier of the release is the check that the owner approved.
+  data changes the store. If a file of the verifier differs (`trust/`, `sources/`, `config.py`, `cli.py`), or
+  if the release has no valid `source.json`, the report says NOT AUTHORITATIVE. Only a run with the verifier of
+  the release is the check that the owner approved.
 - Each check is `ran`, `did not run` (with the reason), `not in this mode` or `not selected`. A check that did
   not run does not stop the other checks. Each of the two runs of a unit of the models has its own approved
   files and its own evidence. A stage flag with `--model NAME` keeps its stage.

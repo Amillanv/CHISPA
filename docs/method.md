@@ -2662,8 +2662,8 @@ for an event with no front (section 7.3).
 This section had the live path of the six models of section 11.21: one file for each alert and moment in
 `data/risks`. From 2026-11-29 the answer file of section 11.43 replaces it, and `chispa update` fits no model.
 Commit `8621ab7` has the code and the tables, and commit `8849579` has the full text of this section, with each
-number. The folders `data/risks`, `data/reaches` and `data/front_chances` keep the older files: no code reads
-them. The answer file keeps these rules:
+number. We removed the older files of `data/risks`, `data/reaches` and `data/front_chances` on 2026-12-21: no
+code read them. The answer file keeps these rules:
 
 1. An alert gets an answer at each of its two moments: 30 minutes and 24 hours after the time when CHISPA had its
    first detection. The answer uses the event of the alert as it was at the moment (`fusion/issued.py`), with the

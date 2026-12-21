@@ -15,12 +15,13 @@ from pathlib import Path
 
 from chispa import config
 from chispa.trust import reference
-from chispa.trust.raw_manifest import ManifestError, read_bytes
+from chispa.trust.raw_manifest import read_bytes
 
 PACKAGE = Path(__file__).resolve().parents[1]  # The folder `src/chispa` of the code that runs.
 SOURCE = "source.json"
-# The files of the verifier: the check layer, and the two things that it imports.
-VERIFIER = ("trust/", "sources/", "config.py")
+# The files of the verifier: the check layer, the two things that it imports, and the file of
+# the commands, which selects the evidence of the models that the check layer reads.
+VERIFIER = ("trust/", "sources/", "config.py", "cli.py")
 SAME, DIFFERS, ABSENT, UNKNOWN = "same", "differs", "absent", "not named by the release"
 
 
@@ -74,13 +75,16 @@ def data(of_release: Path, stages: list[str]) -> dict[str, str]:
 
 def _pool(baseline: Path, folder: Path | None) -> dict[str, str]:
     """The pool files of one data baseline. The pool of the fronts is in the work folder of a
-    run, not in the copy: the model check compares it (M1)."""
-    try:
-        named = json.loads(read_bytes(baseline)).get("pool", {})
-    except (OSError, ValueError, AttributeError):
-        return {}
+    run, not in the copy: the model check compares it (M1). A data baseline that cannot be read,
+    or that has no list of pool files, gives one line that says so."""
     if folder is None:
         return {}
+    try:
+        named = json.loads(read_bytes(baseline)).get("pool")
+    except (OSError, ValueError, AttributeError) as error:
+        return {"pool": f"{UNKNOWN}: {baseline.name} cannot be read ({error!r})"}
+    if not isinstance(named, dict):
+        return {"pool": f"{UNKNOWN}: {baseline.name} has no list of pool files"}
     return {f"pool/{name}": _compare(folder / name, sha256) for name, sha256 in named.items()}
 
 
@@ -99,8 +103,10 @@ def _compare(path: Path, sha256: str | None) -> str:
         return UNKNOWN
     try:
         return SAME if _sha256(path) == sha256 else DIFFERS
-    except (OSError, ManifestError):
+    except FileNotFoundError:
         return ABSENT
+    except OSError as error:  # The file is there, but this run cannot read it.
+        return f"not read ({error.strerror or type(error).__name__})"
 
 
 def _sha256(path: Path) -> str:

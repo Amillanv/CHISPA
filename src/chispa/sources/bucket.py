@@ -62,17 +62,27 @@ def pull_reference(folder: Path, anchor: Path) -> int:
     return the count. The download compares only the bytes with the bucket: the seal says if a
     file is a file that the owner approved (`trust/seal.py`)."""
     found = sorted(list_objects(REFERENCE).items())
-    for name, _ in found:  # Each name first: a bad name stops the download before a file comes.
-        if not name.startswith(REFERENCE_PARTS) or ".." in name.split("/") or name.endswith("/"):
-            raise RuntimeError(f"The bucket has the name {name!r} in {REFERENCE}: do not use it.")
     places, count = dict(zip(REFERENCE_PARTS, (folder, anchor), strict=True)), 0
+    # Each name first: a bad name stops the download before a file comes.
+    paths = {name: _place(name, places) for name, _ in found}
     for name, item in found:
-        part = name.split("/")[0] + "/"
-        path = places[part] / name.removeprefix(part)
-        if not path.exists():
-            _download(name, item, path, REFERENCE)
+        if not paths[name].exists():
+            _download(name, item, paths[name], REFERENCE)
             count += 1
     return count
+
+
+def _place(name: str, places: dict[str, Path]) -> Path:
+    """Return the local path of one name of the reference in the bucket. Raise `RuntimeError`
+    for a name that is not a file below one of the two folders. A name with an empty part, as
+    `folder//x`, is such a name: the path of `/x` starts at the root of the disk."""
+    parts = name.split("/")
+    if name.startswith(REFERENCE_PARTS) and "" not in parts and ".." not in parts:
+        root = places[parts[0] + "/"]
+        path = root.joinpath(*parts[1:])
+        if root.resolve() in path.resolve().parents:
+            return path
+    raise RuntimeError(f"The bucket has the name {name!r} in {REFERENCE}: do not use it.")
 
 
 def _download(name: str, item: dict, path: Path, prefix: str = PREFIX) -> None:

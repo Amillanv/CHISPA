@@ -12,16 +12,18 @@ RAN, NOT_RUN = "ran", "did not run"
 NOT_IN_MODE, NOT_SELECTED = "not in this mode", "not selected"
 
 
-def summary(checks: dict[str, dict], partial: list[str], sealed: int) -> dict:
+def summary(checks: dict[str, dict], partial: list[str], sealed: int, late: list[str]) -> dict:
     """Return the counts of the findings, the checks of each status, the exit code and its text.
     A check that did not run gives 3 or more. `partial` has each part of a check that ran which
-    the mode omits, and `sealed` is the code of the verdict of the seal."""
+    the mode omits. `sealed` is the code of the verdict of the seal, and `late` names its second
+    examination if that gave no verdict: it counts as a check that did not run."""
     done = [one for one in checks.values() if one["status"] == RAN]
     names = {
         status: sorted(name for name, one in checks.items() if one["status"] == status)
         for status in (NOT_RUN, NOT_IN_MODE, NOT_SELECTED)
     }
     names[NOT_IN_MODE] = sorted([*names[NOT_IN_MODE], *partial])
+    names[NOT_RUN] = sorted([*names[NOT_RUN], *late])
     counts = {key: sum(one["known"][key] for one in done) for key in ("found", "absent")}
     # The review of an established finding that is absent is not a new finding of the copy.
     counts["new"] = sum(one["known"]["unexpected"] for one in done) - counts["absent"]
@@ -41,7 +43,7 @@ def _after(sealed: dict) -> list[str]:
     after = sealed.get("after")
     if after is None or after["verdict"] == "PASS":
         return []
-    return [f"Seal after the checks: {after['verdict']}: {after['lines'][0]}. A file changed."]
+    return [f"Seal after the checks: {after['verdict']}: {after['lines'][0]}"]
 
 
 def _identity(found: dict | None) -> list[str]:
@@ -52,6 +54,9 @@ def _identity(found: dict | None) -> list[str]:
     source, files = found["source"], found["data"]
     if source["status"] != "read":
         lines = [f"Source: not compared: {source['reason']}"]
+        lines.append(
+            "  NOT AUTHORITATIVE: the files of the verifier are not compared with a release."
+        )
     else:
         counts = ", ".join(f"{len(source[kind])} {kind}" for kind in ("differs", "absent", "new"))
         text = f"Source: {source['same']} of {source['files']} files are those of the release"
