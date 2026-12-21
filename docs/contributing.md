@@ -382,6 +382,18 @@ copy of the anchor cannot approve itself.
   data changes the store. If a file of the verifier differs (`trust/`, `sources/`, `config.py`, `cli.py`), or
   if the release has no valid `source.json`, the report says NOT AUTHORITATIVE. Only a run with the verifier of
   the release is the check that the owner approved.
+- `--subject DIR` examines a different copy with the code of this copy (`trust/verify_places.py`). Start it with
+  the program `chispa` of a clean copy of `main`, which has its own environment. Only then can the report say
+  that the approved verifier did the check of a copy that has changes.
+  - The command goes into `DIR`, thus each path of `config.py` is a path of the subject. It imports no source
+    file of the subject. The report gives the source files of the subject as a fact: they do not run.
+  - It stops if the code that runs, an entry of the import path or the program zerotrust is in the subject.
+  - A path that you give (`--reference`, `--anchor`, `--work`) is relative to the folder of the start. A default
+    path is a path of the subject.
+  - A pickle file can run code when a program opens it. If a pickle file of the models of the subject is not a
+    file of the release, the command makes no evidence of the models. Their checks then say `did not run`.
+  - This is not a sandbox. For a copy that you do not trust, also use the guard of the operating system
+    (section 14.5, step 3 of the second copy).
 - Each check is `ran`, `did not run` (with the reason), `not in this mode` or `not selected`. A check that did
   not run does not stop the other checks. Each of the two runs of a unit of the models has its own approved
   files and its own evidence. A stage flag with `--model NAME` keeps its stage.

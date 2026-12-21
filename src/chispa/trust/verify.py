@@ -4,8 +4,9 @@ The seal of zerotrust comes first (`seal.py`): only a reference that the owner a
 and a seal that fails gives the exit code 4. The seal is examined again after the checks. Then
 the identity of the copy (`identity.py`), and the stages: the raw files, the store, the fusion
 and the models. Each stage does the check of its own command (`raw-check`, `store-check`,
-`fusion-check`, `model-check`) on the copy in the current folder, against the approved files of
-one release of the reference folder (`reference.py`). A finding is established if the approved
+`fusion-check`, `model-check`) on the copy in the current folder, or on the copy of `--subject`
+(`verify_places.py`), against the approved files of one release of the reference folder
+(`reference.py`). A finding is established if the approved
 files of its stage give it, else it is new. A check that cannot run is "did not run": it is never
 a pass, and it does not stop the other checks. The exit code is 0 if each check of the run
 passed, 3 if a check did not run or a finding needs a person, and 4 for a failure
@@ -18,9 +19,7 @@ made again.
 
 import argparse
 import json
-import os
 import sqlite3
-import tempfile
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
@@ -35,6 +34,7 @@ from chispa.trust import (
     seal,
     store_commands,
     verify_models,
+    verify_places,
 )
 from chispa.trust.model_check.model_protocol import ProtocolError
 from chispa.trust.raw_manifest import ManifestError
@@ -51,6 +51,7 @@ DIAGNOSTICS = {
 }
 # What a stage raises when it cannot run: an approved file, a store or a folder is absent or bad.
 FAILED = (ManifestError, ProtocolError, sqlite3.Error, OSError, RuntimeError)
+PICKLE = "the subject has a pickle file that is not a file of the release ({}): it can run code"
 HELP = {
     "raw": "The raw files against the manifest of the release.",
     "store": "The store: its tables, and each raw row against it.",
@@ -72,17 +73,19 @@ def add_command(commands: argparse._SubParsersAction) -> None:
     mode.add_argument("--offline", action="store_true", help="Each check that needs no network.")
     check.add_argument("--release", type=int, help="The number of a release. Default: the newest.")
     folder = "The reference folder, with its releases."
-    check.add_argument("--reference", type=Path, default=config.REFERENCE_DIR, help=folder)
+    check.add_argument("--reference", type=Path, help=folder)
     anchor = "The anchor of zerotrust with the seals. Default: ZEROTRUST_ANCHOR, then the config."
     check.add_argument("--anchor", type=Path, help=anchor)
     work = "A folder for the evidence of the models. An evidence folder that is there is used."
     check.add_argument("--work", type=Path, help=work)
+    subject = "A copy to examine with the code of this copy. Default: the copy in this folder."
+    check.add_argument("--subject", type=Path, metavar="DIR", help=subject)
     check.add_argument("--json", action="store_true", help="Give the report as JSON.")
 
 
 def run(chosen: argparse.Namespace) -> None:
     """Do the checks, give the report, and stop with its exit code: 0, 3 or 4."""
-    _set_work(chosen)
+    verify_places.set_places(chosen)
     found = check(chosen)
     print(json.dumps(found, indent=1, sort_keys=True) if chosen.json else to_text(found))
     raise SystemExit(found["code"])
@@ -91,8 +94,9 @@ def run(chosen: argparse.Namespace) -> None:
 def plan(chosen: argparse.Namespace) -> list[verify_models.Evidence]:
     """Return each item of evidence of the models that the run reads and the work folder does
     not have. The command line makes them before the checks: this layer writes no file. A run
-    that cannot start gives no item here: its check says the cause in the report."""
-    _set_work(chosen)
+    that cannot start gives no item here: its check says the cause in the report. No item is
+    made from a pickle file of a subject that the release does not have: the cause says so."""
+    verify_places.set_places(chosen)
     if chosen.quick or "models" not in _selected(chosen):
         return []
     of_release = _approved(chosen)[1]
@@ -100,6 +104,7 @@ def plan(chosen: argparse.Namespace) -> list[verify_models.Evidence]:
         return []
     if chosen.model:
         _need_model(of_release, chosen.model)
+    unsafe = verify_places.unapproved(of_release) if chosen.subject else []
     found: list[verify_models.Evidence] = []
     for unit in reference.UNITS:
         for one in verify_models.RUNS:
@@ -110,7 +115,12 @@ def plan(chosen: argparse.Namespace) -> list[verify_models.Evidence]:
                 items = verify_models.evidence(files, unit, one, chosen)
             except FAILED:
                 continue
-            found += [item for item in items if item not in found and not item[2].exists()]
+            absent = [item for item in items if item not in found and not item[2].exists()]
+            if unsafe:  # No writer opens such a file: each item stays absent, with this cause.
+                failed = vars(chosen).setdefault("failed", {})
+                failed |= {str(item[2]): PICKLE.format(", ".join(unsafe)) for item in absent}
+                continue
+            found += absent
     return found
 
 
@@ -133,21 +143,6 @@ def _sealed_after(chosen: argparse.Namespace, sealed: dict) -> tuple[int, list[s
     sealed["after"] = seal.again(chosen.reference, chosen.anchor, sealed)
     verdict = sealed["after"]["verdict"]
     return seal.CODES[verdict], [seal.AFTER] if verdict == seal.NOT_DONE else []
-
-
-def _set_work(chosen: argparse.Namespace) -> None:
-    """Give the work folder and the anchor their default places, and stop if the work folder is
-    in the copy or in the reference."""
-    if chosen.anchor is None:
-        named = os.environ.get("ZEROTRUST_ANCHOR")
-        chosen.anchor = Path(named) if named else config.REFERENCE_ANCHOR_DIR
-    if chosen.work is None:
-        chosen.work = Path(tempfile.gettempdir()) / f"chispa-verify-{os.getpid()}"
-    work = chosen.work.resolve()
-    for folder in (Path.cwd(), config.DATA_DIR, config.RESULTS_DIR, chosen.reference):
-        if folder.resolve() in (work, *work.parents):
-            text = f"The work folder {work} is in {folder.resolve()}. Give a folder outside the"
-            raise SystemExit(f"{text} copy and outside the reference: the command changes neither.")
 
 
 def _selected(chosen: argparse.Namespace) -> list[str]:
@@ -182,12 +177,11 @@ def check(chosen: argparse.Namespace) -> dict:
     mode = "quick" if chosen.quick else "offline" if chosen.offline else "full"
     used = {"path": str(chosen.reference), "anchor": str(chosen.anchor), "seal": sealed}
     used["release"] = None if of_release is None else int(of_release.name)
-    report = {"kind": KIND, "version": 2, "mode": mode, "reference": used, "checks": checks}
-    report["identity"] = None
+    report = {"kind": KIND, "version": 3, "mode": mode, "reference": used, "checks": checks}
+    report |= {"identity": None, "subject": chosen.subject and str(chosen.subject)}
     if of_release is not None:  # The files of the copy against the names of the release.
         reads = [one for one in selected if one in QUICK or not chosen.quick]
-        files = identity.data(of_release, reads)
-        report["identity"] = {"source": identity.source(of_release), "data": files}
+        report["identity"] = identity.of_run(of_release, reads, chosen.subject)
     report["not in this command"] = [DIAGNOSTICS[one] for one in selected if one in DIAGNOSTICS]
     omitted = [BUCKET] if "raw" in selected and mode != "full" else []
     return report | summary(checks, omitted, *_sealed_after(chosen, sealed))

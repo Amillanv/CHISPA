@@ -146,7 +146,7 @@ def test_a_reference_that_changes_during_the_checks_is_a_failure(
     assert found["checks"]["raw"]["status"] == "ran" and code == 4
     assert found["reference"]["seal"]["verdict"] == "PASS"
     assert found["reference"]["seal"]["after"] == {"verdict": "FAIL", "lines": [line]}
-    assert found["version"] == 2
+    assert found["version"] == 3
 
 
 # The review of pull request 70. Each test below fails on the code of commit d47c98e.

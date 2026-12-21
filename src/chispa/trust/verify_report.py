@@ -51,21 +51,10 @@ def _identity(found: dict | None) -> list[str]:
     names of the release. A difference is a fact for a person, not a finding."""
     if found is None:
         return []
-    source, files = found["source"], found["data"]
-    if source["status"] != "read":
-        lines = [f"Source: not compared: {source['reason']}"]
-        lines.append(
-            "  NOT AUTHORITATIVE: the files of the verifier are not compared with a release."
-        )
-    else:
-        counts = ", ".join(f"{len(source[kind])} {kind}" for kind in ("differs", "absent", "new"))
-        text = f"Source: {source['same']} of {source['files']} files are those of the release"
-        lines = [f"{text} (commit {source['commit']}): {counts}."]
-        if source["verifier"]:
-            names = ", ".join(source["verifier"])
-            lines.append(
-                f"  NOT AUTHORITATIVE: files of the verifier are not those of the release: {names}"
-            )
+    lines = _source("Source", found["source"], True)
+    if "subject" in found:  # The code of a subject does not run: it cannot change the verifier.
+        lines += _source("Source of the subject", found["subject"], False)
+    files = found["data"]
     other = [f"{name} {state}" for name, state in files.items() if state != "same"]
     same = len(files) - len(other)
     if files:
@@ -77,11 +66,30 @@ def _identity(found: dict | None) -> list[str]:
     return lines
 
 
+def _source(label: str, source: dict, runs: bool) -> list[str]:
+    """The lines of one set of source files against the names of the release. `runs`: these
+    are the files of the code that runs, thus a difference in the verifier has its own line."""
+    if source["status"] != "read":
+        lines = [f"{label}: not compared: {source['reason']}"]
+        text = "  NOT AUTHORITATIVE: the files of the verifier are not compared with a release."
+        return [*lines, text] if runs else lines
+    counts = ", ".join(f"{len(source[kind])} {kind}" for kind in ("differs", "absent", "new"))
+    text = f"{label}: {source['same']} of {source['files']} files are those of the release"
+    lines = [f"{text} (commit {source['commit']}): {counts}."]
+    if runs and source["verifier"]:
+        names = ", ".join(source["verifier"])
+        lines.append(
+            f"  NOT AUTHORITATIVE: files of the verifier are not those of the release: {names}"
+        )
+    return lines
+
+
 def to_text(report: dict) -> str:
     """Return the report as lines for a person. The last lines have a fixed form."""
     seal, counts = report["reference"], report["findings"]
     lines = [
         f"chispa verify: {report['mode']} mode. It changes no file of the copy.",
+        *([f"Subject: {report['subject']}. Its code does not run."] if report["subject"] else []),
         f"Reference: {seal['path']}, release {seal['release']}. Anchor: {seal['anchor']}.",
         f"Seal: {seal['seal']['verdict']}: {seal['seal']['lines'][0]}",
         *_after(seal["seal"]),
