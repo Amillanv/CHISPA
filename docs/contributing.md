@@ -494,6 +494,25 @@ its approval is not a scientific acceptance.
 
 A small server runs `chispa poll` each 5 minutes: the files `chispa-poll` in `deploy/` are its systemd service and its timer. It needs only the FIRMS key. `chispa watch` sends a text to the owner each morning, and an alarm when the poller is late: the files `chispa-watch` start it, and it needs a Textbelt key and a telephone number in `.env`. A second computer copies the folder `data/raw/live/` from the server, then runs `venv/bin/chispa update`: one pass of the engine. The files `chispa-update` start a pass each 5 minutes on a computer with the store, the layers, the pool and the saved parts. There `chispa watch` also sends an alarm when the engine makes no pass, when a step fails in each of its newest passes, or when a part has no saved model. [docs/sources.md](docs/sources.md) section 8.10 gives the rules of the poller.
 
+The second computer does a check before each update: `venv/bin/chispa verify --raw --quick`, with the reference
+folder and the anchor of section 14.6. The update runs only if the exit code is 0 or 3 and the report has these
+three lines: `New findings: 0`, `Did not run: 0` and `Established findings: N found, 0 absent`. Thus a seal
+that gives no PASS, a new finding or an absent finding stops the update. Start the loop and `chispa serve` in
+the folder of the repository: CHISPA reads `data/` relative to the folder of the start.
+
+```
+while true; do
+  rsync -az SERVER:chispa/data/raw/live/ data/raw/live/ && {
+    venv/bin/chispa verify --raw --quick --reference REFERENCE --anchor ANCHOR > /tmp/chispa-verify.txt; c=$?
+    tail -7 /tmp/chispa-verify.txt
+    [ $c -eq 0 -o $c -eq 3 ] && grep -q "^New findings: 0$" /tmp/chispa-verify.txt \
+      && grep -q "^Did not run: 0$" /tmp/chispa-verify.txt \
+      && grep -q "^Established findings: .* 0 absent$" /tmp/chispa-verify.txt && venv/bin/chispa update
+  }
+  sleep 300
+done
+```
+
 ### 14.8 Before a pull request
 
 1. `venv/bin/pytest` and `venv/bin/ruff check src tests` have no failure, and `venv/bin/ruff format --check src tests` has no change.

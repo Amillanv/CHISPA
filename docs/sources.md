@@ -1149,3 +1149,24 @@ zerotrust is a separate program of the owner (https://github.com/Amillanv/zerotr
 - Limits that the specification of zerotrust gives: it finds a change, it does not stop it, and it does not find a
   change that is taken back before it reads the file. CHISPA examines the seal before and after its checks,
   and it compares the two PASS lines: a different seal number or key after the checks is a failure.
+
+### 8.27 The reference release 1 of `chispa verify`
+
+Release 1 is the folder `releases/1/` of the reference folder of the owner: 25 files. The owner sealed it on
+2026-12-16 with seal 1 of zerotrust and the key `SHA256:WOujMk03GiAHHCgCfCGcuJZ9e8SM06MGl05BJAQ2UJo`. The record is
+`~/CHISPA-verification/20261214-verify/`. It exists on the computer of the owner only.
+
+- The data of the release is the copy of the store and the raw files of 2026-12-01 (`copy/` of the record). It is
+  not the store of now: new live data changes the store each day.
+- The reports come from one full run, `chispa verify --offline`, with the code of commit `e9ab3ca` (`run-3.json`).
+  The command reads only a sealed reference. Thus this run used a copy of the reference with a throwaway seal.
+- That run gave the exit code 4: 89 established findings found, 2 absent and 2 new (`findings` of `run-3.json`).
+  The 2 new and the 2 absent are the findings T7 and F13, with changed words. An established failure stays a failure.
+- `install_reports.py run-3.json RELEASE` put the 6 reports of the store, the fusion and the models into the
+  release. `check_install.py run-3.json RELEASE` then gives 87 of 87 findings found, 0 absent and 0 new.
+- `make_source.py COMMIT RELEASE` wrote `source.json`: the SHA-256 of the 195 source files of commit `d47c98e`.
+  The commits after `e9ab3ca` change no check of a stage (`git diff --stat e9ab3ca d47c98e`).
+- The check on the seal of the owner, 2026-12-16: `chispa verify --raw --quick --reference ~/CHISPA-reference
+  --anchor ~/CHISPA-anchor` gave the seal PASS, 195 of 195 source files, 4 of 4 established findings and the exit code 3.
+- Limits: no full run compared the copy with the reports in the release, and no full run used the seal of the
+  owner. The bucket has no copy of the release yet.
