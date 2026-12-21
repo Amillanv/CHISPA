@@ -413,7 +413,7 @@ Known errors of the ground truth:
 13. The store is a result. Do not edit it by hand. Change the parser or the raw files, then build again.
 14. The file `README.txt` in the bucket gives the terms of each source. Update it when a source is added.
 15. Each raw file is in one file family, with one role (`trust/raw_files.py`). The role says how a file can
-    change after its first write, and what `chispa raw-check` wants ([contributing.md](contributing.md) section 14.5):
+    change after its first write, and what `chispa raw-check` wants ([contributing.md](contributing.md) section 14.6):
 
 | Role | How a file of the role changes | What the check wants |
 |---|---|---|
@@ -1149,6 +1149,10 @@ zerotrust is a separate program of the owner (https://github.com/Amillanv/zerotr
 - Limits that the specification of zerotrust gives: it finds a change, it does not stop it, and it does not find a
   change that is taken back before it reads the file. CHISPA examines the seal before and after its checks,
   and it compares the two PASS lines: a different seal number or key after the checks is a failure.
+- Checked on 2026-12-21, the same release, on a scratch copy with a throwaway key. A new folder `releases/2/`
+  before a new seal gives `FAIL releases/2/...: new file` for each of its files. `zerotrust seal` then shows each
+  difference from seal 1, and it makes seal 2. After that, `verify` gives `PASS seal 2`, also with
+  `--seal-at-least 2`. A folder outside the reference folder changes no verdict.
 
 ### 8.27 The reference release 1 of `chispa verify`
 
@@ -1162,6 +1166,7 @@ Release 1 is the folder `releases/1/` of the reference folder of the owner: 25 f
   The command reads only a sealed reference. Thus this run used a copy of the reference with a throwaway seal.
 - That run gave the exit code 4: 89 established findings found, 2 absent and 2 new (`findings` of `run-3.json`).
   The 2 new and the 2 absent are the findings T7 and F13, with changed words. An established failure stays a failure.
+  It needed 5053 s of processor time and 10.7 GB of memory at most (`run-3.time`).
 - `install_reports.py run-3.json RELEASE` put the 6 reports of the store, the fusion and the models into the
   release. `check_install.py run-3.json RELEASE` then gives 87 of 87 findings found, 0 absent and 0 new.
 - `make_source.py COMMIT RELEASE` wrote `source.json`: the SHA-256 of the 195 source files of commit `d47c98e`.
