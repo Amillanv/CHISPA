@@ -83,3 +83,39 @@ def test_the_report_gives_the_identity_and_it_does_not_change_the_exit_code(
     text = capsys.readouterr().out
     assert "Source: 1 of 2 files are those of the release (commit abc1234)" in text
     assert "NOT AUTHORITATIVE: files of the verifier are not those of the release" in text
+
+
+# The review of pull request 70. Each test below fails on the code of commit d47c98e.
+
+
+def test_the_file_of_the_commands_is_a_file_of_the_verifier(package, tmp_path):
+    release = tmp_path / "release"
+    files = {"cli.py": sha256("an older selection of the evidence")}
+    write(release, "source.json", json.dumps({"commit": "abc1234", "files": files}))
+    assert "cli.py" in identity.source(release)["verifier"]
+
+
+def test_a_file_that_this_run_cannot_read_is_not_absent(tmp_path):
+    release = tmp_path / "release"
+    baseline = {"pool": {}, "sources": {"store": f"{sha256('store')} (a copy)"}}
+    write(release, "models/pool/data-baseline.json", json.dumps(baseline))
+    assert identity.data(release, ["fusion"]) == {"store": "absent"}
+    config.STORE_PATH.mkdir(parents=True)  # A folder in the place of the store: it is there.
+    assert identity.data(release, ["fusion"])["store"].startswith("not read (")
+
+
+def test_a_data_baseline_with_no_list_of_pool_files_gives_a_line(tmp_path):
+    release = tmp_path / "release"
+    write(release, "models/pool/data-baseline.json", json.dumps({"pool": ["2024.csv"]}))
+    found = identity.data(release, ["models"])
+    assert found["pool"] == "not named by the release: data-baseline.json has no list of pool files"
+
+
+def test_a_release_with_no_source_list_is_not_authoritative(package, tmp_path, capsys, monkeypatch):
+    approve(monkeypatch)
+    release = make_release(tmp_path)
+    with pytest.raises(SystemExit):
+        cli.main(["verify", "--raw", "--quick", "--reference", str(release.parent.parent)])
+    text = capsys.readouterr().out
+    assert "Source: not compared: the release has no valid source.json" in text
+    assert "NOT AUTHORITATIVE: the files of the verifier are not compared with a release." in text

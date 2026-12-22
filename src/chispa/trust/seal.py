@@ -20,6 +20,7 @@ PASS, FAIL, NOT_DONE = "PASS", "FAIL", "NOT DONE"
 VERDICTS = {0: PASS, 1: FAIL}  # The exit status of zerotrust. Each other status is no verdict.
 CODES = {PASS: 0, NOT_DONE: 3, FAIL: 4}  # The exit code that a verdict gives to `chispa verify`.
 LINES = 20  # The report keeps this many lines of zerotrust: a failure has one for each file.
+AFTER = "the seal after the checks"  # The name of the second examination, if it gave no verdict.
 
 
 def examine(folder: Path, anchor: Path) -> dict:
@@ -56,6 +57,18 @@ def examine(folder: Path, anchor: Path) -> dict:
     lines = (done.stdout + done.stderr).splitlines() or ["zerotrust gave no line"]
     found = _found(VERDICTS.get(done.returncode, NOT_DONE), lines)
     return found | {"program": program, "status": done.returncode}
+
+
+def again(folder: Path, anchor: Path, first: dict) -> dict:
+    """Return the verdict of a second examination, after the checks read the reference. A PASS
+    for a different seal is a FAIL: the checks did not read one approved reference. NOT DONE
+    stays NOT DONE: no verdict is not a sign that a file changed."""
+    found = examine(folder, anchor)
+    verdict, lines = found["verdict"], found["lines"]
+    if verdict == PASS and lines != first["lines"]:
+        text = f"a different seal: {first['lines'][0]} before the checks, {lines[0]} after them"
+        verdict, lines = FAIL, [text]
+    return {"verdict": verdict, "lines": lines}
 
 
 def _found(verdict: str, lines: list[str]) -> dict:

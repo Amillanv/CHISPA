@@ -413,7 +413,7 @@ Known errors of the ground truth:
 13. The store is a result. Do not edit it by hand. Change the parser or the raw files, then build again.
 14. The file `README.txt` in the bucket gives the terms of each source. Update it when a source is added.
 15. Each raw file is in one file family, with one role (`trust/raw_files.py`). The role says how a file can
-    change after its first write, and what `chispa raw-check` wants ([contributing.md](contributing.md) section 14.5):
+    change after its first write, and what `chispa raw-check` wants ([contributing.md](contributing.md) section 14.6):
 
 | Role | How a file of the role changes | What the check wants |
 |---|---|---|
@@ -1147,4 +1147,38 @@ zerotrust is a separate program of the owner (https://github.com/Amillanv/zerotr
 - CHISPA uses each other status as "no verdict". A later release of zerotrust needs this check again: until then
   its statuses are `UNVERIFIED`.
 - Limits that the specification of zerotrust gives: it finds a change, it does not stop it, and it does not find a
-  change that is taken back before it reads the file. CHISPA examines the seal before and after its checks.
+  change that is taken back before it reads the file. CHISPA examines the seal before and after its checks,
+  and it compares the two PASS lines: a different seal number or key after the checks is a failure.
+- Checked on 2026-12-21, the same release, on a scratch copy with a throwaway key. A new folder `releases/2/`
+  before a new seal gives `FAIL releases/2/...: new file` for each of its files. `zerotrust seal` then shows each
+  difference from seal 1, and it makes seal 2. After that, `verify` gives `PASS seal 2`, also with
+  `--seal-at-least 2`. A folder outside the reference folder changes no verdict.
+
+### 8.27 The reference release 1 of `chispa verify`
+
+Release 1 is the folder `releases/1/` of the reference folder of the owner: 25 files. The owner sealed it on
+2026-12-16 with seal 1 of zerotrust and the key `SHA256:WOujMk03GiAHHCgCfCGcuJZ9e8SM06MGl05BJAQ2UJo`. The record is
+`~/CHISPA-verification/20261214-verify/`. It exists on the computer of the owner only.
+
+- The data of the release is the copy of the store and the raw files of 2026-12-01 (`copy/` of the record). It is
+  not the store of now: new live data changes the store each day.
+- The reports come from one full run, `chispa verify --offline`, with the code of commit `e9ab3ca` (`run-3.json`).
+  The command reads only a sealed reference. Thus this run used a copy of the reference with a throwaway seal.
+- That run gave the exit code 4: 89 established findings found, 2 absent and 2 new (`findings` of `run-3.json`).
+  The 2 new and the 2 absent are the findings T7 and F13, with changed words. An established failure stays a failure.
+  It needed 5053 s of processor time and 10.7 GB of memory at most (`run-3.time`).
+- `install_reports.py run-3.json RELEASE` put the 6 reports of the store, the fusion and the models into the
+  release. `check_install.py run-3.json RELEASE` then gives 87 of 87 findings found, 0 absent and 0 new.
+- `make_source.py COMMIT RELEASE` wrote `source.json`: the SHA-256 of the 195 source files of commit `d47c98e`.
+  The commits after `e9ab3ca` change no check of a stage (`git diff --stat e9ab3ca d47c98e`).
+- The check on the seal of the owner, 2026-12-16: `chispa verify --raw --quick --reference ~/CHISPA-reference
+  --anchor ~/CHISPA-anchor` gave the seal PASS, 195 of 195 source files, 4 of 4 established findings and the exit code 3.
+- The full run on the seal of the owner, 2026-12-21: `chispa verify --offline --subject COPY`, with the code of
+  commit `36e7a9d` (`run-4.json`). The subject was `copy/` of the record. The profile `verify.sb` of
+  `sandbox-exec` refused each write into it.
+  The seal gave PASS before and after the checks. 14 of 14 data files were those of the release.
+  The exit code was 4: 91 established findings found, 0 absent and 0 new. No check was in the status `did not run`.
+  The 91 are the 87 of the 6 reports and the 4 of the raw files. An established failure stays a failure.
+  It needed 4675 s of processor time and 13.7 GB of memory at most (`run-4.time`).
+- Limits: the result of that run is not authoritative. 6 verifier files of commit `36e7a9d` were not those of
+  the release: 5 were different and 1 was new. The bucket has no copy of the release yet.

@@ -57,7 +57,7 @@ Use each term only with this meaning.
 | Unanchored file | A raw file that is not in the manifest. A check of its form is possible, but not a proof that it is correct. |
 | File family | The raw files of one name pattern, with one role: `trust/raw_files.py` and `docs/sources.md` section 8.7. |
 | Provider copy | A second copy of raw files that the existing commands get again from the providers, in a folder outside the repository. |
-| Comparison outcome | The result for one file of a provider copy: EXACT MATCH, LOGICAL MATCH, PROVIDER REVISION, EXPLAINED LOCAL DIFFERENCE, UNEXPLAINED DIFFERENCE, INCOMPLETE or NOT CHECKED (`docs/contributing.md` section 14.5). |
+| Comparison outcome | The result for one file of a provider copy: EXACT MATCH, LOGICAL MATCH, PROVIDER REVISION, EXPLAINED LOCAL DIFFERENCE, UNEXPLAINED DIFFERENCE, INCOMPLETE or NOT CHECKED (`docs/contributing.md` section 14.6). |
 | Register of evidence | The list in a frozen protocol of the known differences of a provider copy: for each, the file, the SHA-256 of the exact difference, the cause, the evidence and the impact. |
 | Frozen protocol | The file that fixes the selection, the rules, the expected files, the start of each acquisition and the register of a comparison before its final run. |
 | Candidate manifest | A manifest of schema 2 that `chispa manifest` writes for the owner to examine. It is not installed or approved. |
@@ -2662,8 +2662,8 @@ for an event with no front (section 7.3).
 This section had the live path of the six models of section 11.21: one file for each alert and moment in
 `data/risks`. From 2026-11-29 the answer file of section 11.43 replaces it, and `chispa update` fits no model.
 Commit `8621ab7` has the code and the tables, and commit `8849579` has the full text of this section, with each
-number. The folders `data/risks`, `data/reaches` and `data/front_chances` keep the older files: no code reads
-them. The answer file keeps these rules:
+number. We removed the older files of `data/risks`, `data/reaches` and `data/front_chances` on 2026-12-21: no
+code read them. The answer file keeps these rules:
 
 1. An alert gets an answer at each of its two moments: 30 minutes and 24 hours after the time when CHISPA had its
    first detection. The answer uses the event of the alert as it was at the moment (`fusion/issued.py`), with the

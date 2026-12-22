@@ -12,16 +12,18 @@ RAN, NOT_RUN = "ran", "did not run"
 NOT_IN_MODE, NOT_SELECTED = "not in this mode", "not selected"
 
 
-def summary(checks: dict[str, dict], partial: list[str], sealed: int) -> dict:
+def summary(checks: dict[str, dict], partial: list[str], sealed: int, late: list[str]) -> dict:
     """Return the counts of the findings, the checks of each status, the exit code and its text.
     A check that did not run gives 3 or more. `partial` has each part of a check that ran which
-    the mode omits, and `sealed` is the code of the verdict of the seal."""
+    the mode omits. `sealed` is the code of the verdict of the seal, and `late` names its second
+    examination if that gave no verdict: it counts as a check that did not run."""
     done = [one for one in checks.values() if one["status"] == RAN]
     names = {
         status: sorted(name for name, one in checks.items() if one["status"] == status)
         for status in (NOT_RUN, NOT_IN_MODE, NOT_SELECTED)
     }
     names[NOT_IN_MODE] = sorted([*names[NOT_IN_MODE], *partial])
+    names[NOT_RUN] = sorted([*names[NOT_RUN], *late])
     counts = {key: sum(one["known"][key] for one in done) for key in ("found", "absent")}
     # The review of an established finding that is absent is not a new finding of the copy.
     counts["new"] = sum(one["known"]["unexpected"] for one in done) - counts["absent"]
@@ -41,7 +43,7 @@ def _after(sealed: dict) -> list[str]:
     after = sealed.get("after")
     if after is None or after["verdict"] == "PASS":
         return []
-    return [f"Seal after the checks: {after['verdict']}: {after['lines'][0]}. A file changed."]
+    return [f"Seal after the checks: {after['verdict']}: {after['lines'][0]}"]
 
 
 def _identity(found: dict | None) -> list[str]:
@@ -49,18 +51,10 @@ def _identity(found: dict | None) -> list[str]:
     names of the release. A difference is a fact for a person, not a finding."""
     if found is None:
         return []
-    source, files = found["source"], found["data"]
-    if source["status"] != "read":
-        lines = [f"Source: not compared: {source['reason']}"]
-    else:
-        counts = ", ".join(f"{len(source[kind])} {kind}" for kind in ("differs", "absent", "new"))
-        text = f"Source: {source['same']} of {source['files']} files are those of the release"
-        lines = [f"{text} (commit {source['commit']}): {counts}."]
-        if source["verifier"]:
-            names = ", ".join(source["verifier"])
-            lines.append(
-                f"  NOT AUTHORITATIVE: files of the verifier are not those of the release: {names}"
-            )
+    lines = _source("Source", found["source"], True)
+    if "subject" in found:  # The code of a subject does not run: it cannot change the verifier.
+        lines += _source("Source of the subject", found["subject"], False)
+    files = found["data"]
     other = [f"{name} {state}" for name, state in files.items() if state != "same"]
     same = len(files) - len(other)
     if files:
@@ -72,11 +66,30 @@ def _identity(found: dict | None) -> list[str]:
     return lines
 
 
+def _source(label: str, source: dict, runs: bool) -> list[str]:
+    """The lines of one set of source files against the names of the release. `runs`: these
+    are the files of the code that runs, thus a difference in the verifier has its own line."""
+    if source["status"] != "read":
+        lines = [f"{label}: not compared: {source['reason']}"]
+        text = "  NOT AUTHORITATIVE: the files of the verifier are not compared with a release."
+        return [*lines, text] if runs else lines
+    counts = ", ".join(f"{len(source[kind])} {kind}" for kind in ("differs", "absent", "new"))
+    text = f"{label}: {source['same']} of {source['files']} files are those of the release"
+    lines = [f"{text} (commit {source['commit']}): {counts}."]
+    if runs and source["verifier"]:
+        names = ", ".join(source["verifier"])
+        lines.append(
+            f"  NOT AUTHORITATIVE: files of the verifier are not those of the release: {names}"
+        )
+    return lines
+
+
 def to_text(report: dict) -> str:
     """Return the report as lines for a person. The last lines have a fixed form."""
     seal, counts = report["reference"], report["findings"]
     lines = [
         f"chispa verify: {report['mode']} mode. It changes no file of the copy.",
+        *([f"Subject: {report['subject']}. Its code does not run."] if report["subject"] else []),
         f"Reference: {seal['path']}, release {seal['release']}. Anchor: {seal['anchor']}.",
         f"Seal: {seal['seal']['verdict']}: {seal['seal']['lines'][0]}",
         *_after(seal["seal"]),

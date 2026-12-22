@@ -56,9 +56,9 @@ before the training and evaluation runs that it governs (step 3).
    only if it keeps the three conditions of method section 11.21. Else it is a rank.
 8. Write the result in the method section, true or false, and add the part to the table of section 7.5.
 9. Run `venv/bin/chispa fit`. It saves the part in `data/models/` with the mark of its question.
-10. Do the check of the models with the approved protocol (section 14.6, steps 9 to 11). Run
+10. Do the check of the models with the approved protocol (section 14.6, the three steps of a new part). Run
     `venv/bin/chispa scores --evidence DIR`. Then run `venv/bin/chispa model-check DIR --candidate NAME` with the
-    other options of step 11 of section 14.6.
+    other options of step 3 there.
 11. From the next pass, `chispa update` puts the answer of the part in each answer file, and `chispa score`
     scores the saved answers when their outcomes come.
 12. The gate: the event record gives the answer only when the owner adds the name of the part to
@@ -239,44 +239,8 @@ venv/bin/chispa fetch settlements
 - `chispa severity` needs the three layers, and the land cover of the year before the events. They are not in the bucket. `chispa pool` also needs the weather: `fetch weather --year`, for each year from 2018. It reads Earth Engine for approximately 4 minutes for each year, and it is not in the bucket. It also needs `fetch burned --year` for each year from 2008, approximately 2 minutes for each year, `fetch monitor --year 2026` and `fetch burnday --year 2026` for the year with no annual map, `fetch buildings` (Earth Engine, 7 minutes) and `fetch osm` (the Overpass API, 5 minutes). `chispa reach` needs the two last. `chispa pool` runs approximately 8 minutes and needs 7 GB of memory. Then `chispa scores` (3 minutes) and `chispa fit`. `chispa forecast --weather` needs `fetch openmeteo --year 2025` and `--year 2026`: 85 requests to the free API of Open-Meteo, approximately 12 minutes. A run that stops continues from the files on disk.
 - `fetch scars` and `fetch burnday` read from Earth Engine. Then run `venv/bin/chispa build` to make the store again.
 
-`chispa raw-check` compares the raw files with an approved manifest ([method.md](method.md) section 6). The owner
-makes each manifest, and keeps it and the record of its SHA-256 outside the repository. The check needs no key.
-
-```
-venv/bin/chispa raw-check --manifest PATH/raw-UTC.json --sha256 SHA256-OF-THE-APPROVAL-RECORD
-venv/bin/chispa raw-check --manifest PATH/raw-UTC.json --sha256 SHA256-OF-THE-APPROVAL-RECORD --bucket --json
-```
-
-- The command writes, deletes, downloads and uploads no file. It does not follow a symlink. It does not make or
-  approve a manifest.
-- The report has four areas, and each area has its own result:
-  - Integrity: each anchored file keeps its SHA-256, and each log keeps its anchored start.
-  - Structure: the form of each file with no fingerprint, and of the new rows of a log.
-  - Consistency: two records of one fact agree, for example a mask file and its log.
-  - Bucket, with `--bucket`: each object of the public bucket has the size and the MD5 of its local file.
-- An unanchored file gets a check of its form only. The report does not say that it is correct.
-- Authenticity is not checked: the command does not compare a file with its provider. Agreement with the bucket
-  shows no local change after the upload, not that the provider gave these bytes.
-- The exit code:
-  - 0: pass.
-  - 3: no failure, but a check is not complete, or a person must examine a finding.
-  - 4: a failure.
-  - 1: the check cannot run, for example a manifest with a different SHA-256.
-- `--known FILE` marks each finding that a person examined. The file is a JSON object with the list `known`: for each
-  finding its exact `area`, `path`, `level` (review or fail) and `text`, and its `evidence`. A finding with another
-  text, even another count, is unexpected. The report keeps each finding, marks it with its evidence or as
-  unexpected, and gives the count of unexpected findings. The exit code does not change: a known failure is still
-  4, and a known review is still 3. A listed finding that the check does not find in a run is a review, with no
-  cause given: the files, the scope or the text of the check can be the cause.
-- A new baseline is a new manifest file with a new name, beside the older files. Do not replace or delete an
-  older manifest. A manifest of schema 1 has no scans: with it, a changed live mask file cannot pass.
-- On 2026-12-01 the check of 10299 files (4.6 GB) took 4.9 seconds on the laptop, and 10.0 seconds with
-  `--bucket` (5003 objects).
-
-A manifest of schema 2 keeps the role of each file: immutable, append-only, growing, mutable or operational
-(our own poll log and text log). An append-only file keeps a digest of each row, and a growing mask file keeps
-each scan: its times, the digest of its mask, and the type and shape of its arrays. Then the check gives the
-kind of a change of anchored content: missing, modified, reordered or duplicated.
+`chispa manifest` writes a candidate for a new manifest of the raw files ([method.md](method.md) section 6). The
+stage `raw` of `chispa verify` does the check of the raw files against the manifest of a release (section 14.6).
 
 ```
 venv/bin/chispa manifest --parent PATH/raw-UTC.json --sha256 SHA256 --out NEW-FILE --evidence EVIDENCE.json
@@ -289,56 +253,16 @@ venv/bin/chispa manifest --parent PATH/raw-UTC.json --sha256 SHA256 --out NEW-FI
 - `approved_changes` is always empty. Only the owner adds an approved change, with its evidence.
 - The evidence file gives `unresolved` (each known historical difference: path, kind, detail, cause, evidence,
   impact) and `provenance` (a text for each path, for example the outcome of a provider copy).
-- The owner examines the candidate, installs it with `sudo` beside the older manifests, and records its SHA-256.
+- The owner examines the candidate. It becomes `raw/manifest.json` of a new release (section 14.6). An older
+  manifest stays in its release: do not replace or delete it.
 
-A second copy from the providers tests that an acquisition repeats. Make it in this sequence:
+A manifest of schema 2 keeps the role of each file: immutable, append-only, growing, mutable or operational
+(our own poll log and text log). An append-only file keeps a digest of each row, and a growing mask file keeps
+each scan: its times, the digest of its mask, and the type and shape of its arrays. Then the check gives the
+kind of a change of anchored content: missing, modified, reordered or duplicated. A manifest of schema 1 has no
+scans: with it, a changed live mask file cannot pass.
 
-1. Write the selection in a file before the download: `made_at`, `seed` and `units`. A unit has a `source`
-   (a source of `chispa fetch`, or `poll`) and its `years` (`null` or absent: each year).
-2. Make an empty working folder outside the repository. Run the existing commands there: `chispa fetch` and
-   `chispa poll --since`. The paths of `config.py` are relative, thus the files go to that folder.
-3. Run them under a guard of the operating system that stops each write into the repository, also from a child
-   process. On macOS: `sandbox-exec` with a profile that has `(deny file-write* (subpath "REPOSITORY"))`. Record
-   the start and the end of each command in a log during the acquisition.
-4. Before the final comparison, freeze the protocol in one file: the selection, `protocol` (the rules of
-   `trust/raw_scope.py`: the keys, the fields not compared, the levels of the outcomes), `expected` (the
-   expected files of each unit, from the calendar and the catalogues of the providers, not from a copy),
-   `acquisitions` (the source, the year and the start time of each command, from the log of step 3, not from the
-   file times) and `explained` (the register of evidence). The name of an expected unit is `source/year` or
-   `source/all`, with a label if necessary. The command stops if the rules are not those of the code, if a selected
-   unit has no expected inventory or no acquisition record, or if a register entry has an empty text. It also stops
-   if the copy is the raw folder or is in it.
-5. Compare the copy with `data/raw`. Keep each output, also of a failed or wrong run. Record a correction in a
-   separate file, and do not change the earlier evidence.
-
-```
-venv/bin/chispa raw-check --manifest PATH/raw-UTC.json --sha256 SHA256 --copy COPY/data/raw --scope PROTOCOL.json --json
-```
-
-- Each file of the scope gets one outcome:
-  - EXACT MATCH: the same bytes.
-  - LOGICAL MATCH: the same content, other bytes, for example another line end, row sequence or compression.
-  - PROVIDER REVISION: the rows that differ have a new product version, and the register has a provider entry
-    for that exact difference. A version change alone is not sufficient.
-  - EXPLAINED LOCAL DIFFERENCE: the register has a local entry for the file and the SHA-256 of its exact
-    difference, with the cause, the evidence and the scientific impact. A person must review it: it is not a pass.
-    Another difference in the same file, or the same difference in another file, stays unexplained.
-  - UNEXPLAINED DIFFERENCE: the content differs, and the register has no entry for it.
-  - INCOMPLETE: the copy has no file, or the content cannot be compared.
-  - NOT CHECKED: out of the scope, a file that changes on purpose, a day that was open at the start of its
-    acquisition, or a file that only the copy has.
-- The comparison reads the rows with their number, the fields of the rows with the same key, the missing values,
-  and the value and the place of each pixel. It compares each occurrence of a repeated scan, and a JSON boolean is
-  not a number. It does not compare the time of our read (`first_seen_at`, `seen`) or the time of a provider
-  answer (`timeStamp`, `feed/updated`).
-- The report gives each expected file that is absent in `data/raw`, in the copy or in the two, each mask file with
-  fewer scans than expected, and each mask file whose scans it cannot read.
-- A later time of change at the provider is not evidence of a revision. The command does not use it.
-- The exit code is 4 for an unexplained difference, and 3 for each other outcome that is not a pass.
-- A second acquisition through the same code does not show that the code reads the provider data correctly.
-  That needs a direct comparison with a reader that does not use the CHISPA code ([sources.md](sources.md) section 8.24).
-
-### 14.6 The checks of the store, the fusion and the models
+### 14.6 The checks: `chispa verify` and the reference release
 
 `chispa verify` is the one command: it does the checks of the four stages on the copy in the current folder, in
 one run, with one report. It reads the approved files of one release of a reference folder (`--reference`, `--release`):
@@ -354,12 +278,31 @@ the fingerprint of the key of the owner (`config.REFERENCE_KEY`) and the lowest 
 copy of the anchor cannot approve itself.
 
 - PASS: the files of the reference folder are those of the newest seal of the owner. The checks run. The seal
-  is examined again after the checks: a reference file that changed during the run gives the exit code 4.
+  is examined again after the checks. A FAIL then, or a PASS for a different seal, gives the exit code 4. No
+  second verdict is a check that did not run, with the exit code 3. The two examinations are two moments:
+  they do not find a file that changed and came back between them (`docs/sources.md` 8.26).
 - FAIL: a file changed, a file is absent or new, the key is a different key, or the seal is too old. The exit
   code is 4, and no check reads the reference.
 - NOT DONE: zerotrust gave no verdict: the program or the anchor is absent, or the configuration has no
   fingerprint. The exit code is 3, and no check reads the reference.
 
+#### Verify a copy
+
+You need the program zerotrust in the PATH ([sources.md](sources.md) section 8.26), the reference folder and its
+anchor. `chispa build` gets the two from the bucket into `data/reference` and `data/reference-anchor`: these
+are the default places. Give `--reference` and `--anchor` for other places.
+
+```
+venv/bin/chispa verify --quick                                       # the raw files only: some seconds
+venv/bin/chispa verify --offline --work WORK                         # each check that needs no network
+venv/bin/chispa verify --work WORK                                   # each check, with the bucket objects
+CLEAN/venv/bin/chispa verify --offline --work WORK --subject COPY    # the approved code examines a copy
+```
+
+The offline run of the data copy of 2026-12-01 needed approximately 85 minutes of processor time
+([sources.md](sources.md) section 8.27). The last six lines of the text report have a fixed form, and a program
+can read them: the established findings, the new findings, the checks that did not run, the two lists of
+omitted checks and the result with the exit code.
 
 - `--raw`, `--store`, `--fusion` and `--models` choose stages, alone or together. With no stage, each stage runs.
   `--model NAME` does only the checks M1 to M8 of one model.
@@ -368,17 +311,30 @@ copy of the anchor cannot approve itself.
 - The command line makes the evidence of the models in a work folder (`--work`) before the checks, and uses an
   evidence folder that is there. The trust layer only names the evidence that is absent: it writes no file. The
   work folder must be outside the copy and outside the reference: the command stops if it is not.
-  It opens each file of the copy for a read only. For a store in use, make a copy first (step 2 below).
+  It opens each file of the copy for a read only.
 - Two comparisons are not in this command, in each mode, and the report names them under "not in this
-  command": a provider copy of the raw files (`raw-check --copy`, section 14.5), and a store made again
-  (`store-check --rebuilt`, step 6 below). Each needs files that a copy does not have.
+  command": a provider copy of the raw files (`raw-check --copy`), and a store made again
+  (`store-check --rebuilt`). Each needs files that a copy does not have.
 - With `--quick` or `--offline`, the bucket objects are "not in this mode", and a known finding of the bucket
   does not count. `--model NAME` stops the command if no protocol of the release has that model.
 - The report gives the identity of the copy (`trust/identity.py`): the source files against `source.json` of
   the release, and the pool, the model files and the store against the data baselines. A difference is a fact,
   not a finding, and it does not change the exit code: a person changes the source on purpose, and new live
-  data changes the store. If a file of the verifier differs (`trust/`, `sources/`, `config.py`), the report
-  says NOT AUTHORITATIVE: only a run with the verifier of the release is the check that the owner approved.
+  data changes the store. If a file of the verifier differs (`trust/`, `sources/`, `config.py`, `cli.py`), or
+  if the release has no valid `source.json`, the report says NOT AUTHORITATIVE. Only a run with the verifier of
+  the release is the check that the owner approved.
+- `--subject DIR` examines a different copy with the code of this copy (`trust/verify_places.py`). Start it with
+  the program `chispa` of a clean copy of `main`, which has its own environment. Only then can the report say
+  that the approved verifier did the check of a copy that has changes.
+  - The command goes into `DIR`, thus each path of `config.py` is a path of the subject. It imports no source
+    file of the subject. The report gives the source files of the subject as a fact: they do not run.
+  - It stops if the code that runs, an entry of the import path or the program zerotrust is in the subject.
+  - A path that you give (`--reference`, `--anchor`, `--work`) is relative to the folder of the start. A default
+    path is a path of the subject.
+  - A pickle file can run code when a program opens it. If a pickle file of the models of the subject is not a
+    file of the release, the command makes no evidence of the models. Their checks then say `did not run`.
+  - This is not a sandbox. For a copy that you do not trust, also use a guard of the operating system that
+    stops each write: on macOS, `sandbox-exec` with a profile that has `(deny file-write* ...)`.
 - Each check is `ran`, `did not run` (with the reason), `not in this mode` or `not selected`. A check that did
   not run does not stop the other checks. Each of the two runs of a unit of the models has its own approved
   files and its own evidence. A stage flag with `--model NAME` keeps its stage.
@@ -386,99 +342,98 @@ copy of the anchor cannot approve itself.
   Each other finding is new. An established finding that a run does not find is a review.
 - The exit code is 4 for a failure, and 3 if a check did not run or a finding needs a person. Else it is 0.
 
-`raw-check` (section 14.5), `store-check`, `fusion-check` and `model-check` are the diagnostic commands of one
-stage, with each of its options. The steps below use them. They are not in the list of `chispa --help`.
 
-`chispa store-check` does a check of a copy of the store. It opens each store for a read only, and it writes no
-file. Do the steps in a scratch folder outside the repository, under the write-denial sandbox, with the code of one
-commit. Do not run `chispa build` in the repository: the store in use is a result of the live operation.
+#### Publish a reference release
 
-1. Stop the sync and the updates of this computer, if they run. The poller on the server does not stop.
-2. Make the two copies of the same cutoff, and record their SHA-256 and the time:
-   `sqlite3` backup API: `python -c "import sqlite3; s = sqlite3.connect('file:data/chispa.sqlite?mode=ro', uri=True); s.backup(sqlite3.connect('SCRATCH/snapshot/data/chispa.sqlite'))"`,
-   then `cp -cpR data/raw data/fires SCRATCH/snapshot/data/`. The store and `data/raw` must not change between the
-   two. The table `live_logs` of the store must have the size of each live log of the copy: then the store read
-   each row of the copy.
-3. Do the check of the raw copy against the approved manifest (section 14.5), with `--known`, from the folder of
-   the copy.
-4. Make the store again from a second clone of the raw copy: `chispa build --offline`, then `chispa fuse --year Y`
-   for each year of the events. Run it from `SCRATCH/rebuild`, with the code of the commit (`git archive`).
-5. Write the comparison policy before the first run: the keys, the exact compare of each value, and each change
-   that you expect. A change of the policy after a result is a new file with its reason.
-6. Run `venv/bin/chispa store-check SCRATCH/snapshot/data/chispa.sqlite --rebuilt SCRATCH/rebuild/data/chispa.sqlite --raw SCRATCH/snapshot/data/raw --json`.
+Only the owner does these steps. No command of CHISPA approves a release: the seal of the owner approves it. A
+release never changes after its seal: a change is a new folder `releases/<number>/` and a new seal. The scripts
+of steps 4 and 5 are in the record `~/CHISPA-verification/20261214-verify/`, not in the repository. Each script
+says its use in its first lines. [sources.md](sources.md) section 8.27 has the record of release 1.
 
-The report has three areas:
+1. Make the new release outside the reference folder: a copy of the newest release in a staging folder. A new
+   file in `releases/` before its seal gives FAIL, and then no check reads the reference.
+2. Put each changed approved file into the copy: a manifest (section 14.5), a protocol, a data baseline or the
+   findings register. The owner approves each of them first. The file `raw/known-findings.json` has the list
+   `known`: for each finding its exact `area`, `path`, `level` and `text`, and its `evidence`.
+3. Do the full run on the data copy of the release, with the code of `main`. It reads the newest sealed
+   release: `chispa verify --offline --subject COPY --work WORK --json > RUN.json`. Examine each new finding
+   and each absent finding of this run: the new release approves them.
+4. `install_reports.py RUN.json STAGING` puts the 6 reports of the run into the copy. Then
+   `check_install.py RUN.json STAGING` must give 0 absent findings and 0 new findings.
+5. `make_source.py COMMIT STAGING` writes `source.json` from a `git archive` of the commit of `main`. After
+   that commit, a change of a file of the verifier needs a new release.
+6. To refuse each older seal from now, raise `config.REFERENCE_SEAL` in the commit of step 5.
+7. Examine the copy: `diff -r` against the newest release shows each changed file. Move the copy to
+   `releases/<number>/`. Then seal in the reference folder, at a terminal: `zerotrust seal --anchor ANCHOR
+   --key KEY`. zerotrust shows each difference from the newest seal before the signature. The first seal of an
+   anchor also needs `zerotrust init --anchor ANCHOR --key KEY.pub`, and the policy file `zerotrust.yaml` with
+   the rule `releases/: immutable`.
+8. Make each folder of the releases read-only: a file manager then cannot write a file there. `chispa verify
+   --quick` must give the seal PASS, and each source file as a file of the release.
+9. Copy the new files of the reference folder to `reference/folder/` of the bucket, and those of the anchor to
+   `reference/anchor/`. Add the entry to `README.txt` of the bucket. A file in the bucket never changes.
 
-- database: SQLite `integrity_check`, the tables, columns and indexes, and for each table its rows, the duplicates of
-  its natural key, the missing values, the range of its times and each broken rule. The links: each membership,
-  alert and merge names an event that exists, and each event has the count, times, box, highest fire power,
-  families and level that its member detections give.
-- comparison: each table by its natural key and its full content, never by a row id. An event is the set of its
-  member detections. Each value is compared exactly. The fire grids are compared pixel by pixel. A table with no
-  comparison is NOT CHECKED, and a table that one side does not have is INCOMPLETE.
-- sources: each row of each raw file of FIRMS, INPE and the NOAA GOES files, read by `trust/independent/`, with
-  no code of the parsers. Each row is outside the box, a satellite that is not used, not valid, or kept. A kept row
-  must agree with its detection, field by field and with its time of availability. A later row with the same key is
-  "repeated": the store keeps the first one. Each detection must have a raw row. For each year of the fires, the
-  fire grid and the table must agree with the scar tiles, the burn days and a seeded sample against the border.
+#### The diagnostic command of each stage
 
-The outcomes are those of section 14.5. The command gives UNEXPLAINED DIFFERENCE for each difference: a person
-explains it in the record, with evidence, as EXPLAINED LOCAL DIFFERENCE, which is a review, not a pass. The exit
-code is 4 for a failure, 3 for a review and 0 for no finding. The rebuilt store has no `live_logs` rows:
-`chispa build` reads each log in full and records no size.
+`raw-check`, `store-check`, `fusion-check` and `model-check` each do the check of one stage, with each of its
+options. They are not in the list of `chispa --help`. `chispa verify` does the same checks. Use a diagnostic
+command for a comparison that `verify` does not do, or for a candidate model. Each command opens the copy for a
+read only and writes no file. Its exit code is 0, 3 or 4 as above, and 1 if the check cannot run. The full
+procedure of each command, as the checks of 2026-12-01 used it, is in this file at commit `36e7a9d`.
 
-`chispa fusion-check` does a check of the fusion, of the replay at a time and of the fires of the same copy. It opens
-the store for a read only and writes no file. Its second implementations are `trust/independent/events.py` and
-`fire_groups.py`. They follow the written rules of [method.md](method.md) 10.2 to 10.4 and 11.3, and they use no code
-of `fusion/` or `sources/`. [method.md](method.md) section 10.5 has the readings and the results.
+- `raw-check --manifest FILE --sha256 SHA256` compares the raw files with a manifest, in four areas. Integrity:
+  each anchored file keeps its SHA-256, and each log keeps its anchored start. Structure: the form of each file
+  with no fingerprint, and of the new rows of a log. Consistency: two records of one fact agree. Bucket, with
+  `--bucket`: each object has the size and the MD5 of its local file. An unanchored file gets a check of its
+  form only. Authenticity is not checked: the command does not compare a file with its provider.
+- `raw-check --copy COPY --scope PROTOCOL.json` compares a second copy from the providers
+  ([sources.md](sources.md) section 8.24). A later time of change at the provider is not evidence of a revision.
+  The exit code is 4 for an unexplained difference. Each file of the scope gets one comparison outcome:
+  - EXACT MATCH: the same bytes.
+  - LOGICAL MATCH: the same content, other bytes, for example another line end, row sequence or compression.
+  - PROVIDER REVISION: the rows that differ have a new product version, and the register has a provider entry
+    for that exact difference. A version change alone is not sufficient.
+  - EXPLAINED LOCAL DIFFERENCE: the register has a local entry for the file and the SHA-256 of its exact
+    difference, with the cause, the evidence and the scientific impact. A person must review it: it is not a pass.
+    Another difference in the same file, or the same difference in another file, stays unexplained.
+  - UNEXPLAINED DIFFERENCE: the content differs, and the register has no entry for it.
+  - INCOMPLETE: the copy has no file, or the content cannot be compared.
+  - NOT CHECKED: out of the scope, a file that changes on purpose, a day that was open at the start of its
+    acquisition, or a file that only the copy has.
+- `store-check STORE --raw RAW --rebuilt STORE` does a check of a copy of the store
+  ([sources.md](sources.md) section 8.25), in three areas. Database: the integrity of SQLite, the tables, the
+  rows, the links and each broken rule. Comparison: each table against a store made again, by its natural key
+  and its full content. Sources: each row of each raw file, read by `trust/independent/` with no code of the
+  parsers. Do not run `chispa build` in the repository for it: the store in use is a result of the live operation.
+- `fusion-check STORE --raw RAW` does a check of the fusion, the replay at a time and the fires
+  ([method.md](method.md) section 10.5), in five areas: events, replay, variants, fires and times. Its second
+  implementations follow the written rules and use no code of `fusion/` or `sources/`.
+- `model-check EVIDENCE` does a check of the models, their predictions and their scores
+  ([method.md](method.md) section 11.47). Its code is in `trust/model_check/`.
 
-7. Freeze the policy before the first run. It gives the reading of each rule with two readings, the replay sample
-   and its seed, and the variants. Record its SHA-256 and the tree hash of the code.
-8. Run `venv/bin/chispa fusion-check SCRATCH/snapshot/data/chispa.sqlite --raw SCRATCH/snapshot/data/raw --json`
-   two times. The two outputs must have the same bytes. The command runs in one process: on the copy of 2026-12-01 a
-   run took 1570 s and 10.4 GB at most.
+A new part (section 14.2, step 10) needs these three steps of the check of the models:
 
-The report has five areas:
-
-- events: the reading of the code must give each membership, joined event, merge and alert of the store. It must
-  also give the families, passes and level of each event, and an event for each event row. A difference is a
-  failure. The frozen written reading can
-  differ where a rule has two readings: that difference is a rule finding for the owner, a review. It is not a pass.
-- replay: at each sample time, the joined events and the merges at or before the time must give the groups and the
-  levels of the second fusion. The sample has random times. It also has the second before, of and after some merges,
-  rises of an alert, discrepancies of time and starts of a year.
-- variants: each variant changes one reading or the sequence of equal times. It gives the detections in another
-  event, the events, the other levels and the other first alert times. These are measures, not tests.
-- fires: the pixels of each fire grid are grouped again, and the groups must be the fires of the grid. A tie of
-  rule 3 has no written fire: a rule finding.
-- times: the times of the GOES view against the NOAA times, the scans with no look, and the live rows to follow.
-
-`chispa model-check` does a check of the models, their predictions and their scores ([method.md](method.md) 11.47).
-Its code is in `trust/model_check/`. It reads the evidence of a run, the pool, the model files and the tables
-`scores`, and it writes no file. Its second implementations are `trust/independent/scores.py`, `logistic.py`, `match.py`, `severity.py` and
-`inputs.py`.
-
-9. The owner approves the protocol, the data baseline, the controls and the findings register before the first run
+1. The owner approves the protocol, the data baseline, the controls and the findings register before the first run
    of `model-check`. Record each SHA-256. The owner approves the task of a new part before its training and
    evaluation runs (section 14.2, step 3).
-10. In a scratch copy: `venv/bin/chispa scores --evidence SCRATCH/evidence`, then
-    `venv/bin/chispa scores --evidence SCRATCH/control --control SEED` with the seed of the protocol. Do each two
-    times: the folders must have the same bytes.
-11. Run `venv/bin/chispa model-check SCRATCH/evidence --protocol P --protocol-sha256 S --data D --data-sha256 S
-    --approved A --approved-sha256 S --pool DIR --models DIR --results DIR --json`, then the same for the control
-    folder. A candidate uses `--candidate NAME` and its own model file. A model file of pickle form can run code
-    when it is opened: give `--candidate-sha256` only after a person examined the file.
-    Add `--store SCRATCH/snapshot/data/chispa.sqlite` for the result tables of findings 1 to 3, and `--claims C
-    --claims-sha256 S --documents .` for the claims (M9) of an approved register. Add `--findings F
-    --findings-sha256 S` for the scientific acceptance: with no findings register, the acceptance is NOT CHECKED.
-    The growth forecast has its own evidence (`venv/bin/chispa forecast --evidence SCRATCH/forecast`), its own
-    protocol and its own pool of fronts (`--pool SCRATCH/forecast/fronts`).
-    For the severity, run `venv/bin/chispa severity --year Y --evidence SCRATCH/severity` for each year of the
-    section `severity` of the protocol (`--test-run` for a test year), then add `--severity SCRATCH/severity`.
-    For the recount of the checks with images, add `--recount results`: the tables and their saved rows in use.
-    With `--store` (`--pool` is the pool), the run also does a check of the inputs in time and of the pool outcomes.
-    Each needs its section of the protocol, `inputs` or `outcomes`. Method 11.47 gives the rows, the years and the
-    outcomes of each check, and what is NOT CHECKED.
+2. In a scratch copy: `venv/bin/chispa scores --evidence SCRATCH/evidence`, then
+   `venv/bin/chispa scores --evidence SCRATCH/control --control SEED` with the seed of the protocol. Do each two
+   times: the folders must have the same bytes.
+3. Run `venv/bin/chispa model-check SCRATCH/evidence --protocol P --protocol-sha256 S --data D --data-sha256 S
+   --approved A --approved-sha256 S --pool DIR --models DIR --results DIR --json`, then the same for the control
+   folder. A candidate uses `--candidate NAME` and its own model file. A model file of pickle form can run code
+   when it is opened: give `--candidate-sha256` only after a person examined the file.
+   Add `--store SCRATCH/snapshot/data/chispa.sqlite` for the result tables of findings 1 to 3, and `--claims C
+   --claims-sha256 S --documents .` for the claims (M9) of an approved register. Add `--findings F
+   --findings-sha256 S` for the scientific acceptance: with no findings register, the acceptance is NOT CHECKED.
+   The growth forecast has its own evidence (`venv/bin/chispa forecast --evidence SCRATCH/forecast`), its own
+   protocol and its own pool of fronts (`--pool SCRATCH/forecast/fronts`).
+   For the severity, run `venv/bin/chispa severity --year Y --evidence SCRATCH/severity` for each year of the
+   section `severity` of the protocol (`--test-run` for a test year), then add `--severity SCRATCH/severity`.
+   For the recount of the checks with images, add `--recount results`: the tables and their saved rows in use.
+   With `--store` (`--pool` is the pool), the run also does a check of the inputs in time and of the pool outcomes.
+   Each needs its section of the protocol, `inputs` or `outcomes`. Method 11.47 gives the rows, the years and the
+   outcomes of each check, and what is NOT CHECKED.
 
 The report gives each check of each task one outcome: PASS, FAIL, NOT CHECKED or NOT APPLICABLE. It also gives the
 coverage, the findings, and each AUC that differs from the approved performance or has no value now. That is a fact
@@ -487,9 +442,29 @@ An established violation of the findings register blocks a task or a claim also 
 With `--json` the report is the form of a performance baseline. Only the owner approves a reference baseline, and
 its approval is not a scientific acceptance.
 
+
 ### 14.7 Live operation
 
 A small server runs `chispa poll` each 5 minutes: the files `chispa-poll` in `deploy/` are its systemd service and its timer. It needs only the FIRMS key. `chispa watch` sends a text to the owner each morning, and an alarm when the poller is late: the files `chispa-watch` start it, and it needs a Textbelt key and a telephone number in `.env`. A second computer copies the folder `data/raw/live/` from the server, then runs `venv/bin/chispa update`: one pass of the engine. The files `chispa-update` start a pass each 5 minutes on a computer with the store, the layers, the pool and the saved parts. There `chispa watch` also sends an alarm when the engine makes no pass, when a step fails in each of its newest passes, or when a part has no saved model. [docs/sources.md](docs/sources.md) section 8.10 gives the rules of the poller.
+
+The second computer does a check before each update: `venv/bin/chispa verify --raw --quick`, with the reference
+folder and the anchor of section 14.6. The update runs only if the exit code is 0 or 3 and the report has these
+three lines: `New findings: 0`, `Did not run: 0` and `Established findings: N found, 0 absent`. Thus a seal
+that gives no PASS, a new finding or an absent finding stops the update. Start the loop and `chispa serve` in
+the folder of the repository: CHISPA reads `data/` relative to the folder of the start.
+
+```
+while true; do
+  rsync -az SERVER:chispa/data/raw/live/ data/raw/live/ && {
+    venv/bin/chispa verify --raw --quick --reference REFERENCE --anchor ANCHOR > /tmp/chispa-verify.txt; c=$?
+    tail -7 /tmp/chispa-verify.txt
+    [ $c -eq 0 -o $c -eq 3 ] && grep -q "^New findings: 0$" /tmp/chispa-verify.txt \
+      && grep -q "^Did not run: 0$" /tmp/chispa-verify.txt \
+      && grep -q "^Established findings: .* 0 absent$" /tmp/chispa-verify.txt && venv/bin/chispa update
+  }
+  sleep 300
+done
+```
 
 ### 14.8 Before a pull request
 
