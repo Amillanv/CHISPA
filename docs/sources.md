@@ -1173,5 +1173,12 @@ Release 1 is the folder `releases/1/` of the reference folder of the owner: 25 f
   The commits after `e9ab3ca` change no check of a stage (`git diff --stat e9ab3ca d47c98e`).
 - The check on the seal of the owner, 2026-12-16: `chispa verify --raw --quick --reference ~/CHISPA-reference
   --anchor ~/CHISPA-anchor` gave the seal PASS, 195 of 195 source files, 4 of 4 established findings and the exit code 3.
-- Limits: no full run compared the copy with the reports in the release, and no full run used the seal of the
-  owner. The bucket has no copy of the release yet.
+- The full run on the seal of the owner, 2026-12-21: `chispa verify --offline --subject COPY`, with the code of
+  commit `36e7a9d` (`run-4.json`). The subject was `copy/` of the record. The profile `verify.sb` of
+  `sandbox-exec` refused each write into it.
+  The seal gave PASS before and after the checks. 14 of 14 data files were those of the release.
+  The exit code was 4: 91 established findings found, 0 absent and 0 new. No check was in the status `did not run`.
+  The 91 are the 87 of the 6 reports and the 4 of the raw files. An established failure stays a failure.
+  It needed 4675 s of processor time and 13.7 GB of memory at most (`run-4.time`).
+- Limits: the result of that run is not authoritative. 6 verifier files of commit `36e7a9d` were not those of
+  the release: 5 were different and 1 was new. The bucket has no copy of the release yet.
