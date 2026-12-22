@@ -332,9 +332,9 @@ omitted checks and the result with the exit code.
   - A path that you give (`--reference`, `--anchor`, `--work`) is relative to the folder of the start. A default
     path is a path of the subject.
   - A pickle file can run code when a program opens it. If a pickle file of the models of the subject is not a
-    file of the release, the command makes no evidence of the models. Their checks then say `did not run`.
-    If the work folder has the evidence, the checks run. The model check opens a pickle file only with the
-    approved SHA-256: for a different file it gives a failure and does not open it.
+    file of the release, the command makes no evidence of the models. With no evidence in the work folder,
+    their checks say `did not run`. With evidence there, the checks run. The model check opens a pickle file only
+    with the approved SHA-256: for a different file it gives a failure and does not open it.
   - This is not a sandbox. For a copy that you do not trust, also use a guard of the operating system that
     stops each write: on macOS, `sandbox-exec` with a profile that has `(deny file-write* ...)`.
 - Each check is `ran`, `did not run` (with the reason), `not in this mode` or `not selected`. A check that did
@@ -369,9 +369,9 @@ says its use in its first lines. [sources.md](sources.md) section 8.27 has the r
    that commit, a change of a file of the verifier needs a new release.
 6. To refuse each older seal from now, raise `config.REFERENCE_SEAL` in the commit of step 5.
 7. Examine the copy: `diff -r` against the newest release shows each changed file. Put it into the reference
-   folder with `cp -R STAGING releases/<number>`: step 5 made it read-only, and macOS does not move such a
-   folder. Then seal in the reference folder, at a terminal: `zerotrust seal --anchor ANCHOR
-   --key KEY`. zerotrust shows each difference from the newest seal before the signature. The first seal of an
+   folder with `cp -R STAGING releases/<number>`: step 5 made it read-only, and `mv` of macOS does not move such
+   a folder into a different folder. Then seal in the reference folder, at a terminal: `zerotrust seal --anchor
+   ANCHOR --key KEY`. zerotrust shows each difference from the newest seal before the signature. The first seal of an
    anchor also needs `zerotrust init --anchor ANCHOR --key KEY.pub`, and the policy file `zerotrust.yaml` with
    the rule `releases/: immutable`.
 8. Make each folder of the releases read-only: a file manager then cannot write a file there. `chispa verify
