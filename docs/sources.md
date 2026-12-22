@@ -1194,5 +1194,10 @@ with the same key on 2026-12-21 (2026-12-22 at 04:34 UTC). Seal 2 protects the 5
 - The check on the seal of the owner, 2026-12-22: `chispa verify --quick --reference ~/CHISPA-reference --anchor
   ~/CHISPA-anchor` gave `PASS seal 2`, 196 of 196 source files, 4 of 4 established findings and the exit code 3.
   The report has no line `NOT AUTHORITATIVE`. The loop of section 14.7 of `docs/contributing.md` reads release 2.
-- Limits: no full run read release 2. Run 4 had the same source files, and it read the 24 files that did not
-  change. The bucket has no copy of the reference yet.
+- The bucket copy, 2026-12-22: the owner copied the reference folder and the anchor to `reference/` of the bucket
+  `chispa_raw`. `bucket.pull_reference`, which `chispa build` uses, then read 58 files back into a new folder:
+  51 of the reference folder and 7 of the anchor. `diff -r` found no difference from the two folders of the owner.
+  `zerotrust verify` gave `PASS seal 2` on the downloaded copy. `README.txt` of the bucket has an entry for
+  `reference/`.
+- Limits: no full run read release 2. Run 4 read release 1, and its code had the source files of release 2.
+  24 of the 25 files of release 2 have the same bytes as those of release 1.
