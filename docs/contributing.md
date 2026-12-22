@@ -333,6 +333,8 @@ omitted checks and the result with the exit code.
     path is a path of the subject.
   - A pickle file can run code when a program opens it. If a pickle file of the models of the subject is not a
     file of the release, the command makes no evidence of the models. Their checks then say `did not run`.
+    If the work folder has the evidence, the checks run. The model check opens a pickle file only with the
+    approved SHA-256: for a different file it gives a failure and does not open it.
   - This is not a sandbox. For a copy that you do not trust, also use a guard of the operating system that
     stops each write: on macOS, `sandbox-exec` with a profile that has `(deny file-write* ...)`.
 - Each check is `ran`, `did not run` (with the reason), `not in this mode` or `not selected`. A check that did
@@ -348,7 +350,7 @@ omitted checks and the result with the exit code.
 Only the owner does these steps. No command of CHISPA approves a release: the seal of the owner approves it. A
 release never changes after its seal: a change is a new folder `releases/<number>/` and a new seal. The scripts
 of steps 4 and 5 are in the record `~/CHISPA-verification/20261214-verify/`, not in the repository. Each script
-says its use in its first lines. [sources.md](sources.md) section 8.27 has the record of release 1.
+says its use in its first lines. [sources.md](sources.md) section 8.27 has the record of each release.
 
 1. Make the new release outside the reference folder: a copy of the newest release in a staging folder. A new
    file in `releases/` before its seal gives FAIL, and then no check reads the reference.
@@ -357,14 +359,18 @@ says its use in its first lines. [sources.md](sources.md) section 8.27 has the r
    `known`: for each finding its exact `area`, `path`, `level` and `text`, and its `evidence`.
 3. Do the full run on the data copy of the release, with the code of `main`. It reads the newest sealed
    release: `chispa verify --offline --subject COPY --work WORK --json > RUN.json`. Examine each new finding
-   and each absent finding of this run: the new release approves them.
+   and each absent finding of this run: the new release approves them. If step 2 changed a file, the run must
+   read the copy, not the newest release. Seal a scratch copy of the reference folder with a throwaway key: the
+   copy of step 1 is its newest release. Start the run on that folder with `run_3.py` of the record: it gives
+   the fingerprint of the throwaway key to the run. Do not use the key of the owner for this run.
 4. `install_reports.py RUN.json STAGING` puts the 6 reports of the run into the copy. Then
    `check_install.py RUN.json STAGING` must give 0 absent findings and 0 new findings.
 5. `make_source.py COMMIT STAGING` writes `source.json` from a `git archive` of the commit of `main`. After
    that commit, a change of a file of the verifier needs a new release.
 6. To refuse each older seal from now, raise `config.REFERENCE_SEAL` in the commit of step 5.
-7. Examine the copy: `diff -r` against the newest release shows each changed file. Move the copy to
-   `releases/<number>/`. Then seal in the reference folder, at a terminal: `zerotrust seal --anchor ANCHOR
+7. Examine the copy: `diff -r` against the newest release shows each changed file. Put it into the reference
+   folder with `cp -R STAGING releases/<number>`: step 5 made it read-only, and macOS does not move such a
+   folder. Then seal in the reference folder, at a terminal: `zerotrust seal --anchor ANCHOR
    --key KEY`. zerotrust shows each difference from the newest seal before the signature. The first seal of an
    anchor also needs `zerotrust init --anchor ANCHOR --key KEY.pub`, and the policy file `zerotrust.yaml` with
    the rule `releases/: immutable`.

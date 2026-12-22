@@ -1154,7 +1154,7 @@ zerotrust is a separate program of the owner (https://github.com/Amillanv/zerotr
   difference from seal 1, and it makes seal 2. After that, `verify` gives `PASS seal 2`, also with
   `--seal-at-least 2`. A folder outside the reference folder changes no verdict.
 
-### 8.27 The reference release 1 of `chispa verify`
+### 8.27 The reference releases 1 and 2 of `chispa verify`
 
 Release 1 is the folder `releases/1/` of the reference folder of the owner: 25 files. The owner sealed it on
 2026-12-16 with seal 1 of zerotrust and the key `SHA256:WOujMk03GiAHHCgCfCGcuJZ9e8SM06MGl05BJAQ2UJo`. The record is
@@ -1180,5 +1180,19 @@ Release 1 is the folder `releases/1/` of the reference folder of the owner: 25 f
   The exit code was 4: 91 established findings found, 0 absent and 0 new. No check was in the status `did not run`.
   The 91 are the 87 of the 6 reports and the 4 of the raw files. An established failure stays a failure.
   It needed 4675 s of processor time and 13.7 GB of memory at most (`run-4.time`).
-- Limits: the result of that run is not authoritative. 6 verifier files of commit `36e7a9d` were not those of
-  the release: 5 were different and 1 was new. The bucket has no copy of the release yet.
+- Limit of that run: its report says that it is not authoritative. 6 verifier files of commit `36e7a9d` were not
+  those of release 1: 5 were different and 1 was new. Release 2 names these files.
+
+Release 2 is the folder `releases/2/`: the 25 files of release 1, with a new `source.json`. The owner made seal 2
+with the same key on 2026-12-21 (2026-12-22 at 04:34 UTC). Seal 2 protects the 50 files of the two releases.
+
+- `source.json` has the SHA-256 of the 196 source files of commit `7dc0517`, the merge of pull request 71. The
+  other 24 files have the same bytes as those of release 1 (`diff -rq` of the two folders).
+- Commit `7dc0517` has the same bytes of `src/` as commit `36e7a9d` of run 4 (`git diff --stat 36e7a9d 7dc0517
+  -- src`). `check_install.py run-4.json RELEASE` gives 87 of 87 findings found, 0 absent and 0 new for release 2.
+- Before the seal, the same sequence passed on a scratch copy of the reference with a throwaway key (2026-12-21).
+- The check on the seal of the owner, 2026-12-22: `chispa verify --quick --reference ~/CHISPA-reference --anchor
+  ~/CHISPA-anchor` gave `PASS seal 2`, 196 of 196 source files, 4 of 4 established findings and the exit code 3.
+  The report has no line `NOT AUTHORITATIVE`. The loop of section 14.7 of `docs/contributing.md` reads release 2.
+- Limits: no full run read release 2. Run 4 had the same source files, and it read the 24 files that did not
+  change. The bucket has no copy of the reference yet.
