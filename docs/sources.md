@@ -1199,5 +1199,14 @@ with the same key on 2026-12-21 (2026-12-22 at 04:34 UTC). Seal 2 protects the 5
   51 of the reference folder and 7 of the anchor. `diff -r` found no difference from the two folders of the owner.
   `zerotrust verify` gave `PASS seal 2` on the downloaded copy. `README.txt` of the bucket has an entry for
   `reference/`.
-- Limits: no full run read release 2. Run 4 read release 1, and its code had the source files of release 2.
-  24 of the 25 files of release 2 have the same bytes as those of release 1.
+- The full run on release 2, 2026-12-22: the command of run 4, with the code of commit `7dc0517` (`run-5.json`).
+  The seal gave `PASS seal 2` before and after the checks. 196 of 196 source files and 14 of 14 data files were
+  those of the release. The report has no line `NOT AUTHORITATIVE`.
+  The exit code was 4: 91 established findings found, 0 absent and 0 new. No check was in the status `did not run`.
+  It needed 4424 s of processor time and 12.8 GB of memory at most (`run-5.time`).
+- `compare_runs.py run-4.json run-5.json` finds 34 values that differ: 21 paths of the release, 10 values of
+  the source lists, the release number and the 2 seal lines. No result of a check differs.
+- Limits of runs 4 and 5: the subject is the data copy of 2026-12-01, not the store of now. The runs made no
+  evidence of the models. They read the 30 evidence files of `work/` of the record, and the profile permits no
+  write into that folder. `evidence_source.py` finds the bytes of each in the record of the model check
+  (`20261201-models/repro/run-2/`).
